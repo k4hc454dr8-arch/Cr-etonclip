@@ -267,13 +267,16 @@ async function getDepth() {
   })();
   return depthLoading;
 }
+function freeDepth() { // libère la mémoire de l'IA une fois les photos traitées
+  const p = depthPipe; depthPipe = null; depthLoading = null; if (p && p.dispose) p.dispose().catch(() => {});
+}
 async function makeDepth(m) {
   const pipe = await getDepth(); if (!pipe) return;
   try {
-    const out = await pipe(m.url), d = out.depth, c = document.createElement('canvas'); c.width = d.width; c.height = d.height;
+    const out = await pipe(m.small.toDataURL('image/jpeg', .85)), d = out.depth, c = document.createElement('canvas'); c.width = d.width; c.height = d.height;
     const x = c.getContext('2d'), id = x.createImageData(d.width, d.height), ch = d.channels || 1;
     for (let i = 0, j = 0; i < d.width * d.height; i++, j += ch) { const v = d.data[j]; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; }
-    x.putImageData(id, 0, 0); m.depth = c; m.tex = null;
+    x.putImageData(id, 0, 0); m.depth = c; m.tex = null; if (m.url) { URL.revokeObjectURL(m.url); m.url = ''; }
   } catch {}
 }
 
@@ -309,7 +312,7 @@ function draw3D(m, zoom, ox, oy, alpha) {
 }
 
 /* ================= MÉDIAS ================= */
-function shrink(el, max = 1024) { const iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height, s = Math.min(1, max / Math.max(iw, ih)), c = document.createElement('canvas'); c.width = Math.round(iw * s); c.height = Math.round(ih * s); c.getContext('2d').drawImage(el, 0, 0, c.width, c.height); return c; }
+function shrink(el, max = 900) { const iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height, s = Math.min(1, max / Math.max(iw, ih)), c = document.createElement('canvas'); c.width = Math.round(iw * s); c.height = Math.round(ih * s); c.getContext('2d').drawImage(el, 0, 0, c.width, c.height); return c; }
 function demoPhoto(i) {
   const c = document.createElement('canvas'); c.width = 720; c.height = 1080; const x = c.getContext('2d');
   const p = [['#1b2a4a', '#ff9a6b', '#0a0f1f'], ['#2a1033', '#ff6f9d', '#0b0410'], ['#0f3a3a', '#ffd27a', '#041414']][i % 3];
@@ -327,14 +330,16 @@ function demoDepth(i) { // profondeur approximative pour les photos de démo
   return c;
 }
 function addPhoto(el, name, url, demo, i) {
-  const m = { type: 'img', el, small: shrink(el), name, url, demo, speed: 1, offset: 0, depth: demo ? demoDepth(i) : null, tex: null };
+  const m = { type: 'img', el: null, small: shrink(el), name, url, demo, speed: 1, offset: 0, depth: demo ? demoDepth(i) : null, tex: null };
   S.media.push(m); return m;
 }
 [0, 1, 2].forEach(i => { const c = demoPhoto(i); addPhoto(c, 'Démo ' + (i + 1), '', true, i); });
 
 /* ================= DESSIN ================= */
 const grainC = document.createElement('canvas'); grainC.width = grainC.height = 256;
-{ const x = grainC.getContext('2d'), id = x.createImageData(256, 256); for (let i = 0; i < id.data.length; i += 4) { const v = 128 + (Math.random() - .5) * 90; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } x.putImageData(id, 0, 0); }
+{ const x = grainC.getContext('2d'), id = x.createImageData(256, 256); for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() < .5 ? 0 : 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = Math.random() * 22; } x.putImageData(id, 0, 0); }
+let vignC = null;
+function vignette() { if (!vignC || vignC.width !== W || vignC.height !== H) { vignC = document.createElement('canvas'); vignC.width = W; vignC.height = H; const x = vignC.getContext('2d'), v = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .65); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); x.fillStyle = v; x.fillRect(0, 0, W, H); } return vignC; }
 function sceneAt(t) { let i = 0; while (i + 1 < S.cuts.length && S.cuts[i + 1] <= t) i++; return i; }
 function cover(el, zoom, ox, oy, alpha) {
   const iw = el.videoWidth || el.naturalWidth || el.width, ih = el.videoHeight || el.naturalHeight || el.height; if (!iw || !ih) return;
@@ -362,17 +367,16 @@ function drawScene(i, t, alpha, dx = 0, extraZoom = 1) {
   g.restore();
 }
 function grade() {
-  const G = S.grade;
-  const blend = (op, col) => { g.globalCompositeOperation = op; g.fillStyle = col; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; };
-  if (G === 'cine') { blend('soft-light', 'rgba(0,120,140,.55)'); blend('soft-light', 'rgba(255,150,70,.35)'); }
-  if (G === 'bw') { blend('saturation', '#808080'); blend('soft-light', 'rgba(255,255,255,.25)'); }
-  if (G === 'warm') blend('soft-light', 'rgba(255,140,40,.6)');
-  if (G === 'cold') blend('soft-light', 'rgba(40,120,255,.55)');
-  if (G === 'vivid') { blend('soft-light', 'rgba(255,255,255,.35)'); blend('saturation', 'rgba(255,0,80,.12)'); }
+  const G = S.grade, fill = (op, col) => { g.globalCompositeOperation = op; g.fillStyle = col; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; };
+  if (G === 'cine') fill('overlay', 'rgba(30,110,130,.28)');
+  if (G === 'bw') fill('saturation', '#808080');
+  if (G === 'warm') fill('overlay', 'rgba(255,140,40,.3)');
+  if (G === 'cold') fill('overlay', 'rgba(40,120,255,.28)');
+  if (G === 'vivid') fill('overlay', 'rgba(255,255,255,.12)');
 }
 function glitch(k) {
-  const n = 6; for (let j = 0; j < n; j++) { const y = Math.random() * H, h = 8 + Math.random() * 40, dx = (Math.random() - .5) * 60 * k; g.drawImage(cv, 0, y, W, h, dx, y, W, h); }
-  g.globalCompositeOperation = 'lighter'; g.globalAlpha = .25 * k; g.drawImage(cv, 6 * k, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  for (let j = 0; j < 4; j++) { const y = (Math.random() * H) | 0, h = (8 + Math.random() * 36) | 0, dx = ((Math.random() - .5) * 50 * k) | 0; g.drawImage(cv, 0, y, W, h, dx, y, W, h); }
+  g.fillStyle = `rgba(255,0,90,${.12 * k})`; g.fillRect(0, (Math.random() * H) | 0, W, 6);
 }
 function draw(t) {
   const P = pulseAt(t), F = S.fxAmt, i = sceneAt(t), st = S.cuts[i] || 0, td = .35, inT = i > 0 && t - st < td && S.trans !== 'cut', q = inT ? (t - st) / td : 1;
@@ -391,8 +395,8 @@ function draw(t) {
   grade();
   if (S.fx.glitch && P > .55) glitch(F);
   if (S.fx.flash && P > 0) { g.fillStyle = `rgba(255,255,255,${P * .35 * F})`; g.fillRect(0, 0, W, H); }
-  if (S.grain) { g.globalCompositeOperation = 'overlay'; g.globalAlpha = .35; const ox = Math.random() * 256, oy = Math.random() * 256; for (let x = -ox; x < W; x += 256) for (let y = -oy; y < H; y += 256) g.drawImage(grainC, x, y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
-  if (S.vign) { const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .65); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
+  if (S.grain) { const ox = (Math.random() * 256) | 0, oy = (Math.random() * 256) | 0; for (let x = -ox; x < W; x += 256) for (let y = -oy; y < H; y += 256) g.drawImage(grainC, x, y); }
+  if (S.vign) g.drawImage(vignette(), 0, 0);
   const bh = S.bars ? Math.round(H * .09) : 0; if (bh) { g.fillStyle = '#000'; g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh); }
   if (S.viz) {
     const lv = analyser && !au.paused ? (analyser.getByteFrequencyData(freq), freq) : null, n = 48, y0 = H - bh - 40;
@@ -435,7 +439,8 @@ function drawText(t, bh) {
 
 /* ================= LECTURE ================= */
 let raf = 0;
-function loop() { draw(au.currentTime); $('#seek').value = Math.round(au.currentTime / S.dur * 1000); $('#time').textContent = `${fmt(au.currentTime)} / ${fmt(S.dur)}`; if (!au.paused) raf = requestAnimationFrame(loop); }
+let lastF = 0;
+function loop(ts) { if (!au.paused) raf = requestAnimationFrame(loop); if (ts && ts - lastF < 31) return; lastF = ts || 0; draw(au.currentTime); $('#seek').value = Math.round(au.currentTime / S.dur * 1000); $('#time').textContent = `${fmt(au.currentTime)} / ${fmt(S.dur)}`; }
 function play() { initAudio(); au.play().then(() => { $('#pp').textContent = '❚❚'; $('#bigplay').hidden = true; cancelAnimationFrame(raf); loop(); }).catch(() => {}); }
 function stop() { au.pause(); $('#pp').textContent = '▶'; $('#bigplay').hidden = false; if (activeVideo) { activeVideo.pause(); activeVideo = null; } }
 $('#pp').onclick = () => au.paused ? play() : stop(); $('#bigplay').onclick = play; au.onended = stop;
@@ -475,11 +480,12 @@ async function importMedia(files) {
   for (const f of files) {
     const url = URL.createObjectURL(f);
     if (f.type.startsWith('video')) { const v = document.createElement('video'); v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; await new Promise(r => { v.onloadeddata = r; v.onerror = r; }); S.media.push({ type: 'video', el: v, name: f.name, speed: 1, offset: 0 }); }
-    else { const im = new Image(); im.src = url; await new Promise(r => { im.onload = r; im.onerror = r; }); if (im.naturalWidth) { const m = addPhoto(im, f.name, url, false); m.pending = true; toDepth.push(m); } }
+    else { const im = new Image(); im.src = url; await new Promise(r => { im.onload = r; im.onerror = r; }); if (im.naturalWidth) { const m = addPhoto(im, f.name, '', false); m.pending = true; toDepth.push(m); } URL.revokeObjectURL(url); im.src = ''; }
   }
   S.sel = Math.max(0, S.media.length - files.length); renderReel(); renderSel(); redraw();
   for (let k = 0; k < toDepth.length; k++) { busy(`L'IA transforme tes photos en 3D… ${k + 1}/${toDepth.length}`); await makeDepth(toDepth[k]); toDepth[k].pending = false; renderReel(); renderSel(); redraw(); if (depthFailed) break; }
   toDepth.forEach(m => m.pending = false); if (!depthFailed) busy(''); renderReel();
+  freeDepth();
 }
 
 /* ================= RÉGLAGES ================= */
@@ -505,7 +511,7 @@ $('#rec').onclick = () => {
   if (!window.MediaRecorder || !cv.captureStream) { $('#result').innerHTML = '<p class="hint">Ce navigateur ne peut pas enregistrer de vidéo. Mets ton iPhone à jour.</p>'; return; }
   const stream = cv.captureStream(30); if (dest) dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
   const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
-  const chunks = []; rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 6e6 } : undefined);
+  const chunks = []; rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 3e6 } : undefined);
   rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   rec.onstop = () => {
     const blob = new Blob(chunks, { type: rec.mimeType || type || 'video/webm' }), ext = blob.type.includes('mp4') ? 'mp4' : 'webm', url = URL.createObjectURL(blob);
