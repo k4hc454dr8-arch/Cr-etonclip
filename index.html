@@ -59,7 +59,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:30px}
 .addc input{display:none}
 
 /* Onglets */
-.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--panel);padding:5px;border-radius:16px}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--panel);padding:5px;border-radius:16px}
 .tab{border:0;background:none;border-radius:12px;min-height:48px;font-weight:600;font-size:12px;color:var(--mute);line-height:1.2}
 .tab span{display:block;font-size:17px}
 .tab.on{background:var(--ink);color:var(--bg)}
@@ -107,6 +107,33 @@ body.recording .lockable{pointer-events:none;opacity:.45}
 .ia-grid img{width:100%;height:100%;object-fit:cover;display:block}
 .ia-grid button.ok::after{content:"✓ ajoutée";position:absolute;inset:auto 0 0;background:rgba(13,6,24,.85);color:var(--lime);font-size:11px;font-weight:700;padding:3px}
 .go.small{height:46px;font-size:15px}
+.auto{background:var(--panel);border-radius:20px;padding:16px;display:grid;gap:14px}
+.auto h2{font-size:21px;font-weight:800}
+.st{display:grid;gap:8px}
+.st .num{display:inline-flex;width:24px;height:24px;border-radius:12px;background:var(--coral);color:#fff;font-size:13px;font-weight:800;align-items:center;justify-content:center;margin-right:8px}
+.st .t{font-weight:700;font-size:15px;display:flex;align-items:center}
+.bigbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;border-radius:16px;border:1.5px solid var(--line);background:var(--deep);padding:10px 14px;text-align:left;cursor:pointer}
+.bigbtn input{display:none}
+.bigbtn .ic{font-size:26px}
+.bigbtn b{display:block}.bigbtn small{color:var(--mute)}
+.bigbtn.done{border-color:var(--lime)}
+.amb{position:relative}
+.amb textarea{padding-right:56px;min-height:84px}
+.amb .micb{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);font-size:20px}
+.amb .micb.on{background:var(--coral);border-color:var(--coral)}
+.link{background:none;border:0;color:var(--lime);font-weight:600;font-size:14px;padding:6px 0;text-align:left;cursor:pointer;text-decoration:underline}
+.link input{display:none}
+.prog{display:grid;gap:6px;background:var(--deep);border-radius:14px;padding:12px}
+.prog div{font-size:14px;color:var(--mute)}
+.prog div.on{color:var(--ink);font-weight:600}
+.prog div.ok{color:var(--lime)}
+details.adv{background:var(--panel);border-radius:20px;padding:4px 6px}
+details.adv>summary{list-style:none;cursor:pointer;padding:14px 12px;font-weight:700;display:flex;justify-content:space-between}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::after{content:"▾";color:var(--mute)}
+details.adv[open]>summary::after{content:"▴"}
+details.adv .tabs{margin:0 2px 8px}
+details.adv .pane{background:var(--deep)}
 .dl{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px;background:var(--lime);color:var(--bg)}
 </style>
 </head>
@@ -120,14 +147,31 @@ body.recording .lockable{pointer-events:none;opacity:.45}
   </div>
 
   <div style="display:grid;gap:12px">
-    <div class="tabs lockable" role="tablist" aria-label="Réglages">
+    <section class="auto lockable" id="auto" aria-label="Clip automatique">
+      <h2>✨ Ton clip en 3 gestes</h2>
+      <div class="st"><span class="t"><span class="num">1</span>Ta musique</span>
+        <label class="bigbtn" id="aMusicBtn"><input type="file" id="aMusic" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,audio/*,video/mp4,video/quicktime"><span class="ic">🎵</span><span><b id="aMusicT">Choisir ma musique</b><small id="aMusicS">MP3, M4A… ou une vidéo (le son est récupéré)</small></span></label>
+        <div class="seg" id="aLen" aria-label="Durée du clip"><button data-v="15">15 s</button><button data-v="30" class="on">30 s</button><button data-v="60">1 min</button><button data-v="0">Toute</button></div>
+      </div>
+      <div class="st"><span class="t"><span class="num">2</span>L'ambiance, en une phrase</span>
+        <div class="amb"><textarea class="field" id="aAmb" maxlength="300" aria-label="Ambiance du clip" placeholder="Ex : rap de nuit à Marseille, néons violets, toits de la ville"></textarea><button class="micb" id="aMic" type="button" aria-label="Dicter l'ambiance">🎙️</button></div>
+        <label class="link"><input type="file" id="aPhotos" accept="image/*,video/*" multiple>+ Ajouter mes photos ou vidéos (facultatif)</label>
+        <div class="seg" id="aFmt" aria-label="Format"><button data-v="916" class="on">TikTok</button><button data-v="169">YouTube</button><button data-v="11">Insta</button></div>
+      </div>
+      <div class="st"><span class="t"><span class="num">3</span>L'IA fait le reste</span>
+        <div id="autoLogin"></div>
+        <button class="go" id="aGo" type="button">✨ Créer mon clip</button>
+        <div class="prog" id="aProg" hidden></div>
+      </div>
+    </section>
+    <details class="adv lockable" id="adv"><summary>⚙️ Réglages avancés</summary>
+    <div class="tabs" role="tablist" aria-label="Réglages">
       <button class="tab on" data-t="music" role="tab" aria-selected="true" aria-controls="p-music"><span>🎵</span>Son</button>
       <button class="tab" data-t="scene" role="tab" aria-selected="false" aria-controls="p-scene"><span>🎞️</span>Scène</button>
       <button class="tab" data-t="fx" role="tab" aria-selected="false" aria-controls="p-fx"><span>⚡</span>Effets</button>
       <button class="tab" data-t="text" role="tab" aria-selected="false" aria-controls="p-text"><span>🔤</span>Texte</button>
       <button class="tab" data-t="ia" role="tab" aria-selected="false" aria-controls="p-ia"><span>✨</span>IA</button>
-      <button class="tab" data-t="export" role="tab" aria-selected="false" aria-controls="p-export"><span>🎬</span>Clip</button>
-    </div>
+          </div>
 
     <section class="pane lockable on" id="p-music" role="tabpanel">
       <h2>Ta musique</h2>
@@ -211,8 +255,10 @@ C'est notre moment</textarea></div>
       <p class="hint">🎬 Photos qui bougent vraiment : bientôt, avec un crédit fal.ai.</p>
     </section>
 
-    <section class="pane" id="p-export" role="tabpanel">
-      <h2>Créer ton clip</h2>
+    </details>
+
+    <section class="pane on" id="p-export" aria-label="Fabrication">
+      <h2>🎬 Fabriquer le clip</h2>
       <p class="hint">Le clip est fabriqué sur ton téléphone pendant que la musique joue : reste sur cette page jusqu'à la fin (l'appli empêche l'écran de se mettre en veille). Tes clips restent sur ce téléphone.</p>
       <button class="go" id="rec">🎬 Fabriquer le clip</button>
       <button class="stopbtn" id="recStop" hidden>Arrêter la fabrication</button>
@@ -299,7 +345,9 @@ async function loadAudioFile(file) {
   try {
     const arr = await file.arrayBuffer(), tmp = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
     const buf = await new Promise((res, rej) => { const p = tmp.decodeAudioData(arr, res, rej); if (p && p.then) p.then(res, rej); });
-    analyse(buf); if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; extentUI();
+    analyse(buf); if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; S.userMusic = true; extentUI();
+    const nm = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40); if (nm && $('#title').value === 'Nuit blanche') { $('#title').value = nm; if ($('#artist').value === 'Mister Z') $('#artist').value = ''; }
+    if (typeof autoMusicUI === 'function') autoMusicUI(file.name, buf.duration);
     $('#mInfo').textContent = `${file.name} · ${fmt(buf.duration)} · ${S.beats.length} temps forts détectés`;
     stop(); draw(0);
   } catch { $('#mInfo').textContent = 'Impossible de lire ce fichier. Essaie un MP3 ou un M4A.'; }
@@ -572,7 +620,7 @@ async function importMedia(files) {
 }
 
 /* ================= RÉGLAGES ================= */
-document.querySelectorAll('.tab').forEach(b => b.onclick = () => { document.querySelectorAll('.tab').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); });
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => { document.querySelectorAll('.tab').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); document.querySelectorAll('#adv .pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); });
 function seg(id, fn) { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; $(id).querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); fn(b.dataset.v); redraw(); }; $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.classList.contains('on'))); }
 seg('#cutSeg', v => { S.cutEvery = +v; makeCuts(); });
 seg('#moveSeg', v => S.move = v); seg('#trSeg', v => S.trans = v); seg('#gradeSeg', v => S.grade = v);
@@ -613,34 +661,38 @@ async function resample16k(buf, from, to) {
   src.buffer = buf; src.connect(O.destination); src.start(0, from, to - from);
   return (await O.startRendering()).getChannelData(0);
 }
+async function caler(say) {
+  if (!S.buf) return 'none';
+  if (!asr) {
+    say('Chargement de l\'IA des paroles…');
+    const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.3'); T.env.allowLocalModels = false;
+    for (let essai = 1; !asr; essai++) {
+      try {
+        asr = await T.pipeline('automatic-speech-recognition', 'onnx-community/whisper-base_timestamped', { dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' }, device: 'wasm',
+          progress_callback: p => { if (p.status === 'progress' && p.total > 5e6) say(`Téléchargement de l'IA des paroles… ${Math.round(p.loaded / p.total * 100)} %`); } });
+      } catch (e) { if (essai >= 4) throw e; say('Le serveur de l\'IA est occupé, nouvel essai…'); await new Promise(r => setTimeout(r, 4000 * essai)); }
+    }
+  }
+  const from = S.from, to = endT();
+  say(`L'IA écoute la musique (${fmt(to - from)})… 1 à 3 minutes`);
+  const audio = await resample16k(S.buf, from, to);
+  const out = await asr(audio, { task: 'transcribe', return_timestamps: 'word', chunk_length_s: 30, stride_length_s: 5 });
+  const words = (out.chunks || []).map(c => ({ w: String(c.text || '').trim(), s: (c.timestamp?.[0] ?? 0) + from, e: (c.timestamp?.[1] ?? c.timestamp?.[0] ?? 0) + from })).filter(x => x.w && !/^\[.*\]$|^\(.*\)$|♪/.test(x.w));
+  if (words.length < 3) return 'none';
+  const lines = []; let cur = null;
+  for (const w of words) {
+    if (!cur || w.s - cur.end > .7 || cur.words.length >= 7 || /[.!?]$/.test(cur.words[cur.words.length - 1].w)) { cur = { start: w.s, end: w.e, words: [] }; lines.push(cur); }
+    cur.words.push(w); cur.end = Math.max(cur.end, w.e);
+  }
+  S.sync = lines; $('#lyrics').value = lines.map(l => l.words.map(w => w.w).join(' ')).join('\n');
+  syncNote(); redraw(); return 'ok';
+}
 $('#syncBtn').onclick = async () => {
-  const b = $('#syncBtn'), info = $('#syncInfo'); if (!S.buf) { info.hidden = false; info.textContent = 'Importe d\'abord ta musique.'; return; }
-  b.disabled = true; info.hidden = false; stop();
-  try {
-    if (!asr) {
-      info.textContent = 'Chargement de l\'IA des paroles…';
-      const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.3'); T.env.allowLocalModels = false;
-      for (let essai = 1; !asr; essai++) {
-        try {
-          asr = await T.pipeline('automatic-speech-recognition', 'onnx-community/whisper-base_timestamped', { dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' }, device: 'wasm',
-            progress_callback: p => { if (p.status === 'progress' && p.total > 5e6) info.textContent = `Téléchargement de l'IA des paroles… ${Math.round(p.loaded / p.total * 100)} %`; } });
-        } catch (e) { if (essai >= 4) throw e; info.textContent = 'Le serveur de l\'IA est occupé, nouvel essai…'; await new Promise(r => setTimeout(r, 4000 * essai)); }
-      }
-    }
-    const from = S.from, to = endT();
-    info.textContent = `L'IA écoute la musique (${fmt(to - from)})… ça peut prendre 1 à 3 minutes, reste sur la page.`;
-    const audio = await resample16k(S.buf, from, to);
-    const out = await asr(audio, { task: 'transcribe', return_timestamps: 'word', chunk_length_s: 30, stride_length_s: 5 });
-    const words = (out.chunks || []).map(c => ({ w: String(c.text || '').trim(), s: (c.timestamp?.[0] ?? 0) + from, e: (c.timestamp?.[1] ?? c.timestamp?.[0] ?? 0) + from })).filter(x => x.w && !/^\[.*\]$|^\(.*\)$|♪/.test(x.w));
-    if (words.length < 3) { info.textContent = 'Aucune voix claire détectée dans ce passage. Essaie avec une musique chantée, ou écris les paroles toi-même.'; return; }
-    const lines = []; let cur = null;
-    for (const w of words) {
-      if (!cur || w.s - cur.end > .7 || cur.words.length >= 7 || /[.!?]$/.test(cur.words[cur.words.length - 1].w)) { cur = { start: w.s, end: w.e, words: [] }; lines.push(cur); }
-      cur.words.push(w); cur.end = Math.max(cur.end, w.e);
-    }
-    S.sync = lines; $('#lyrics').value = lines.map(l => l.words.map(w => w.w).join(' ')).join('\n');
-    syncNote(); redraw();
-  } catch (e) { console.error(e); info.textContent = 'L\'IA des paroles n\'a pas pu fonctionner sur ce téléphone. Réessaie, ou écris les paroles toi-même.'; }
+  const b = $('#syncBtn'), info = $('#syncInfo'), say = t => { info.hidden = false; info.textContent = t; };
+  if (!S.buf) { say('Importe d\'abord ta musique.'); return; }
+  b.disabled = true; stop();
+  try { const r = await caler(say); if (r === 'none') say('Aucune voix claire détectée dans ce passage. Essaie avec une musique chantée, ou écris les paroles toi-même.'); }
+  catch (e) { console.error(e); say('L\'IA des paroles n\'a pas pu fonctionner sur ce téléphone. Réessaie, ou écris les paroles toi-même.'); }
   finally { b.disabled = false; }
 };
 
@@ -721,6 +773,95 @@ $('#iaSearch').onclick = async () => {
 };
 $('#iaQ').addEventListener('keydown', e => { if (e.key === 'Enter') $('#iaSearch').click(); });
 iaUI();
+
+/* ================= CLIP AUTOMATIQUE ================= */
+function autoMusicUI(name, dur) { $('#aMusicBtn').classList.add('done'); $('#aMusicT').textContent = '✓ ' + name; $('#aMusicS').textContent = fmt(dur) + ' · touche pour changer'; }
+$('#aMusic').onchange = e => { const f = e.target.files[0]; if (f) loadAudioFile(f); e.target.value = ''; };
+$('#aPhotos').onchange = e => { importMedia(e.target.files); e.target.value = ''; };
+seg('#aLen', v => { $(`#lenSeg button[data-v="${v}"]`).click(); });
+seg('#aFmt', v => { $(`#fmtSeg button[data-v="${v}"]`).click(); });
+$('#lenSeg button[data-v="30"]').click();
+$('#aMic').onclick = () => {
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition, b = $('#aMic'), f = $('#aAmb');
+  if (!R) { f.focus(); f.placeholder = 'Touche le micro 🎤 du clavier pour dicter'; return; }
+  if (b._r) { b._r.stop(); return; }
+  const r = new R(); r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; const base = f.value ? f.value.trim() + ' ' : '';
+  r.onresult = e => { let t = ''; for (const x of e.results) t += x[0].transcript; f.value = (base + t).slice(0, 300); };
+  r.onend = () => { b._r = null; b.classList.remove('on'); }; r.onerror = () => {};
+  b._r = r; b.classList.add('on'); r.start();
+};
+if (!ses.get()) $('#autoLogin').append($('#iaLogin'));
+const SHOTS = ['wide establishing shot of the place', 'the artist seen from behind, silhouette', 'close-up portrait of a rapper, intense look', 'aerial view at night', 'detail shot, hands and microphone', 'crowd and lights, energy'];
+async function pool(list, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length) { const k = i++; await fn(list[k], k); } })); }
+async function addImages(urls, prefix) {
+  const added = [];
+  for (const u of urls) { try { const im = await loadRemote(u); if (S.media.every(m => m.demo)) S.media = []; const m = addPhoto(im, prefix, '', false); m.pending = true; added.push(m); renderReel(); } catch {} }
+  return added;
+}
+async function depthAll(list, say) {
+  for (let k = 0; k < list.length; k++) { say(`Mise en 3D des images… ${k + 1}/${list.length}`); await makeDepth(list[k]); list[k].pending = false; renderReel(); if (depthFailed) break; }
+  list.forEach(m => m.pending = false); freeDepth(); busy('');
+}
+function autoStyle(amb) {
+  const a = amb.toLowerCase(), bps = S.beats.length / Math.max(1, S.dur), fast = bps > 1.7, slow = bps < .9;
+  const pick = (id, v) => { const b = $(`${id} button[data-v="${v}"]`); if (b) b.click(); };
+  pick('#gradeSeg', /soleil|été|ete|plage|chaud|summer/.test(a) ? 'warm' : /pluie|triste|froid|hiver|mélanco|melanco/.test(a) ? 'cold' : /noir et blanc|vintage|rétro|retro|ancien/.test(a) ? 'bw' : /fête|fete|couleur|joyeux|danse|club/.test(a) ? 'vivid' : 'cine');
+  pick('#cutSeg', fast ? '1' : slow ? '4' : '2');
+  pick('#trSeg', fast ? 'flash' : /amour|love|calme|doux|piano/.test(a) ? 'fade' : 'zoom');
+  pick('#fontSeg', /amour|love|élégan|elegan|jazz|piano|classique/.test(a) ? 'Playfair Display' : /rap|trap|drill|street|urbain|rue|quartier/.test(a) ? 'Bebas Neue' : 'Inter Tight');
+  pick('#moveSeg', '3d'); pick('#animSeg', 'words');
+  const fx = { punch: true, flash: fast, glitch: /trap|drill|électro|electro|glitch|futur/.test(a), shake: /drill|énerv|enerv|rage|hardcore/.test(a) };
+  document.querySelectorAll('[data-fx]').forEach(c => { c.checked = fx[c.dataset.fx]; c.dispatchEvent(new Event('change')); });
+}
+$('#aGo').onclick = async () => {
+  const go = $('#aGo'), pr = $('#aProg'), amb = $('#aAmb').value.trim();
+  if (!S.userMusic && !confirm('Tu n\'as pas choisi de musique : créer le clip avec la musique de démo ?')) return;
+  const steps = [['par', '🎤 Paroles'], ['img', '🖼️ Images'], ['sty', '🎨 Style et effets'], ['fin', '▶️ Aperçu']];
+  pr.hidden = false; pr.innerHTML = steps.map(([k, t]) => `<div id="ap-${k}">${t}</div>`).join('');
+  const set = (k, t, st) => { const e = $('#ap-' + k); e.className = st || 'on'; e.textContent = t; };
+  go.disabled = true; stop(); document.body.classList.add('busy-auto');
+  try {
+    // 1. Paroles
+    if (S.userMusic) {
+      try { const r = await caler(t => set('par', '🎤 ' + t)); if (r === 'ok') set('par', `🎤 Paroles calées : ${S.sync.length} lignes ✓`, 'ok'); else { $('#lyrics').value = ''; S.sync = null; set('par', '🎤 Pas de voix détectée : clip sans paroles', 'ok'); } }
+      catch { $('#lyrics').value = ''; S.sync = null; set('par', '🎤 Paroles impossibles sur ce téléphone : clip sans paroles', 'ok'); }
+    } else set('par', '🎤 Musique de démo : paroles d\'exemple', 'ok');
+    // 2. Images
+    const own = S.media.filter(m => !m.demo).length, want = Math.max(3, Math.min(6, Math.round((endT() - S.from) / 6))), need = Math.max(0, want - own);
+    if (!need) set('img', `🖼️ Tes ${own} photos sont utilisées ✓`, 'ok');
+    else if (!ses.get()) set('img', own ? `🖼️ Tes ${own} photos sont utilisées (connecte-toi pour ajouter des images IA)` : '🖼️ Connecte-toi (étape 3) pour les images IA : images de démo utilisées', 'ok');
+    else {
+      const lines = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean), base = amb || $('#title').value.trim() || 'music video, night city';
+      const urls = new Array(need).fill(null); let done = 0, refuse = false;
+      set('img', `🖼️ L'IA crée ${need} images… 0/${need}`);
+      await pool([...Array(need).keys()], 2, async k => {
+        if (refuse) return;
+        const line = lines.length ? lines[Math.floor(k * lines.length / need)] : '';
+        try { const j = await melodie({ action: 'dessin', idee: `${base}. ${SHOTS[k % SHOTS.length]}${line ? `. Mood of the lyric: "${line}"` : ''}`, sens: sensFmt(), graine: Date.now() + k }); urls[k] = j.url; }
+        catch (e) { if (/Limite|limite/.test(e.message)) refuse = true; }
+        set('img', `🖼️ L'IA crée ${need} images… ${++done}/${need}`);
+      });
+      let got = urls.filter(Boolean);
+      if (got.length < need) {
+        set('img', '🖼️ Recherche de photos Pixabay pour compléter…');
+        const mots = (amb || 'ville nuit').toLowerCase().replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(w => w.length > 3);
+        for (let n = Math.min(3, mots.length); n >= 1 && got.length < need; n--) {
+          try { const j = await melodie({ action: 'banque', q: mots.slice(0, n).join(' '), sens: fmtV === '169' ? 'paysage' : 'portrait' }); got = got.concat(j.photos.map(p => p.url).filter(u => !got.includes(u))).slice(0, need); } catch {}
+        }
+      }
+      const added = await addImages(got, 'IA');
+      if (added.length) await depthAll(added, t => set('img', '🖼️ ' + t));
+      set('img', added.length ? `🖼️ ${added.length} images ajoutées ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
+    }
+    // 3. Style
+    set('sty', '🎨 Choix du style…'); autoStyle(amb); set('sty', '🎨 Style, couleurs et effets choisis ✓', 'ok');
+    // 4. Aperçu
+    S.sel = 0; renderReel(); renderSel(); try { au.currentTime = S.from; } catch {} draw(S.from + .3);
+    set('fin', '▶️ Aperçu prêt : regarde-le, puis touche « Fabriquer le clip » ↓', 'ok');
+    play(true);
+  } catch (e) { console.error(e); set('fin', 'Un problème est survenu : ' + (e.message || 'réessaie'), 'ok'); }
+  finally { go.disabled = false; go.textContent = '✨ Recréer mon clip'; document.body.classList.remove('busy-auto'); }
+};
 
 /* ================= FABRICATION ================= */
 let rec = null, recInfo = null;
