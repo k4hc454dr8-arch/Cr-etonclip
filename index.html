@@ -23,6 +23,7 @@
    LAYOUT téléphone : aperçu, lecture, pellicule, onglets ; ordinateur : aperçu à gauche, réglages à droite */
 :root{color-scheme:dark;--bg:#0d0618;--panel:#1a1030;--deep:#110922;--line:#34245a;--ink:#f4f0ff;--mute:#a99cc9;--coral:#ff6f59;--lime:#e6f5c8}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.logo{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0}
@@ -58,7 +59,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:30px}
 .addc input{display:none}
 
 /* Onglets */
-.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--panel);padding:5px;border-radius:16px}
+.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--panel);padding:5px;border-radius:16px}
 .tab{border:0;background:none;border-radius:12px;min-height:48px;font-weight:600;font-size:12px;color:var(--mute);line-height:1.2}
 .tab span{display:block;font-size:17px}
 .tab.on{background:var(--ink);color:var(--bg)}
@@ -101,6 +102,11 @@ textarea.field{min-height:110px;resize:vertical}
 body.recording .lockable{pointer-events:none;opacity:.45}
 .stopbtn{height:46px;border-radius:14px;border:1.5px solid var(--coral);background:none;color:var(--coral);font-weight:700;width:100%}
 .stopbtn[hidden]{display:none}
+.ia-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ia-grid button{border:0;padding:0;border-radius:10px;overflow:hidden;aspect-ratio:3/4;background:var(--deep);position:relative}
+.ia-grid img{width:100%;height:100%;object-fit:cover;display:block}
+.ia-grid button.ok::after{content:"✓ ajoutée";position:absolute;inset:auto 0 0;background:rgba(13,6,24,.85);color:var(--lime);font-size:11px;font-weight:700;padding:3px}
+.go.small{height:46px;font-size:15px}
 .dl{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px;background:var(--lime);color:var(--bg)}
 </style>
 </head>
@@ -119,6 +125,7 @@ body.recording .lockable{pointer-events:none;opacity:.45}
       <button class="tab" data-t="scene" role="tab" aria-selected="false" aria-controls="p-scene"><span>🎞️</span>Scène</button>
       <button class="tab" data-t="fx" role="tab" aria-selected="false" aria-controls="p-fx"><span>⚡</span>Effets</button>
       <button class="tab" data-t="text" role="tab" aria-selected="false" aria-controls="p-text"><span>🔤</span>Texte</button>
+      <button class="tab" data-t="ia" role="tab" aria-selected="false" aria-controls="p-ia"><span>✨</span>IA</button>
       <button class="tab" data-t="export" role="tab" aria-selected="false" aria-controls="p-export"><span>🎬</span>Clip</button>
     </div>
 
@@ -165,6 +172,7 @@ body.recording .lockable{pointer-events:none;opacity:.45}
     <section class="pane lockable" id="p-text" role="tabpanel">
       <h2>Titre et paroles</h2>
       <div class="row"><input class="field" id="title" value="Nuit blanche" maxlength="40" aria-label="Titre" style="flex:2"><input class="field" id="artist" value="Mister Z" maxlength="30" aria-label="Artiste" style="flex:1"></div>
+      <div class="sel-panel"><b>🎤 Paroles calées par l'IA</b><p class="hint">L'IA écoute la voix de ta musique et place chaque mot au bon moment. Gratuit, et la musique reste sur ton téléphone. La première fois, l'IA se télécharge (environ 80 Mo).</p><button class="go small" id="syncBtn" type="button">Caler les paroles</button><div class="info" id="syncInfo" hidden></div></div>
       <div><label class="lbl" for="lyrics">Paroles (une ligne par phrase, laisse vide pour aucune)</label><textarea class="field" id="lyrics">Dans la nuit je brille
 Le son monte, on décolle
 Tout le monde lève les mains
@@ -172,6 +180,35 @@ C'est notre moment</textarea></div>
       <div><span class="lbl">Police</span><div class="seg" id="fontSeg"><button data-v="Inter Tight" class="on">Moderne</button><button data-v="Bebas Neue">Affiche</button><button data-v="Playfair Display">Élégante</button><button data-v="Permanent Marker">Street</button></div></div>
       <div><span class="lbl">Animation</span><div class="seg" id="animSeg"><button data-v="words" class="on">Mot par mot</button><button data-v="fade">Apparition</button><button data-v="type">Machine à écrire</button></div></div>
       <div><span class="lbl">Position</span><div class="seg" id="posSeg"><button data-v="top">Haut</button><button data-v="mid">Centre</button><button data-v="low" class="on">Bas</button></div></div>
+    </section>
+
+    <section class="pane lockable" id="p-ia" role="tabpanel">
+      <h2>Images IA et photos</h2>
+      <div class="sel-panel" id="iaLogin">
+        <b>Réservé à ton compte</b><p class="hint">Connecte-toi avec l'e-mail de ton compte administrateur Imagine. Tu reçois un code par e-mail.</p>
+        <input class="field" id="iaMail" type="email" autocomplete="email" placeholder="ton e-mail" aria-label="E-mail">
+        <button class="go small" id="iaSend" type="button">Recevoir le code</button>
+        <input class="field" id="iaCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Code reçu par e-mail" aria-label="Code" hidden>
+        <button class="go small" id="iaVerify" type="button" hidden>Valider le code</button>
+        <div class="warn" id="iaLoginMsg" hidden></div>
+      </div>
+      <div id="iaTools" hidden style="display:grid;gap:16px">
+        <p class="hint" id="iaWho"></p>
+        <div class="sel-panel"><b>🖼️ Créer une image avec l'IA</b>
+          <textarea class="field" id="iaIdee" style="min-height:70px" maxlength="600" placeholder="Ex : un rappeur sur un toit de Marseille la nuit, néons violets"></textarea>
+          <div class="row"><button class="go small" id="iaDraw" type="button" style="flex:1">Créer l'image</button><button class="btn" id="iaFromLyrics" type="button">Avec les paroles</button></div>
+          <div class="info" id="iaDrawMsg" hidden></div>
+          <div class="ia-grid" id="iaDrawn"></div>
+        </div>
+        <div class="sel-panel"><b>📷 Photos gratuites (Pixabay)</b>
+          <div class="row"><input class="field" id="iaQ" style="flex:1" maxlength="100" placeholder="Ex : ville la nuit" aria-label="Recherche de photos"><button class="btn" id="iaSearch" type="button">Chercher</button></div>
+          <div class="info" id="iaQMsg" hidden></div>
+          <div class="ia-grid" id="iaFound"></div>
+          <p class="hint">Touche une photo pour l'ajouter au clip. Photos : Pixabay.</p>
+        </div>
+        <button class="btn" id="iaOut" type="button">Se déconnecter</button>
+      </div>
+      <p class="hint">🎬 Photos qui bougent vraiment : bientôt, avec un crédit fal.ai.</p>
     </section>
 
     <section class="pane" id="p-export" role="tabpanel">
@@ -224,7 +261,7 @@ function analyse(buf) {
     let m = 0, c = 0; for (let k = Math.max(0, i - win); k < Math.min(n, i + win); k++) { m += on[k]; c++; } m /= c;
     if (on[i] > m * 1.8 + .02 && on[i] >= on[i - 1] && on[i] >= on[i + 1]) { const t = i / rate; if (!beats.length || t - beats[beats.length - 1] > .28) beats.push(t); }
   }
-  Object.assign(S, { env, envRate: rate, beats, dur: buf.duration }); makeCuts();
+  Object.assign(S, { env, envRate: rate, beats, dur: buf.duration, buf, sync: null }); makeCuts(); if (typeof syncNote === 'function') syncNote();
 }
 function makeCuts() {
   const cuts = [0]; let k = 0;
@@ -430,7 +467,7 @@ function wrapLines(txt, max) { const words = txt.split(' '), rows = []; let cur 
 function drawText(t, bh) {
   const t0 = t; t = t - S.from; const D = endT() - S.from; const big = Math.min(W, H), fnt = S.font, title = $('#title').value.trim(), artist = $('#artist').value.trim();
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 16;
-  if (t < 3.2 && title) {
+  if (t < 3.2 && title && !(S.sync && S.sync.length && S.sync[0].start <= t0 + .05 && t0 >= S.from)) {
     const a = Math.min(1, t / .5, (3.2 - t) / .6); g.globalAlpha = Math.max(0, a); g.fillStyle = '#fff';
     g.font = `${fnt === 'Bebas Neue' ? '' : '800 '}${Math.round(big * .11)}px "${fnt}", sans-serif`;
     const rows = wrapLines(fnt === 'Bebas Neue' ? title.toUpperCase() : title, W * .85), lh = big * .12;
@@ -439,7 +476,23 @@ function drawText(t, bh) {
     g.globalAlpha = 1;
   }
   const lines = $('#lyrics').value.split('\n').map(s => s.trim()).filter(Boolean);
-  if (lines.length && t >= 3.2) {
+  const sy = S.sync && S.sync.length === lines.length ? S.sync : null;
+  if (sy && lines.length) {
+    let li = -1; for (let k = 0; k < sy.length; k++) if (sy[k].start <= t0 + .05) li = k;
+    if (li >= 0 && t0 <= sy[li].end + 1.2 && !(li + 1 < sy.length && t0 >= sy[li + 1].start)) {
+      const L = sy[li], lp = Math.min(1, Math.max(0, (t0 - L.start) / Math.max(.2, L.end - L.start)));
+      let txt = lines[li]; const fade = Math.min(1, (L.end + 1.2 - t0) / .4);
+      g.font = `${fnt === 'Bebas Neue' ? '' : '800 '}${Math.round(big * (fnt === 'Bebas Neue' ? .085 : .062))}px "${fnt}", sans-serif`;
+      const y = S.pos === 'top' ? bh + H * .14 : S.pos === 'mid' ? H * .5 : H - bh - H * .16;
+      if (fnt === 'Bebas Neue') txt = txt.toUpperCase();
+      const rows = wrapLines(txt, W * .86), lh = big * .08, words = txt.split(' ');
+      const shown = L.words.length === words.length ? L.words.filter(w => w.s <= t0 + .03).length : Math.min(words.length, Math.floor(lp * words.length) + 1);
+      let idx = 0; g.globalAlpha = Math.max(0, fade);
+      rows.forEach((r, k) => { const ws = r.split(' '), full = g.measureText(r).width; let x = W / 2 - full / 2; g.textAlign = 'left';
+        ws.forEach(w => { g.fillStyle = S.anim === 'fade' ? '#fff' : idx < shown ? (idx === shown - 1 ? '#e6f5c8' : '#fff') : 'rgba(255,255,255,.28)'; g.fillText(w, x, y + (k - (rows.length - 1) / 2) * lh); x += g.measureText(w + ' ').width; idx++; }); g.textAlign = 'center'; });
+      g.globalAlpha = 1;
+    }
+  } else if (lines.length && t >= 3.2) {
     const span = Math.max(.5, D - 3.2) / lines.length, li = Math.min(lines.length - 1, Math.floor((t - 3.2) / span)), lp = ((t - 3.2) - li * span) / span;
     let txt = lines[li]; const fade = Math.min(1, (1 - lp) * 8);
     g.font = `${fnt === 'Bebas Neue' ? '' : '800 '}${Math.round(big * (fnt === 'Bebas Neue' ? .085 : .062))}px "${fnt}", sans-serif`;
@@ -543,6 +596,126 @@ $('#depthAmt').oninput = e => { S.depth = e.target.value / 100; $('#depthOut').t
 $('#fMusic').onchange = e => { const f = e.target.files[0]; if (f) loadAudioFile(f); e.target.value = ''; };
 $('#fMedia').onchange = e => { importMedia(e.target.files); e.target.value = ''; };
 if (document.fonts) document.fonts.ready.then(redraw);
+
+/* ================= PAROLES CALÉES (IA dans le téléphone) ================= */
+let asr = null;
+function syncNote() {
+  const i = $('#syncInfo'); if (!i) return;
+  const lines = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean);
+  if (!S.sync) { i.hidden = true; return; }
+  i.hidden = false;
+  i.textContent = S.sync.length === lines.length ? `✓ ${S.sync.length} lignes calées sur la musique. Tu peux corriger les mots, garde juste le même nombre de lignes.` : `⚠ Tu as ${lines.length} lignes au lieu de ${S.sync.length} : le calage est en pause. Remets ${S.sync.length} lignes ou relance l'IA.`;
+}
+$('#lyrics').addEventListener('input', syncNote);
+async function resample16k(buf, from, to) {
+  const len = Math.max(1, Math.round((to - from) * 16000));
+  const O = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, 16000), src = O.createBufferSource();
+  src.buffer = buf; src.connect(O.destination); src.start(0, from, to - from);
+  return (await O.startRendering()).getChannelData(0);
+}
+$('#syncBtn').onclick = async () => {
+  const b = $('#syncBtn'), info = $('#syncInfo'); if (!S.buf) { info.hidden = false; info.textContent = 'Importe d\'abord ta musique.'; return; }
+  b.disabled = true; info.hidden = false; stop();
+  try {
+    if (!asr) {
+      info.textContent = 'Chargement de l\'IA des paroles…';
+      const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.3'); T.env.allowLocalModels = false;
+      for (let essai = 1; !asr; essai++) {
+        try {
+          asr = await T.pipeline('automatic-speech-recognition', 'onnx-community/whisper-base_timestamped', { dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' }, device: 'wasm',
+            progress_callback: p => { if (p.status === 'progress' && p.total > 5e6) info.textContent = `Téléchargement de l'IA des paroles… ${Math.round(p.loaded / p.total * 100)} %`; } });
+        } catch (e) { if (essai >= 4) throw e; info.textContent = 'Le serveur de l\'IA est occupé, nouvel essai…'; await new Promise(r => setTimeout(r, 4000 * essai)); }
+      }
+    }
+    const from = S.from, to = endT();
+    info.textContent = `L'IA écoute la musique (${fmt(to - from)})… ça peut prendre 1 à 3 minutes, reste sur la page.`;
+    const audio = await resample16k(S.buf, from, to);
+    const out = await asr(audio, { task: 'transcribe', return_timestamps: 'word', chunk_length_s: 30, stride_length_s: 5 });
+    const words = (out.chunks || []).map(c => ({ w: String(c.text || '').trim(), s: (c.timestamp?.[0] ?? 0) + from, e: (c.timestamp?.[1] ?? c.timestamp?.[0] ?? 0) + from })).filter(x => x.w && !/^\[.*\]$|^\(.*\)$|♪/.test(x.w));
+    if (words.length < 3) { info.textContent = 'Aucune voix claire détectée dans ce passage. Essaie avec une musique chantée, ou écris les paroles toi-même.'; return; }
+    const lines = []; let cur = null;
+    for (const w of words) {
+      if (!cur || w.s - cur.end > .7 || cur.words.length >= 7 || /[.!?]$/.test(cur.words[cur.words.length - 1].w)) { cur = { start: w.s, end: w.e, words: [] }; lines.push(cur); }
+      cur.words.push(w); cur.end = Math.max(cur.end, w.e);
+    }
+    S.sync = lines; $('#lyrics').value = lines.map(l => l.words.map(w => w.w).join(' ')).join('\n');
+    syncNote(); redraw();
+  } catch (e) { console.error(e); info.textContent = 'L\'IA des paroles n\'a pas pu fonctionner sur ce téléphone. Réessaie, ou écris les paroles toi-même.'; }
+  finally { b.disabled = false; }
+};
+
+/* ================= IMAGES IA ET PIXABAY (serveur Imagine, réservé à l'admin) ================= */
+const SB = 'https://ojvtvkfuhqxzgktinoli.supabase.co', SBK = 'sb_publishable_QK7Xh8EgtnUyjiJqwzS9jw_XnE5MDIl'; // clé publique, faite pour être visible
+const ses = { get() { try { return JSON.parse(localStorage.getItem('melody_session') || 'null'); } catch { return null; } }, set(v) { try { v ? localStorage.setItem('melody_session', JSON.stringify(v)) : localStorage.removeItem('melody_session'); } catch {} } };
+async function authCall(path, body) { const r = await fetch(SB + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SBK, 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error_description || j.message || 'Erreur'); return j; }
+async function jeton() {
+  let s = ses.get(); if (!s) return null;
+  if (Date.now() / 1000 > s.expires_at - 60) { try { const j = await authCall('token?grant_type=refresh_token', { refresh_token: s.refresh_token }); s = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + j.expires_in, email: s.email }; ses.set(s); } catch { ses.set(null); return null; } }
+  return s.access_token;
+}
+async function melodie(body) {
+  const t = await jeton(); if (!t) { iaUI(); throw new Error('Connecte-toi d\'abord.'); }
+  const r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers: { apikey: SBK, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (j.connexion) { ses.set(null); iaUI(); } if (!r.ok || j.erreur) throw new Error(j.erreur || 'Erreur, réessaie.'); return j;
+}
+const msg = (id, t, warn) => { const e = $(id); e.hidden = !t; e.textContent = t || ''; };
+async function iaUI() {
+  const s = ses.get(); $('#iaLogin').hidden = !!s; $('#iaTools').hidden = !s; if (s) $('#iaWho').textContent = 'Connecté : ' + (s.email || '');
+}
+$('#iaSend').onclick = async () => {
+  const email = $('#iaMail').value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(email)) { msg('#iaLoginMsg', 'Écris une adresse e-mail valide.'); return; }
+  $('#iaSend').disabled = true;
+  try { await authCall('otp', { email, create_user: false }); msg('#iaLoginMsg', 'Code envoyé ! Regarde tes e-mails (et les indésirables).'); $('#iaCode').hidden = false; $('#iaVerify').hidden = false; $('#iaCode').focus(); }
+  catch (e) { msg('#iaLoginMsg', /signups|not found|Signups/i.test(e.message) ? 'Cet e-mail n\'a pas de compte Imagine.' : 'Envoi impossible : ' + e.message); }
+  finally { $('#iaSend').disabled = false; }
+};
+$('#iaVerify').onclick = async () => {
+  const email = $('#iaMail').value.trim().toLowerCase(), token = $('#iaCode').value.replace(/\s/g, '');
+  if (token.length < 6) { msg('#iaLoginMsg', 'Écris le code reçu par e-mail.'); return; }
+  try {
+    const j = await authCall('verify', { type: 'email', email, token });
+    ses.set({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + j.expires_in, email });
+    await melodie({ action: 'moi' }); msg('#iaLoginMsg', ''); iaUI();
+  } catch (e) { msg('#iaLoginMsg', /expired|invalid/i.test(e.message) ? 'Code faux ou expiré. Redemande un code.' : e.message); if (/réservés/.test(e.message)) ses.set(null); }
+};
+$('#iaOut').onclick = () => { ses.set(null); iaUI(); };
+function loadRemote(url) { return new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => rej(new Error('Image illisible')); im.src = url; }); }
+async function addRemote(url, name, btn) {
+  try {
+    const im = await loadRemote(url);
+    if (S.media.every(m => m.demo)) S.media = [];
+    const m = addPhoto(im, name, '', false); m.pending = true; S.sel = S.media.length - 1;
+    if (btn) btn.classList.add('ok'); renderReel(); renderSel(); redraw();
+    busy('L\'IA met la photo en 3D…'); await makeDepth(m); m.pending = false; if (!depthFailed) busy(''); freeDepth(); renderReel(); renderSel(); redraw();
+  } catch (e) { busy('Impossible d\'ajouter cette image'); setTimeout(() => busy(''), 2500); }
+}
+const sensFmt = () => fmtV === '169' ? 'paysage' : fmtV === '11' ? 'carre' : 'portrait';
+async function dessin(idee) {
+  if (idee.length < 3) { msg('#iaDrawMsg', 'Décris l\'image en quelques mots.'); return; }
+  $('#iaDraw').disabled = $('#iaFromLyrics').disabled = true; msg('#iaDrawMsg', 'L\'IA dessine… (10 à 30 secondes)');
+  try {
+    const j = await melodie({ action: 'dessin', idee, sens: sensFmt(), graine: Date.now() });
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Image créée : ' + idee); b.innerHTML = `<img src="${esc(j.url)}" alt="">`;
+    b.onclick = () => addRemote(j.url, 'IA : ' + idee.slice(0, 30), b); $('#iaDrawn').prepend(b);
+    msg('#iaDrawMsg', 'Image prête : touche-la pour l\'ajouter au clip.'); addRemote(j.url, 'IA : ' + idee.slice(0, 30), b);
+  } catch (e) { msg('#iaDrawMsg', e.message); }
+  finally { $('#iaDraw').disabled = $('#iaFromLyrics').disabled = false; }
+}
+$('#iaDraw').onclick = () => dessin($('#iaIdee').value.trim());
+$('#iaFromLyrics').onclick = () => { const l = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean); if (!l.length) { msg('#iaDrawMsg', 'Écris d\'abord des paroles dans l\'onglet Texte.'); return; } const k = S.media.filter(m => /^IA/.test(m.name)).length % l.length; dessin(`scene illustrating the lyric "${l[k]}", song "${$('#title').value.trim()}"`); };
+$('#iaSearch').onclick = async () => {
+  const q = $('#iaQ').value.trim(); if (q.length < 2) { msg('#iaQMsg', 'Écris ce que tu cherches.'); return; }
+  $('#iaSearch').disabled = true; msg('#iaQMsg', 'Recherche…'); $('#iaFound').innerHTML = '';
+  try {
+    const j = await melodie({ action: 'banque', q, sens: fmtV === '169' ? 'paysage' : 'portrait' });
+    if (!j.photos.length) { msg('#iaQMsg', 'Aucune photo trouvée. Essaie d\'autres mots.'); return; }
+    msg('#iaQMsg', '');
+    j.photos.forEach(p => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Ajouter la photo de ' + p.auteur); b.innerHTML = `<img src="${esc(p.url)}" alt="" loading="lazy">`; b.onclick = () => addRemote(p.url, 'Pixabay ' + p.id, b); $('#iaFound').append(b); });
+  } catch (e) { msg('#iaQMsg', e.message); }
+  finally { $('#iaSearch').disabled = false; }
+};
+$('#iaQ').addEventListener('keydown', e => { if (e.key === 'Enter') $('#iaSearch').click(); });
+iaUI();
 
 /* ================= FABRICATION ================= */
 let rec = null, recInfo = null;
