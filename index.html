@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0618">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Crée des clips musicaux sur ton téléphone : photos en 3D, effets sur le beat, paroles. Tout reste sur ton téléphone.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>MelodyStudioAI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;800&family=Inter:wght@400;500;600&family=Bebas+Neue&family=Playfair+Display:ital,wght@1,700&family=Permanent+Marker&display=swap" rel="stylesheet">
@@ -89,6 +95,12 @@ textarea.field{min-height:110px;resize:vertical}
 .lib{display:grid;gap:8px}
 .lib .it{display:flex;align-items:center;gap:10px;background:var(--deep);border-radius:12px;padding:8px 10px;font-size:14px}
 .lib .it a{margin-left:auto;color:var(--coral);font-weight:600;text-decoration:none}
+.lib .it button{border:0;background:none;color:var(--mute);font-size:18px;min-width:40px;min-height:40px}
+.warn{background:rgba(255,111,89,.14);border-radius:12px;padding:10px 12px;font-size:13px;color:#ffb3a7}
+.warn[hidden]{display:none}
+body.recording .lockable{pointer-events:none;opacity:.45}
+.stopbtn{height:46px;border-radius:14px;border:1.5px solid var(--coral);background:none;color:var(--coral);font-weight:700;width:100%}
+.stopbtn[hidden]{display:none}
 .dl{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px;background:var(--lime);color:var(--bg)}
 </style>
 </head>
@@ -97,29 +109,33 @@ textarea.field{min-height:110px;resize:vertical}
   <div class="stage">
     <div class="top"><div class="logo">Melody<span>Studio</span>AI</div><span class="free">100 % gratuit</span></div>
     <div class="screen" id="screen"><canvas id="cv" width="540" height="960"></canvas><button class="bigplay" id="bigplay" aria-label="Lire">▶</button><div class="busy" id="busy" hidden></div></div>
-    <div class="transport"><button class="pp" id="pp" aria-label="Lire ou pause">▶</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span class="time" id="time">0:00 / 0:00</span></div>
-    <div class="reel" id="reel"></div>
+    <div class="transport lockable"><button class="pp" id="pp" aria-label="Lire ou pause">▶</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span class="time" id="time">0:00 / 0:00</span></div>
+    <div class="reel lockable" id="reel"></div>
   </div>
 
   <div style="display:grid;gap:12px">
-    <div class="tabs">
-      <button class="tab on" data-t="music"><span>🎵</span>Son</button>
-      <button class="tab" data-t="scene"><span>🎞️</span>Scène</button>
-      <button class="tab" data-t="fx"><span>⚡</span>Effets</button>
-      <button class="tab" data-t="text"><span>🔤</span>Texte</button>
-      <button class="tab" data-t="export"><span>🎬</span>Clip</button>
+    <div class="tabs lockable" role="tablist" aria-label="Réglages">
+      <button class="tab on" data-t="music" role="tab" aria-selected="true" aria-controls="p-music"><span>🎵</span>Son</button>
+      <button class="tab" data-t="scene" role="tab" aria-selected="false" aria-controls="p-scene"><span>🎞️</span>Scène</button>
+      <button class="tab" data-t="fx" role="tab" aria-selected="false" aria-controls="p-fx"><span>⚡</span>Effets</button>
+      <button class="tab" data-t="text" role="tab" aria-selected="false" aria-controls="p-text"><span>🔤</span>Texte</button>
+      <button class="tab" data-t="export" role="tab" aria-selected="false" aria-controls="p-export"><span>🎬</span>Clip</button>
     </div>
 
-    <section class="pane on" id="p-music">
+    <section class="pane lockable on" id="p-music" role="tabpanel">
       <h2>Ta musique</h2>
       <label class="drop"><input type="file" id="fMusic" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,audio/*,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,video/mp4,video/quicktime"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><span><b>Importer une musique</b><small>MP3, M4A, WAV ou même une vidéo (le son est récupéré)</small></span></label>
       <div class="info" id="mInfo">Musique de démo chargée.</div>
       <label class="drop"><input type="file" id="fMedia" accept="image/*,video/*" multiple><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span><span><b>Ajouter photos et vidéos</b><small>Les photos sont transformées en 3D par l'IA</small></span></label>
       <div><span class="lbl">Format</span><div class="seg" id="fmtSeg"><button data-v="916" class="on">9:16 TikTok</button><button data-v="169">16:9 YouTube</button><button data-v="11">1:1 Insta</button></div></div>
+      <div><span class="lbl">Qualité</span><div class="seg" id="qSeg"><button data-v="sd" class="on">Standard</button><button data-v="hd">HD (téléphone récent)</button></div></div>
+      <div><span class="lbl">Extrait de la musique</span><div class="seg" id="lenSeg"><button data-v="15">15 s</button><button data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="0" class="on">Toute</button></div>
+        <div class="sl" id="fromRow" style="margin-top:8px" hidden><input type="range" id="fromR" min="0" max="0" step=".5" value="0" aria-label="Début de l'extrait"><output id="fromO">0:00</output></div>
+        <p class="hint" id="extInfo" style="margin-top:6px">Le clip dure toute la musique.</p></div>
       <div><span class="lbl">Rythme des coupes</span><div class="seg" id="cutSeg"><button data-v="4">Lent</button><button data-v="2" class="on">Normal</button><button data-v="1">Rapide</button></div></div>
     </section>
 
-    <section class="pane" id="p-scene">
+    <section class="pane lockable" id="p-scene" role="tabpanel">
       <h2>Scène sélectionnée</h2>
       <p class="hint">Touche une scène dans la pellicule pour la régler.</p>
       <div class="sel-panel" id="selPanel"></div>
@@ -128,7 +144,7 @@ textarea.field{min-height:110px;resize:vertical}
       <div><span class="lbl">Transition</span><div class="seg" id="trSeg"><button data-v="fade" class="on">Fondu</button><button data-v="slide">Glissé</button><button data-v="zoom">Zoom</button><button data-v="flash">Flash</button><button data-v="black">Noir</button><button data-v="cut">Coupe sèche</button></div></div>
     </section>
 
-    <section class="pane" id="p-fx">
+    <section class="pane lockable" id="p-fx" role="tabpanel">
       <h2>Effets et couleurs</h2>
       <div><span class="lbl">Effets sur le beat</span><div class="chk">
         <label><input type="checkbox" data-fx="punch" checked>Zoom punch</label>
@@ -146,7 +162,7 @@ textarea.field{min-height:110px;resize:vertical}
       </div></div>
     </section>
 
-    <section class="pane" id="p-text">
+    <section class="pane lockable" id="p-text" role="tabpanel">
       <h2>Titre et paroles</h2>
       <div class="row"><input class="field" id="title" value="Nuit blanche" maxlength="40" aria-label="Titre" style="flex:2"><input class="field" id="artist" value="Mister Z" maxlength="30" aria-label="Artiste" style="flex:1"></div>
       <div><label class="lbl" for="lyrics">Paroles (une ligne par phrase, laisse vide pour aucune)</label><textarea class="field" id="lyrics">Dans la nuit je brille
@@ -158,10 +174,12 @@ C'est notre moment</textarea></div>
       <div><span class="lbl">Position</span><div class="seg" id="posSeg"><button data-v="top">Haut</button><button data-v="mid">Centre</button><button data-v="low" class="on">Bas</button></div></div>
     </section>
 
-    <section class="pane" id="p-export">
+    <section class="pane" id="p-export" role="tabpanel">
       <h2>Créer ton clip</h2>
-      <p class="hint">Le clip est fabriqué sur ton téléphone pendant que la musique joue : laisse l'écran allumé jusqu'à la fin.</p>
+      <p class="hint">Le clip est fabriqué sur ton téléphone pendant que la musique joue : reste sur cette page jusqu'à la fin (l'appli empêche l'écran de se mettre en veille). Tes clips restent sur ce téléphone.</p>
       <button class="go" id="rec">🎬 Fabriquer le clip</button>
+      <button class="stopbtn" id="recStop" hidden>Arrêter la fabrication</button>
+      <div class="warn" id="recWarn" role="alert" hidden></div>
       <div class="bar" id="rbar" hidden><i id="rfill"></i></div>
       <div class="result" id="result"></div>
       <h2 style="font-size:16px">Mes clips</h2>
@@ -182,7 +200,7 @@ let W = cv.width, H = cv.height;
 const S = {
   dur: 24, env: [], envRate: 43, beats: [], cuts: [0], cutEvery: 2, media: [], sel: 0,
   move: '3d', depth: .6, trans: 'fade', fx: { punch: true, flash: false, shake: false, glitch: false }, fxAmt: .5,
-  grade: 'cine', grain: true, vign: true, bars: false, viz: false, font: 'Inter Tight', anim: 'words', pos: 'low', clips: []
+  grade: 'cine', grain: true, vign: true, bars: false, viz: false, font: 'Inter Tight', anim: 'words', pos: 'low', clips: [], from: 0, len: 0, hd: false
 };
 
 /* ================= AUDIO ================= */
@@ -214,6 +232,7 @@ function makeCuts() {
   if (cuts.length < S.dur / 5) { cuts.length = 0; for (let t = 0; t < S.dur; t += 1.1 * S.cutEvery) cuts.push(t); }
   S.cuts = cuts;
 }
+const endT = () => S.len ? Math.min(S.dur, S.from + S.len) : S.dur;
 const envAt = t => S.env[Math.min(S.env.length - 1, Math.max(0, Math.floor(t * S.envRate)))] || 0;
 function pulseAt(t) { let p = 0; for (const b of S.beats) { if (b > t) break; const d = t - b; if (d < .22) p = Math.max(p, 1 - d / .22); } return p; }
 function toWav(buf) {
@@ -238,11 +257,12 @@ async function demoMusic() {
   return O.startRendering();
 }
 async function loadAudioFile(file) {
+  if (file.size > 150e6) { $('#mInfo').textContent = 'Fichier trop lourd (plus de 150 Mo). Choisis une musique ou une vidéo plus courte.'; return; }
   $('#mInfo').textContent = 'Analyse de la musique…';
   try {
     const arr = await file.arrayBuffer(), tmp = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
     const buf = await new Promise((res, rej) => { const p = tmp.decodeAudioData(arr, res, rej); if (p && p.then) p.then(res, rej); });
-    analyse(buf); au.src = URL.createObjectURL(file); au.load();
+    analyse(buf); if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; extentUI();
     $('#mInfo').textContent = `${file.name} · ${fmt(buf.duration)} · ${S.beats.length} temps forts détectés`;
     stop(); draw(0);
   } catch { $('#mInfo').textContent = 'Impossible de lire ce fichier. Essaie un MP3 ou un M4A.'; }
@@ -346,13 +366,13 @@ function cover(el, zoom, ox, oy, alpha) {
   const s = Math.max(W / iw, H / ih) * zoom, w = iw * s, h = ih * s; g.globalAlpha = alpha; g.drawImage(el, (W - w) / 2 + ox, (H - h) / 2 + oy, w, h); g.globalAlpha = 1;
 }
 let activeVideo = null;
-function drawScene(i, t, alpha, dx = 0, extraZoom = 1) {
+function drawScene(i, t, alpha, dx = 0, extraZoom = 1, main = true) {
   if (!S.media.length) return;
   const m = S.media[i % S.media.length], st = S.cuts[i] || 0, en = S.cuts[i + 1] || S.dur, p = Math.min(1, Math.max(0, (t - st) / Math.max(.1, en - st)));
   g.save(); g.translate(dx, 0);
   if (m.type === 'video') {
-    if (!au.paused && m.el !== activeVideo) { activeVideo && activeVideo.pause(); activeVideo = m.el; try { m.el.currentTime = m.offset; } catch {} m.el.playbackRate = m.speed; m.el.play().catch(() => {}); }
-    if (au.paused) { const want = m.offset + (t - st) * m.speed; if (Math.abs(m.el.currentTime - want) > .3) try { m.el.currentTime = want; } catch {} }
+    if (main && !au.paused && m.el !== activeVideo) { activeVideo && activeVideo.pause(); activeVideo = m.el; try { m.el.currentTime = m.offset; } catch {} m.el.playbackRate = m.speed; m.el.play().catch(() => {}); }
+    if (au.paused && main) { const want = m.offset + (t - st) * m.speed; if (Math.abs(m.el.currentTime - want) > .3) try { m.el.currentTime = want; } catch {} }
     cover(m.el, 1.02 * extraZoom, 0, 0, alpha);
   } else {
     const dir = i % 2 ? 1 : -1, mv = S.move;
@@ -385,11 +405,11 @@ function draw(t) {
   const punch = S.fx.punch ? 1 + P * .07 * F : 1;
   if (inT) {
     const T = S.trans;
-    if (T === 'fade') { drawScene(i - 1, t, 1, 0, punch); drawScene(i, t, q, 0, punch); }
-    else if (T === 'slide') { const e = 1 - (1 - q) ** 3; drawScene(i - 1, t, 1, -e * W, punch); drawScene(i, t, 1, (1 - e) * W, punch); }
-    else if (T === 'zoom') { drawScene(i - 1, t, 1 - q, 0, punch * (1 + q * .4)); drawScene(i, t, q, 0, punch * (1.3 - q * .3)); }
+    if (T === 'fade') { drawScene(i - 1, t, 1, 0, punch, false); drawScene(i, t, q, 0, punch); }
+    else if (T === 'slide') { const e = 1 - (1 - q) ** 3; drawScene(i - 1, t, 1, -e * W, punch, false); drawScene(i, t, 1, (1 - e) * W, punch); }
+    else if (T === 'zoom') { drawScene(i - 1, t, 1 - q, 0, punch * (1 + q * .4), false); drawScene(i, t, q, 0, punch * (1.3 - q * .3)); }
     else if (T === 'flash') { drawScene(i, t, 1, 0, punch); g.fillStyle = `rgba(255,255,255,${1 - q})`; g.fillRect(0, 0, W, H); }
-    else if (T === 'black') { q < .5 ? drawScene(i - 1, t, 1 - q * 2, 0, punch) : drawScene(i, t, (q - .5) * 2, 0, punch); }
+    else if (T === 'black') { q < .5 ? drawScene(i - 1, t, 1 - q * 2, 0, punch, false) : drawScene(i, t, (q - .5) * 2, 0, punch); }
   } else drawScene(i, t, 1, 0, punch);
   g.restore();
   grade();
@@ -408,7 +428,7 @@ function draw(t) {
 }
 function wrapLines(txt, max) { const words = txt.split(' '), rows = []; let cur = ''; for (const w of words) { const tst = cur ? cur + ' ' + w : w; if (g.measureText(tst).width > max && cur) { rows.push(cur); cur = w; } else cur = tst; } rows.push(cur); return rows; }
 function drawText(t, bh) {
-  const big = Math.min(W, H), fnt = S.font, title = $('#title').value.trim(), artist = $('#artist').value.trim();
+  const t0 = t; t = t - S.from; const D = endT() - S.from; const big = Math.min(W, H), fnt = S.font, title = $('#title').value.trim(), artist = $('#artist').value.trim();
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 16;
   if (t < 3.2 && title) {
     const a = Math.min(1, t / .5, (3.2 - t) / .6); g.globalAlpha = Math.max(0, a); g.fillStyle = '#fff';
@@ -420,7 +440,7 @@ function drawText(t, bh) {
   }
   const lines = $('#lyrics').value.split('\n').map(s => s.trim()).filter(Boolean);
   if (lines.length && t >= 3.2) {
-    const span = (S.dur - 3.2) / lines.length, li = Math.min(lines.length - 1, Math.floor((t - 3.2) / span)), lp = ((t - 3.2) - li * span) / span;
+    const span = Math.max(.5, D - 3.2) / lines.length, li = Math.min(lines.length - 1, Math.floor((t - 3.2) / span)), lp = ((t - 3.2) - li * span) / span;
     let txt = lines[li]; const fade = Math.min(1, (1 - lp) * 8);
     g.font = `${fnt === 'Bebas Neue' ? '' : '800 '}${Math.round(big * (fnt === 'Bebas Neue' ? .085 : .062))}px "${fnt}", sans-serif`;
     const y = S.pos === 'top' ? bh + H * .14 : S.pos === 'mid' ? H * .5 : H - bh - H * .16;
@@ -440,10 +460,16 @@ function drawText(t, bh) {
 /* ================= LECTURE ================= */
 let raf = 0;
 let lastF = 0;
-function loop(ts) { if (!au.paused) raf = requestAnimationFrame(loop); if (ts && ts - lastF < 31) return; lastF = ts || 0; draw(au.currentTime); $('#seek').value = Math.round(au.currentTime / S.dur * 1000); $('#time').textContent = `${fmt(au.currentTime)} / ${fmt(S.dur)}`; }
-function play() { initAudio(); au.play().then(() => { $('#pp').textContent = '❚❚'; $('#bigplay').hidden = true; cancelAnimationFrame(raf); loop(); }).catch(() => {}); }
-function stop() { au.pause(); $('#pp').textContent = '▶'; $('#bigplay').hidden = false; if (activeVideo) { activeVideo.pause(); activeVideo = null; } }
-$('#pp').onclick = () => au.paused ? play() : stop(); $('#bigplay').onclick = play; au.onended = stop;
+function loop(ts) { if (!au.paused && au.currentTime >= endT() - .02) { stop(); if (rec) finishRec(); return; } if (!au.paused) raf = requestAnimationFrame(loop); if (ts && ts - lastF < 31) return; lastF = ts || 0; draw(au.currentTime); $('#seek').value = Math.round(au.currentTime / S.dur * 1000); $('#time').textContent = `${fmt(au.currentTime)} / ${fmt(S.dur)}`; }
+let wake = null;
+async function keepAwake(on) { try { if (on && 'wakeLock' in navigator && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } else if (!on && wake) { await wake.release(); wake = null; } } catch {} }
+function play(fromStart) {
+  initAudio();
+  if (fromStart || au.currentTime < S.from || au.currentTime >= endT() - .05) { try { au.currentTime = S.from; } catch {} }
+  return au.play().then(() => { $('#pp').textContent = '❚❚'; $('#bigplay').hidden = true; keepAwake(true); cancelAnimationFrame(raf); loop(); return true; }).catch(() => false);
+}
+function stop() { au.pause(); keepAwake(false); $('#pp').textContent = '▶'; $('#bigplay').hidden = false; if (activeVideo) { activeVideo.pause(); activeVideo = null; } }
+$('#pp').onclick = () => au.paused ? play() : stop(); $('#bigplay').onclick = () => play(); au.onended = () => { stop(); if (rec) finishRec(); };
 $('#seek').oninput = e => { const t = e.target.value / 1000 * S.dur; try { au.currentTime = t; } catch {} draw(t); $('#time').textContent = `${fmt(t)} / ${fmt(S.dur)}`; };
 const redraw = () => { if (au.paused) draw(au.currentTime); };
 
@@ -466,35 +492,49 @@ function renderSel() {
   p.innerHTML = `<b>Scène ${S.sel + 1} · ${m.type === 'video' ? 'vidéo' : 'photo'}</b>
     ${m.type === 'video' ? `<div><span class="lbl">Vitesse</span><div class="seg" id="spSeg">${[.5, 1, 1.5, 2].map(v => `<button data-v="${v}" class="${v === m.speed ? 'on' : ''}">${v === .5 ? 'Ralenti' : v === 1 ? 'Normale' : '×' + v}</button>`).join('')}</div></div>
     <div><span class="lbl">Début de la vidéo</span><div class="sl"><input type="range" id="offR" min="0" max="${Math.max(0, (m.el.duration || 1) - 1).toFixed(1)}" step=".1" value="${m.offset}"><output id="offO">${m.offset.toFixed(1)} s</output></div></div>` : `<p class="hint">${m.depth ? 'Photo transformée en 3D par l\'IA.' : m.pending ? 'Analyse 3D en cours…' : 'Photo sans 3D : mouvements classiques.'}</p>`}
-    <div class="row"><button class="btn" id="mvL">◀ Avancer</button><button class="btn" id="mvR">Reculer ▶</button><button class="btn red" id="del">Supprimer</button></div>`;
+    <div class="row"><button class="btn" id="mvL">◀ Plus tôt</button><button class="btn" id="mvR">Plus tard ▶</button><button class="btn red" id="del">Supprimer</button></div>`;
   const sp = $('#spSeg'); if (sp) sp.onclick = e => { const b = e.target.closest('button'); if (!b) return; m.speed = +b.dataset.v; renderSel(); };
   const off = $('#offR'); if (off) off.oninput = e => { m.offset = +e.target.value; $('#offO').textContent = m.offset.toFixed(1) + ' s'; try { m.el.currentTime = m.offset; } catch {} setTimeout(redraw, 120); };
   const swap = d => { const j = S.sel + d; if (j < 0 || j >= S.media.length) return; [S.media[S.sel], S.media[j]] = [S.media[j], S.media[S.sel]]; S.sel = j; renderReel(); renderSel(); redraw(); };
   $('#mvL').onclick = () => swap(-1); $('#mvR').onclick = () => swap(1);
-  $('#del').onclick = () => { if (S.media.length <= 1) return; S.media.splice(S.sel, 1); S.sel = Math.max(0, S.sel - 1); renderReel(); renderSel(); redraw(); };
+  $('#del').onclick = () => { if (S.media.length <= 1) { $('#del').textContent = 'Il faut garder au moins une scène'; setTimeout(() => { const d = $('#del'); if (d) d.textContent = 'Supprimer'; }, 2200); return; } const gone = S.media.splice(S.sel, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } S.sel = Math.max(0, S.sel - 1); renderReel(); renderSel(); redraw(); };
 }
 async function importMedia(files) {
   files = [...files].slice(0, 40); if (!files.length) return;
   if (S.media.every(m => m.demo)) S.media = [];
   const toDepth = [];
+  let skipped = 0;
   for (const f of files) {
+    if (f.size > 400e6) { skipped++; continue; }
     const url = URL.createObjectURL(f);
     if (f.type.startsWith('video')) { const v = document.createElement('video'); v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; await new Promise(r => { v.onloadeddata = r; v.onerror = r; }); S.media.push({ type: 'video', el: v, name: f.name, speed: 1, offset: 0 }); }
     else { const im = new Image(); im.src = url; await new Promise(r => { im.onload = r; im.onerror = r; }); if (im.naturalWidth) { const m = addPhoto(im, f.name, '', false); m.pending = true; toDepth.push(m); } URL.revokeObjectURL(url); im.src = ''; }
   }
-  S.sel = Math.max(0, S.media.length - files.length); renderReel(); renderSel(); redraw();
+  if (!S.media.length) [0, 1, 2].forEach(i => addPhoto(demoPhoto(i), 'Démo ' + (i + 1), '', true, i));
+  if (skipped) { busy(skipped + ' fichier(s) trop lourd(s) ignoré(s) (plus de 400 Mo)'); setTimeout(() => busy(''), 3500); }
+  S.sel = Math.max(0, S.media.length - files.length + skipped); renderReel(); renderSel(); redraw();
   for (let k = 0; k < toDepth.length; k++) { busy(`L'IA transforme tes photos en 3D… ${k + 1}/${toDepth.length}`); await makeDepth(toDepth[k]); toDepth[k].pending = false; renderReel(); renderSel(); redraw(); if (depthFailed) break; }
   toDepth.forEach(m => m.pending = false); if (!depthFailed) busy(''); renderReel();
   freeDepth();
 }
 
 /* ================= RÉGLAGES ================= */
-document.querySelectorAll('.tab').forEach(b => b.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); });
-function seg(id, fn) { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); redraw(); }; }
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => { document.querySelectorAll('.tab').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); });
+function seg(id, fn) { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; $(id).querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); fn(b.dataset.v); redraw(); }; $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.classList.contains('on'))); }
 seg('#cutSeg', v => { S.cutEvery = +v; makeCuts(); });
 seg('#moveSeg', v => S.move = v); seg('#trSeg', v => S.trans = v); seg('#gradeSeg', v => S.grade = v);
 seg('#fontSeg', v => S.font = v); seg('#animSeg', v => S.anim = v); seg('#posSeg', v => S.pos = v);
-seg('#fmtSeg', v => { const sz = { 916: [540, 960], 169: [960, 540], 11: [720, 720] }[v]; cv.width = gc.width = W = sz[0]; cv.height = gc.height = H = sz[1]; });
+let fmtV = '916';
+function setSize() { const k = S.hd ? 2 : 1, sz = { 916: [540, 960], 169: [960, 540], 11: [720, 720] }[fmtV].map(n => Math.round(n * (fmtV === '11' ? (S.hd ? 1.5 : 1) : k))); cv.width = gc.width = W = sz[0]; cv.height = gc.height = H = sz[1]; S.media.forEach(m => { if (m.tex && gl) { m.tex.forEach(t => gl.deleteTexture(t)); m.tex = null; } }); }
+seg('#fmtSeg', v => { fmtV = v; setSize(); });
+seg('#qSeg', v => { S.hd = v === 'hd'; setSize(); });
+function extentUI() {
+  const len = S.len, row = $('#fromRow'), r = $('#fromR');
+  if (!len || len >= S.dur) { S.from = 0; row.hidden = true; $('#extInfo').textContent = 'Le clip dure toute la musique (' + fmt(S.dur) + ').'; }
+  else { row.hidden = false; r.max = Math.max(0, S.dur - len).toFixed(1); if (S.from > +r.max) S.from = +r.max; r.value = S.from; $('#fromO').textContent = fmt(S.from); $('#extInfo').textContent = 'Le clip va de ' + fmt(S.from) + ' à ' + fmt(endT()) + '. Glisse pour choisir le passage.'; }
+}
+seg('#lenSeg', v => { S.len = +v; extentUI(); stop(); try { au.currentTime = S.from; } catch {} });
+$('#fromR').oninput = e => { S.from = +e.target.value; extentUI(); stop(); try { au.currentTime = S.from; } catch {} draw(S.from + .8); };
 document.querySelectorAll('[data-fx]').forEach(c => c.onchange = () => { S.fx[c.dataset.fx] = c.checked; redraw(); });
 ['grain', 'vign', 'bars', 'viz'].forEach(k => $('#' + k).onchange = e => { S[k] = e.target.checked; redraw(); });
 $('#fxAmt').oninput = e => { S.fxAmt = e.target.value / 100; $('#fxOut').textContent = e.target.value + ' %'; };
@@ -505,34 +545,72 @@ $('#fMedia').onchange = e => { importMedia(e.target.files); e.target.value = '';
 if (document.fonts) document.fonts.ready.then(redraw);
 
 /* ================= FABRICATION ================= */
-let rec = null;
-$('#rec').onclick = () => {
-  if (rec) return; initAudio();
-  if (!window.MediaRecorder || !cv.captureStream) { $('#result').innerHTML = '<p class="hint">Ce navigateur ne peut pas enregistrer de vidéo. Mets ton iPhone à jour.</p>'; return; }
+let rec = null, recInfo = null;
+const recWarn = t => { const w = $('#recWarn'); w.hidden = !t; w.textContent = t || ''; };
+function lockUI(on) { document.body.classList.toggle('recording', on); $('#rec').disabled = on; $('#rec').textContent = on ? 'Fabrication en cours…' : '🎬 Fabriquer le clip'; $('#recStop').hidden = !on; $('#rbar').hidden = !on; }
+function finishRec(cancel) { if (!rec) return; recInfo.cancel = !!cancel; if (rec.state !== 'inactive') rec.stop(); }
+$('#recStop').onclick = () => { stop(); finishRec(true); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && rec) { stop(); finishRec(true); recWarn('La fabrication a été arrêtée car tu as quitté l\'appli. Reste sur cette page jusqu\'à la fin.'); } });
+$('#rec').onclick = async () => {
+  if (rec) return; initAudio(); recWarn('');
+  if (!window.MediaRecorder || !cv.captureStream) { recWarn('Ce navigateur ne peut pas enregistrer de vidéo. Mets ton iPhone à jour (iOS 14.3 ou plus).'); return; }
   const stream = cv.captureStream(30); if (dest) dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
   const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
-  const chunks = []; rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 3e6 } : undefined);
-  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-  rec.onstop = () => {
-    const blob = new Blob(chunks, { type: rec.mimeType || type || 'video/webm' }), ext = blob.type.includes('mp4') ? 'mp4' : 'webm', url = URL.createObjectURL(blob);
-    const name = ($('#title').value.trim() || 'clip').replace(/[^\w\- ]+/g, '').trim() + '.' + ext; S.clips.unshift({ name, url, dur: S.dur });
+  const chunks = []; let r;
+  try { r = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: S.hd ? 8e6 : 3e6 } : undefined); } catch { recWarn('Impossible de démarrer l\'enregistrement sur ce téléphone.'); return; }
+  rec = r; recInfo = { cancel: false, start: S.from, end: endT() };
+  r.ondataavailable = e => e.data.size && chunks.push(e.data);
+  r.onstop = async () => {
+    const info = recInfo; rec = null; recInfo = null; lockUI(false); keepAwake(false); $('#rfill').style.width = '0';
+    if (info.cancel || !chunks.length) { if (!$('#recWarn').textContent) recWarn('Fabrication arrêtée : aucun clip enregistré.'); return; }
+    const blob = new Blob(chunks, { type: r.mimeType || type || 'video/webm' }), ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
+    const name = ($('#title').value.trim() || 'clip').replace(/[^\w\- ]+/g, '').trim().slice(0, 40) + '.' + ext;
+    const clip = { id: Date.now() + '', name, dur: info.end - info.start, blob, date: Date.now() };
+    const url = URL.createObjectURL(blob);
     $('#result').innerHTML = `<video src="${url}" controls playsinline></video><p class="hint">Sur iPhone : ouvre la vidéo, touche Partager puis « Enregistrer la vidéo ».</p><a class="go dl" href="${url}" download="${esc(name)}">⬇ Télécharger le clip</a>`;
-    $('#lib').innerHTML = S.clips.map(c => `<div class="it">🎬 <span>${esc(c.name)} · ${fmt(c.dur)}</span><a href="${c.url}" download="${esc(c.name)}">Télécharger</a></div>`).join('');
-    $('#rbar').hidden = true; $('#rec').disabled = false; $('#rec').textContent = '🎬 Fabriquer le clip'; rec = null;
+    const ok = await dbPut(clip); if (!ok) recWarn('Clip prêt, mais il n\'a pas pu être gardé dans « Mes clips » (mémoire pleine). Télécharge-le maintenant.');
+    S.clips.unshift(clip); renderLib();
   };
-  stop(); try { au.currentTime = 0; } catch {}
-  $('#rbar').hidden = false; $('#rec').disabled = true; $('#rec').textContent = 'Fabrication en cours…'; $('#result').innerHTML = '';
-  rec.start(500); play();
-  const tick = () => { if (!rec) return; $('#rfill').style.width = (au.currentTime / S.dur * 100) + '%'; if (au.ended || (au.paused && au.currentTime > .2)) { rec.state !== 'inactive' && rec.stop(); return; } requestAnimationFrame(tick); };
+  stop(); lockUI(true);
+  try { au.currentTime = S.from; } catch {}
+  r.start(500);
+  const ok = await play(true);
+  if (!ok) { finishRec(true); recWarn('La musique n\'a pas pu démarrer. Touche ▶ une fois, puis relance la fabrication.'); return; }
+  let last = au.currentTime, still = 0;
+  const tick = () => {
+    if (rec !== r) return;
+    const span = Math.max(.1, recInfo.end - recInfo.start);
+    $('#rfill').style.width = Math.min(100, (au.currentTime - recInfo.start) / span * 100) + '%';
+    if (au.currentTime >= recInfo.end - .05 || au.ended) { stop(); finishRec(); return; }
+    if (au.currentTime === last) { if (++still > 240) { stop(); finishRec(true); recWarn('La musique s\'est bloquée, fabrication annulée. Réessaie.'); return; } } else { still = 0; last = au.currentTime; }
+    if (au.paused) au.play().catch(() => {});
+    requestAnimationFrame(tick);
+  };
   tick();
 };
+
+/* ================= MES CLIPS (gardés sur le téléphone) ================= */
+let DB = null;
+function dbOpen() { return DB || (DB = new Promise(res => { try { const q = indexedDB.open('melodystudio', 1); q.onupgradeneeded = () => q.result.createObjectStore('clips', { keyPath: 'id' }); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch { res(null); } })); }
+async function dbDo(mode, fn) { const db = await dbOpen(); if (!db) return null; return new Promise(res => { try { const tx = db.transaction('clips', mode), st = tx.objectStore('clips'), q = fn(st); tx.oncomplete = () => res(q ? q.result ?? true : true); tx.onerror = tx.onabort = () => res(null); } catch { res(null); } }); }
+const dbPut = c => dbDo('readwrite', st => st.put(c));
+const dbDel = id => dbDo('readwrite', st => st.delete(id));
+const dbAll = () => dbDo('readonly', st => st.getAll());
+const libUrls = {};
+function renderLib() {
+  Object.keys(libUrls).forEach(k => { if (!S.clips.some(c => c.id === k)) { URL.revokeObjectURL(libUrls[k]); delete libUrls[k]; } });
+  if (!S.clips.length) { $('#lib').innerHTML = '<p class="hint">Aucun clip pour l\'instant.</p>'; return; }
+  $('#lib').innerHTML = S.clips.map(c => { const u = libUrls[c.id] || (libUrls[c.id] = URL.createObjectURL(c.blob)); return `<div class="it">🎬 <span>${esc(c.name)} · ${fmt(c.dur)}</span><a href="${u}" download="${esc(c.name)}">Télécharger</a><button data-del="${esc(c.id)}" aria-label="Supprimer ${esc(c.name)}">🗑</button></div>`; }).join('');
+}
+$('#lib').onclick = async e => { const b = e.target.closest('[data-del]'); if (!b) return; if (!confirm('Supprimer ce clip de ton téléphone ?')) return; await dbDel(b.dataset.del); S.clips = S.clips.filter(c => c.id !== b.dataset.del); renderLib(); };
 
 /* ================= DÉMARRAGE ================= */
 (async () => {
   renderReel(); renderSel(); draw(0);
   try { const buf = await demoMusic(); analyse(buf); au.src = URL.createObjectURL(toWav(buf)); au.load(); $('#mInfo').textContent = `Musique de démo : ${fmt(buf.duration)}, ${S.beats.length} temps forts. Importe la tienne !`; }
   catch { $('#mInfo').textContent = 'Importe une musique pour commencer.'; }
-  draw(.8); $('#time').textContent = `0:00 / ${fmt(S.dur)}`;
+  draw(.8); $('#time').textContent = `0:00 / ${fmt(S.dur)}`; extentUI();
+  const all = await dbAll(); if (all && all.length) { S.clips = all.sort((a, b) => b.date - a.date); renderLib(); }
 })();
 }
 </script>
