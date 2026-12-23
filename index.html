@@ -55,6 +55,8 @@ input[type=range]{width:100%;accent-color:var(--coral);height:30px}
 .clipc .bd{position:absolute;left:4px;top:4px;font-size:10px;font-weight:700;border-radius:6px;padding:1px 5px;background:rgba(0,0,0,.7)}
 .clipc .bd.d3{background:var(--lime);color:var(--bg)}
 .clipc .n{font-size:11px;color:var(--mute);text-align:center;margin-top:2px}
+.clipc .x{position:absolute;right:-6px;top:-6px;width:28px;height:28px;border-radius:14px;border:2px solid var(--bg);background:#ff5a5a;color:#fff;font-size:14px;font-weight:800;line-height:1;padding:0;z-index:2}
+.reel{padding-top:8px}
 .addc{flex:none;width:70px;height:100px;border-radius:10px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--mute);cursor:pointer}
 .addc input{display:none}
 
@@ -167,13 +169,8 @@ details.adv .pane{background:var(--deep)}
         <label class="link"><input type="file" id="aPhotos" accept="image/*,video/*" multiple>+ Ajouter mes photos ou vidéos (facultatif)</label>
         <div class="seg" id="aFmt" aria-label="Format"><button data-v="916" class="on">TikTok</button><button data-v="169">YouTube</button><button data-v="11">Insta</button></div>
       </div>
-      <div class="st" id="st3"><span class="t"><span class="num">3</span>L'IA fait le reste<span class="here">👉 C'est parti</span></span><span class="why">🔒 Écris d'abord l'ambiance (étape 2).</span>
-        <div id="autoLogin"></div>
-        <button class="go" id="aGo" type="button">✨ Créer mon clip</button>
-        <div class="prog" id="aProg" hidden></div>
-      </div>
-    </section>
-    <details class="adv lockable" id="adv"><summary>⚙️ Réglages avancés</summary>
+      <p class="hint" style="margin:0 4px">Envie de retoucher avant ? Ouvre les réglages avancés juste en dessous (facultatif).</p>
+      <details class="adv" id="adv"><summary>⚙️ Réglages avancés</summary>
     <div class="tabs" role="tablist" aria-label="Réglages">
       <button class="tab on" data-t="music" role="tab" aria-selected="true" aria-controls="p-music"><span>🎵</span>Son</button>
       <button class="tab" data-t="scene" role="tab" aria-selected="false" aria-controls="p-scene"><span>🎞️</span>Scène</button>
@@ -225,7 +222,7 @@ details.adv .pane{background:var(--deep)}
     <section class="pane lockable" id="p-text" role="tabpanel">
       <h2>Titre et paroles</h2>
       <div class="row"><input class="field" id="title" value="Nuit blanche" maxlength="40" aria-label="Titre" style="flex:2"><input class="field" id="artist" value="Mister Z" maxlength="30" aria-label="Artiste" style="flex:1"></div>
-      <div class="sel-panel"><b>🎤 Paroles calées par l'IA</b><p class="hint">L'IA écoute la voix de ta musique et place chaque mot au bon moment. Gratuit, et la musique reste sur ton téléphone. La première fois, l'IA se télécharge (environ 80 Mo).</p><button class="go small" id="syncBtn" type="button">Caler les paroles</button><div class="info" id="syncInfo" hidden></div></div>
+      <div class="sel-panel"><b>🎤 Paroles calées par l'IA</b><p class="hint">L'IA écoute la voix de ta musique et place chaque mot au bon moment. Gratuit, et la musique reste sur ton téléphone. La première fois, l'IA se télécharge (environ 40 Mo).</p><button class="go small" id="syncBtn" type="button">Caler les paroles</button><div class="info" id="syncInfo" hidden></div></div>
       <div><label class="lbl" for="lyrics">Paroles (une ligne par phrase, laisse vide pour aucune)</label><textarea class="field" id="lyrics">Dans la nuit je brille
 Le son monte, on décolle
 Tout le monde lève les mains
@@ -253,6 +250,16 @@ C'est notre moment</textarea></div>
           <div class="info" id="iaDrawMsg" hidden></div>
           <div class="ia-grid" id="iaDrawn"></div>
         </div>
+        <div class="sel-panel"><b>✏️ Ajouter ta photo et la modifier avec l'IA</b>
+          <p class="hint">Choisis une photo, dis ce que l'IA doit changer (ex : « mets la scène dans une ville futuriste la nuit »).</p>
+          <div class="row"><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">📷 Choisir une photo<input type="file" id="rtFile" accept="image/*" hidden></label><button class="btn" id="rtScene" type="button">Prendre la scène choisie</button></div>
+          <div id="rtPrev" class="ia-grid"></div>
+          <textarea class="field" id="rtTxt" style="min-height:64px" maxlength="400" placeholder="Ce que l'IA doit changer…"></textarea>
+          <div class="seg" id="rtForce"><button data-v=".4">Un peu</button><button data-v=".6" class="on">Moyen</button><button data-v=".8">Beaucoup</button></div>
+          <button class="go small" id="rtGo" type="button">Modifier avec l'IA</button>
+          <div class="info" id="rtMsg" hidden></div>
+          <div class="ia-grid" id="rtOut"></div>
+        </div>
         <div class="sel-panel"><b>📷 Photos gratuites (Pixabay)</b>
           <div class="row"><input class="field" id="iaQ" style="flex:1" maxlength="100" placeholder="Ex : ville la nuit" aria-label="Recherche de photos"><button class="btn" id="iaSearch" type="button">Chercher</button></div>
           <div class="info" id="iaQMsg" hidden></div>
@@ -265,11 +272,17 @@ C'est notre moment</textarea></div>
     </section>
 
     </details>
+      <div class="st" id="st3"><span class="t"><span class="num">3</span>L'IA fait le reste<span class="here">👉 C'est parti</span></span><span class="why">🔒 Écris d'abord l'ambiance (étape 2).</span>
+        <div id="autoLogin"></div>
+        <button class="go" id="aGo" type="button">✨ Créer mon clip</button>
+        <div class="prog" id="aProg" hidden></div>
+      </div>
+    </section>
 
     <section class="pane on" id="p-export" aria-label="Fabrication">
-      <h2>🎬 Fabriquer le clip</h2>
-      <p class="hint">Le clip est fabriqué sur ton téléphone pendant que la musique joue : reste sur cette page jusqu'à la fin (l'appli empêche l'écran de se mettre en veille). Tes clips restent sur ce téléphone.</p>
-      <button class="go" id="rec">🎬 Fabriquer le clip</button>
+      <h2>🎬 Ton clip</h2>
+      <p class="hint" id="recHint">Ton clip apparaîtra ici quand tu auras touché « Créer mon clip ». La vidéo se fabrique pendant que la musique joue : reste sur la page jusqu'à la fin. Tes clips restent sur ce téléphone.</p>
+      <button class="go" id="rec" hidden>🔁 Refaire la vidéo avec mes retouches</button>
       <button class="stopbtn" id="recStop" hidden>Arrêter la fabrication</button>
       <div class="warn" id="recWarn" role="alert" hidden></div>
       <div class="bar" id="rbar" hidden><i id="rfill"></i></div>
@@ -307,7 +320,7 @@ function initAudio() {
   freq = new Uint8Array(analyser.frequencyBinCount);
 }
 function analyse(buf) {
-  const d = buf.getChannelData(0), hop = 1024, n = Math.floor(d.length / hop), env = new Float32Array(n);
+  const d = buf.getChannelData(0), hop = Math.max(256, Math.round(buf.sampleRate / 43)), n = Math.floor(d.length / hop), env = new Float32Array(n);
   for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < hop; j++) { const v = d[i * hop + j]; s += v * v; } env[i] = Math.sqrt(s / hop); }
   const mx = env.reduce((a, b) => Math.max(a, b), 1e-6); for (let i = 0; i < n; i++) env[i] /= mx;
   const on = new Float32Array(n); for (let i = 1; i < n; i++) on[i] = Math.max(0, env[i] - env[i - 1]);
@@ -352,7 +365,7 @@ async function loadAudioFile(file) {
   if (file.size > 150e6) { $('#mInfo').textContent = 'Fichier trop lourd (plus de 150 Mo). Choisis une musique ou une vidéo plus courte.'; return; }
   $('#mInfo').textContent = 'Analyse de la musique…';
   try {
-    const arr = await file.arrayBuffer(), tmp = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
+    const arr = await file.arrayBuffer(), tmp = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 16000, 16000); // 16 kHz : 3 fois moins de mémoire, suffisant pour le rythme et les paroles
     const buf = await new Promise((res, rej) => { const p = tmp.decodeAudioData(arr, res, rej); if (p && p.then) p.then(res, rej); });
     analyse(buf); if ($('#lyrics').value.startsWith('Dans la nuit je brille')) $('#lyrics').value = ''; if ($('#aGo')) $('#aGo').textContent = '✨ Créer mon clip'; if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; S.userMusic = true; extentUI();
     const nm = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40); if (nm && $('#title').value === 'Nuit blanche') { $('#title').value = nm; if ($('#artist').value === 'Mister Z') $('#artist').value = ''; }
@@ -593,7 +606,9 @@ function renderReel() {
     const th = document.createElement('div'); th.className = 'th'; th.append(thumb(m));
     const bd = document.createElement('span'); bd.className = 'bd' + (m.type === 'img' && m.depth ? ' d3' : ''); bd.textContent = m.type === 'video' ? '▶ vidéo' : m.depth ? '3D' : m.pending ? '3D…' : 'photo';
     const n = document.createElement('div'); n.className = 'n'; n.textContent = 'Scène ' + (i + 1);
-    d.append(th, bd, n); d.onclick = () => { S.sel = i; renderReel(); renderSel(); const k = S.cuts.findIndex((c, j) => j % S.media.length === i); if (k >= 0 && au.paused) { try { au.currentTime = S.cuts[k] + .4; } catch {} draw(S.cuts[k] + .4); } };
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Retirer la scène ' + (i + 1));
+    x.onclick = ev => { ev.stopPropagation(); if (S.media.length <= 1) { busy('Il faut garder au moins une scène'); setTimeout(() => busy(''), 2000); return; } if (!confirm('Retirer la scène ' + (i + 1) + ' du clip ?')) return; const gone = S.media.splice(i, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); } S.sel = Math.min(S.sel, S.media.length - 1); renderReel(); renderSel(); redraw(); };
+    d.append(th, bd, n, x); d.onclick = () => { S.sel = i; renderReel(); renderSel(); const k = S.cuts.findIndex((c, j) => j % S.media.length === i); if (k >= 0 && au.paused) { try { au.currentTime = S.cuts[k] + .4; } catch {} draw(S.cuts[k] + .4); } };
     r.append(d);
   });
   const add = document.createElement('label'); add.className = 'addc'; add.innerHTML = '+<input type="file" accept="image/*,video/*" multiple>'; add.querySelector('input').onchange = e => importMedia(e.target.files); r.append(add);
@@ -678,7 +693,7 @@ async function caler(say) {
     const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.3'); T.env.allowLocalModels = false;
     for (let essai = 1; !asr; essai++) {
       try {
-        asr = await T.pipeline('automatic-speech-recognition', 'onnx-community/whisper-base_timestamped', { dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' }, device: 'wasm',
+        asr = await T.pipeline('automatic-speech-recognition', /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ? 'onnx-community/whisper-tiny_timestamped' : 'onnx-community/whisper-base_timestamped', { dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' }, device: 'wasm',
           progress_callback: p => { if (p.status === 'progress' && p.total > 5e6) say(`Téléchargement de l'IA des paroles… ${Math.round(p.loaded / p.total * 100)} %`); } });
       } catch (e) { if (essai >= 4) throw e; say('Le serveur de l\'IA est occupé, nouvel essai…'); await new Promise(r => setTimeout(r, 4000 * essai)); }
     }
@@ -783,6 +798,26 @@ $('#iaSearch').onclick = async () => {
   } catch (e) { msg('#iaQMsg', e.message); }
   finally { $('#iaSearch').disabled = false; }
 };
+/* Retouche d'une photo par l'IA */
+let rtSrc = null, rtForce = .6;
+seg('#rtForce', v => { rtForce = +v; });
+function rtShow(c, label) { rtSrc = c; $('#rtPrev').innerHTML = ''; const b = document.createElement('button'); b.type = 'button'; b.disabled = true; b.innerHTML = `<img src="${c.toDataURL('image/jpeg', .8)}" alt="Photo à modifier">`; $('#rtPrev').append(b); msg('#rtMsg', label); }
+function toSquare512(el) { const iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height, k = Math.min(1, 512 / Math.max(iw, ih)), c = document.createElement('canvas'); c.width = Math.round(iw * k / 8) * 8 || 8; c.height = Math.round(ih * k / 8) * 8 || 8; c.getContext('2d').drawImage(el, 0, 0, c.width, c.height); return c; }
+$('#rtFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.src = u; await new Promise(r => { im.onload = r; im.onerror = r; }); URL.revokeObjectURL(u); if (!im.naturalWidth) { msg('#rtMsg', 'Photo illisible.'); return; } rtShow(toSquare512(im), 'Photo prête. Écris ce que l\'IA doit changer.'); };
+$('#rtScene').onclick = () => { const m = S.media[S.sel]; if (!m || m.type !== 'img') { msg('#rtMsg', 'Touche d\'abord une photo dans la pellicule (pas une vidéo).'); return; } rtShow(toSquare512(m.small), 'Scène ' + (S.sel + 1) + ' prête. Écris ce que l\'IA doit changer.'); };
+$('#rtGo').onclick = async () => {
+  const t = $('#rtTxt').value.trim();
+  if (!rtSrc) { msg('#rtMsg', 'Choisis d\'abord une photo.'); return; }
+  if (t.length < 3) { msg('#rtMsg', 'Écris ce que l\'IA doit changer.'); return; }
+  $('#rtGo').disabled = true; msg('#rtMsg', 'L\'IA modifie ta photo… (20 à 60 secondes)');
+  try {
+    const j = await melodie({ action: 'retouche', image: rtSrc.toDataURL('image/jpeg', .85), consigne: t, force: rtForce });
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Photo modifiée : ' + t); b.innerHTML = `<img src="${esc(j.url)}" alt="">`;
+    b.onclick = () => addRemote(j.url, 'Retouche', b); $('#rtOut').prepend(b);
+    msg('#rtMsg', 'C\'est prêt ! Elle est ajoutée au clip. Pas satisfait ? Change la phrase ou la force et recommence.'); addRemote(j.url, 'Retouche', b);
+  } catch (e) { msg('#rtMsg', e.message); }
+  finally { $('#rtGo').disabled = false; }
+};
 $('#iaQ').addEventListener('keydown', e => { if (e.key === 'Enter') $('#iaSearch').click(); });
 iaUI();
 
@@ -841,7 +876,8 @@ function autoStyle(amb) {
 $('#aGo').onclick = async () => {
   const go = $('#aGo'), pr = $('#aProg'), amb = $('#aAmb').value.trim();
   if (!S.userMusic) { stepsUI(); return; }
-  const steps = [['par', '🎤 Paroles'], ['img', '🖼️ Images'], ['sty', '🎨 Style et effets'], ['fin', '▶️ Aperçu']];
+  const steps = [['par', '🎤 Paroles'], ['img', '🖼️ Images'], ['sty', '🎨 Style et effets'], ['fin', '🎬 Vidéo']];
+  initAudio(); try { await au.play(); au.pause(); } catch {} // débloque le son tant que le doigt vient de toucher l'écran (iPhone)
   pr.hidden = false; pr.innerHTML = steps.map(([k, t]) => `<div id="ap-${k}">${t}</div>`).join('');
   const set = (k, t, st) => { const e = $('#ap-' + k); e.className = st || 'on'; e.textContent = t; };
   go.disabled = true; stop(); document.body.classList.add('busy-auto');
@@ -885,8 +921,11 @@ $('#aGo').onclick = async () => {
     set('sty', '🎨 Choix du style…'); autoStyle(amb); set('sty', '🎨 Style, couleurs et effets choisis ✓', 'ok');
     // 4. Aperçu
     S.sel = 0; renderReel(); renderSel(); try { au.currentTime = S.from; } catch {} draw(S.from + .3);
-    set('fin', '▶️ Aperçu prêt : regarde-le, puis touche « Fabriquer le clip » ↓', 'ok');
-    play(true);
+    set('fin', '🎬 Fabrication de la vidéo… reste sur la page jusqu\'à la fin', 'on');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    await new Promise(r => setTimeout(r, 600));
+    await $('#rec').onclick();
+    set('fin', '🎬 Vidéo en cours de fabrication : elle apparaîtra dans « Ton clip » ↓', 'ok');
   } catch (e) { console.error(e); set('fin', 'Un problème est survenu : ' + (e.message || 'réessaie'), 'ok'); }
   finally { mark(null); go.disabled = false; go.textContent = '✨ Recréer mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); }
 };
@@ -894,7 +933,7 @@ $('#aGo').onclick = async () => {
 /* ================= FABRICATION ================= */
 let rec = null, recInfo = null;
 const recWarn = t => { const w = $('#recWarn'); w.hidden = !t; w.textContent = t || ''; };
-function lockUI(on) { document.body.classList.toggle('recording', on); $('#rec').disabled = on; $('#rec').textContent = on ? 'Fabrication en cours…' : '🎬 Fabriquer le clip'; $('#recStop').hidden = !on; $('#rbar').hidden = !on; }
+function lockUI(on) { document.body.classList.toggle('recording', on); $('#rec').disabled = on; $('#rec').textContent = on ? 'Fabrication de la vidéo…' : '🔁 Refaire la vidéo avec mes retouches'; if (on) $('#rec').hidden = false; $('#recStop').hidden = !on; $('#rbar').hidden = !on; }
 function finishRec(cancel) { if (!rec) return; recInfo.cancel = !!cancel; if (rec.state !== 'inactive') rec.stop(); }
 $('#recStop').onclick = () => { stop(); finishRec(true); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && rec) { stop(); finishRec(true); recWarn('La fabrication a été arrêtée car tu as quitté l\'appli. Reste sur cette page jusqu\'à la fin.'); } });
