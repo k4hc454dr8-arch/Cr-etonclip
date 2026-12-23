@@ -95,7 +95,8 @@ textarea.field{min-height:110px;resize:vertical}
 .result video{width:100%;max-height:60vh;border-radius:14px;background:#000}
 .lib{display:grid;gap:8px}
 .lib .it{display:flex;align-items:center;gap:10px;background:var(--deep);border-radius:12px;padding:8px 10px;font-size:14px}
-.lib .it a{margin-left:auto;color:var(--coral);font-weight:600;text-decoration:none}
+.lib .it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib .it a{color:var(--coral);font-weight:600;text-decoration:none;flex:none;padding:8px 4px}
 .lib .it button{border:0;background:none;color:var(--mute);font-size:18px;min-width:40px;min-height:40px}
 .warn{background:rgba(255,111,89,.14);border-radius:12px;padding:10px 12px;font-size:13px;color:#ffb3a7}
 .warn[hidden]{display:none}
@@ -345,7 +346,7 @@ async function loadAudioFile(file) {
   try {
     const arr = await file.arrayBuffer(), tmp = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
     const buf = await new Promise((res, rej) => { const p = tmp.decodeAudioData(arr, res, rej); if (p && p.then) p.then(res, rej); });
-    analyse(buf); if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; S.userMusic = true; extentUI();
+    analyse(buf); if ($('#lyrics').value.startsWith('Dans la nuit je brille')) $('#lyrics').value = ''; if ($('#aGo')) $('#aGo').textContent = '✨ Créer mon clip'; if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; S.userMusic = true; extentUI();
     const nm = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40); if (nm && $('#title').value === 'Nuit blanche') { $('#title').value = nm; if ($('#artist').value === 'Mister Z') $('#artist').value = ''; }
     if (typeof autoMusicUI === 'function') autoMusicUI(file.name, buf.duration);
     $('#mInfo').textContent = `${file.name} · ${fmt(buf.duration)} · ${S.beats.length} temps forts détectés`;
@@ -738,6 +739,8 @@ $('#iaVerify').onclick = async () => {
 $('#iaOut').onclick = () => { ses.set(null); iaUI(); };
 function loadRemote(url) { return new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => rej(new Error('Image illisible')); im.src = url; }); }
 async function addRemote(url, name, btn) {
+  if (btn && btn.classList.contains('ok')) { busy('Déjà dans le clip ✓'); setTimeout(() => busy(''), 1500); return; }
+  if (btn) btn.classList.add('ok');
   try {
     const im = await loadRemote(url);
     if (S.media.every(m => m.demo)) S.media = [];
