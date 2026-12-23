@@ -740,7 +740,8 @@ $('#rec').onclick = async () => {
     const name = ($('#title').value.trim() || 'clip').replace(/[^\w\- ]+/g, '').trim().slice(0, 40) + '.' + ext;
     const clip = { id: Date.now() + '', name, dur: info.end - info.start, blob, date: Date.now() };
     const url = URL.createObjectURL(blob);
-    $('#result').innerHTML = `<video src="${url}" controls playsinline></video><p class="hint">Sur iPhone : ouvre la vidéo, touche Partager puis « Enregistrer la vidéo ».</p><a class="go dl" href="${url}" download="${esc(name)}">⬇ Télécharger le clip</a>`;
+    $('#result').innerHTML = `<video src="${url}" controls playsinline></video><p class="hint">Pour l'avoir dans tes Photos : touche « Enregistrer dans Photos / Partager », puis « Enregistrer la vidéo ».</p>${canShare(blob, name) ? '<button class="go dl" type="button" id="shareNow">📲 Enregistrer dans Photos / Partager</button>' : ''}<a class="go dl" href="${url}" download="${esc(name)}">⬇ Télécharger le clip</a>`;
+    const sh = $('#shareNow'); if (sh) sh.onclick = () => partager(blob, name);
     const ok = await dbPut(clip); if (!ok) recWarn('Clip prêt, mais il n\'a pas pu être gardé dans « Mes clips » (mémoire pleine). Télécharge-le maintenant.');
     S.clips.unshift(clip); renderLib();
   };
@@ -763,6 +764,9 @@ $('#rec').onclick = async () => {
 };
 
 /* ================= MES CLIPS (gardés sur le téléphone) ================= */
+const fichier = (blob, name) => new File([blob], name, { type: blob.type || 'video/mp4' });
+function canShare(blob, name) { try { return !!(navigator.canShare && navigator.canShare({ files: [fichier(blob, name)] })); } catch { return false; } }
+async function partager(blob, name) { try { await navigator.share({ files: [fichier(blob, name)], title: name }); } catch (e) { if (e && e.name !== 'AbortError') recWarn('Partage impossible : utilise « Télécharger ».'); } }
 let DB = null;
 function dbOpen() { return DB || (DB = new Promise(res => { try { const q = indexedDB.open('melodystudio', 1); q.onupgradeneeded = () => q.result.createObjectStore('clips', { keyPath: 'id' }); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch { res(null); } })); }
 async function dbDo(mode, fn) { const db = await dbOpen(); if (!db) return null; return new Promise(res => { try { const tx = db.transaction('clips', mode), st = tx.objectStore('clips'), q = fn(st); tx.oncomplete = () => res(q ? q.result ?? true : true); tx.onerror = tx.onabort = () => res(null); } catch { res(null); } }); }
@@ -773,9 +777,9 @@ const libUrls = {};
 function renderLib() {
   Object.keys(libUrls).forEach(k => { if (!S.clips.some(c => c.id === k)) { URL.revokeObjectURL(libUrls[k]); delete libUrls[k]; } });
   if (!S.clips.length) { $('#lib').innerHTML = '<p class="hint">Aucun clip pour l\'instant.</p>'; return; }
-  $('#lib').innerHTML = S.clips.map(c => { const u = libUrls[c.id] || (libUrls[c.id] = URL.createObjectURL(c.blob)); return `<div class="it">🎬 <span>${esc(c.name)} · ${fmt(c.dur)}</span><a href="${u}" download="${esc(c.name)}">Télécharger</a><button data-del="${esc(c.id)}" aria-label="Supprimer ${esc(c.name)}">🗑</button></div>`; }).join('');
+  $('#lib').innerHTML = S.clips.map(c => { const u = libUrls[c.id] || (libUrls[c.id] = URL.createObjectURL(c.blob)); return `<div class="it">🎬 <span>${esc(c.name)} · ${fmt(c.dur)}</span>${canShare(c.blob, c.name) ? `<button data-share="${esc(c.id)}" aria-label="Partager ${esc(c.name)}">📲</button>` : ''}<a href="${u}" download="${esc(c.name)}">Télécharger</a><button data-del="${esc(c.id)}" aria-label="Supprimer ${esc(c.name)}">🗑</button></div>`; }).join('');
 }
-$('#lib').onclick = async e => { const b = e.target.closest('[data-del]'); if (!b) return; if (!confirm('Supprimer ce clip de ton téléphone ?')) return; await dbDel(b.dataset.del); S.clips = S.clips.filter(c => c.id !== b.dataset.del); renderLib(); };
+$('#lib').onclick = async e => { const sh = e.target.closest('[data-share]'); if (sh) { const c = S.clips.find(x => x.id === sh.dataset.share); if (c) partager(c.blob, c.name); return; } const b = e.target.closest('[data-del]'); if (!b) return; if (!confirm('Supprimer ce clip de ton téléphone ?')) return; await dbDel(b.dataset.del); S.clips = S.clips.filter(c => c.id !== b.dataset.del); renderLib(); };
 
 /* ================= DÉMARRAGE ================= */
 (async () => {
