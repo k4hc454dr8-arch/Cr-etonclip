@@ -110,7 +110,15 @@ body.recording .lockable{pointer-events:none;opacity:.45}
 .go.small{height:46px;font-size:15px}
 .auto{background:var(--panel);border-radius:20px;padding:16px;display:grid;gap:14px}
 .auto h2{font-size:21px;font-weight:800}
-.st{display:grid;gap:8px}
+.st{display:grid;gap:8px;border:2px solid transparent;border-radius:16px;padding:10px;transition:opacity .2s,border-color .2s}
+.st.lock{opacity:.35;pointer-events:none}
+.st.cur{border-color:var(--coral);background:rgba(255,111,89,.08);box-shadow:0 0 0 4px rgba(255,111,89,.12)}
+.st.ok .num{background:var(--lime);color:var(--bg)}
+.st .here{display:none;margin-left:auto;font-size:12px;font-weight:800;color:#fff;background:var(--coral);border-radius:10px;padding:3px 9px;animation:pulse 1.2s infinite alternate}
+.st.cur .here{display:inline-block}
+.st .why{display:none;font-size:13px;color:var(--mute)}
+.st.lock .why{display:block}
+@keyframes pulse{from{opacity:.6}to{opacity:1}}
 .st .num{display:inline-flex;width:24px;height:24px;border-radius:12px;background:var(--coral);color:#fff;font-size:13px;font-weight:800;align-items:center;justify-content:center;margin-right:8px}
 .st .t{font-weight:700;font-size:15px;display:flex;align-items:center}
 .bigbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;border-radius:16px;border:1.5px solid var(--line);background:var(--deep);padding:10px 14px;text-align:left;cursor:pointer}
@@ -150,16 +158,16 @@ details.adv .pane{background:var(--deep)}
   <div style="display:grid;gap:12px">
     <section class="auto lockable" id="auto" aria-label="Clip automatique">
       <h2>✨ Ton clip en 3 gestes</h2>
-      <div class="st"><span class="t"><span class="num">1</span>Ta musique</span>
+      <div class="st" id="st1"><span class="t"><span class="num">1</span>Choisis ta musique<span class="here">👉 Commence ici</span></span>
         <label class="bigbtn" id="aMusicBtn"><input type="file" id="aMusic" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,audio/*,video/mp4,video/quicktime"><span class="ic">🎵</span><span><b id="aMusicT">Choisir ma musique</b><small id="aMusicS">MP3, M4A… ou une vidéo (le son est récupéré)</small></span></label>
         <div class="seg" id="aLen" aria-label="Durée du clip"><button data-v="15">15 s</button><button data-v="30" class="on">30 s</button><button data-v="60">1 min</button><button data-v="0">Toute</button></div>
       </div>
-      <div class="st"><span class="t"><span class="num">2</span>L'ambiance, en une phrase</span>
+      <div class="st" id="st2"><span class="t"><span class="num">2</span>L'ambiance, en une phrase<span class="here">👉 À toi</span></span><span class="why">🔒 Choisis d'abord ta musique (étape 1).</span>
         <div class="amb"><textarea class="field" id="aAmb" maxlength="300" aria-label="Ambiance du clip" placeholder="Ex : rap de nuit à Marseille, néons violets, toits de la ville"></textarea><button class="micb" id="aMic" type="button" aria-label="Dicter l'ambiance">🎙️</button></div>
         <label class="link"><input type="file" id="aPhotos" accept="image/*,video/*" multiple>+ Ajouter mes photos ou vidéos (facultatif)</label>
         <div class="seg" id="aFmt" aria-label="Format"><button data-v="916" class="on">TikTok</button><button data-v="169">YouTube</button><button data-v="11">Insta</button></div>
       </div>
-      <div class="st"><span class="t"><span class="num">3</span>L'IA fait le reste</span>
+      <div class="st" id="st3"><span class="t"><span class="num">3</span>L'IA fait le reste<span class="here">👉 C'est parti</span></span><span class="why">🔒 Écris d'abord l'ambiance (étape 2).</span>
         <div id="autoLogin"></div>
         <button class="go" id="aGo" type="button">✨ Créer mon clip</button>
         <div class="prog" id="aProg" hidden></div>
@@ -349,6 +357,7 @@ async function loadAudioFile(file) {
     analyse(buf); if ($('#lyrics').value.startsWith('Dans la nuit je brille')) $('#lyrics').value = ''; if ($('#aGo')) $('#aGo').textContent = '✨ Créer mon clip'; if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; S.userMusic = true; extentUI();
     const nm = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40); if (nm && $('#title').value === 'Nuit blanche') { $('#title').value = nm; if ($('#artist').value === 'Mister Z') $('#artist').value = ''; }
     if (typeof autoMusicUI === 'function') autoMusicUI(file.name, buf.duration);
+    if (!file._restored && typeof etatPut === 'function') etatPut({ id: 'musique', name: file.name, blob: file }).catch(() => {});
     $('#mInfo').textContent = `${file.name} · ${fmt(buf.duration)} · ${S.beats.length} temps forts détectés`;
     stop(); draw(0);
   } catch { $('#mInfo').textContent = 'Impossible de lire ce fichier. Essaie un MP3 ou un M4A.'; }
@@ -677,7 +686,7 @@ async function caler(say) {
   const from = S.from, to = endT();
   say(`L'IA écoute la musique (${fmt(to - from)})… 1 à 3 minutes`);
   const audio = await resample16k(S.buf, from, to);
-  const out = await asr(audio, { task: 'transcribe', return_timestamps: 'word', chunk_length_s: 30, stride_length_s: 5 });
+  let out; try { out = await asr(audio, { task: 'transcribe', return_timestamps: 'word', chunk_length_s: 30, stride_length_s: 5 }); } finally { const a = asr; asr = null; try { await a.dispose(); } catch {} }
   const words = (out.chunks || []).map(c => ({ w: String(c.text || '').trim(), s: (c.timestamp?.[0] ?? 0) + from, e: (c.timestamp?.[1] ?? c.timestamp?.[0] ?? 0) + from })).filter(x => x.w && !/^\[.*\]$|^\(.*\)$|♪/.test(x.w));
   if (words.length < 3) return 'none';
   const lines = []; let cur = null;
@@ -778,7 +787,20 @@ $('#iaQ').addEventListener('keydown', e => { if (e.key === 'Enter') $('#iaSearch
 iaUI();
 
 /* ================= CLIP AUTOMATIQUE ================= */
-function autoMusicUI(name, dur) { $('#aMusicBtn').classList.add('done'); $('#aMusicT').textContent = '✓ ' + name; $('#aMusicS').textContent = fmt(dur) + ' · touche pour changer'; }
+function autoMusicUI(name, dur) { $('#aMusicBtn').classList.add('done'); $('#aMusicT').textContent = '✓ ' + name; $('#aMusicS').textContent = fmt(dur) + ' · touche pour changer'; stepsUI(); }
+function stepsUI() {
+  const m = !!S.userMusic, a = $('#aAmb').value.trim().length >= 3;
+  const st = (id, cls) => { $(id).classList.remove('lock', 'cur', 'ok'); $(id).classList.add(cls); };
+  st('#st1', m ? 'ok' : 'cur'); st('#st2', !m ? 'lock' : a ? 'ok' : 'cur'); st('#st3', m && a ? 'cur' : 'lock');
+  $('#aGo').disabled = !(m && a);
+}
+$('#aAmb').addEventListener('input', () => { try { localStorage.setItem('melody_amb', $('#aAmb').value); } catch {} stepsUI(); });
+try { $('#aAmb').value = localStorage.getItem('melody_amb') || ''; } catch {}
+stepsUI();
+// Si l'appli a redémarré pendant une création (mémoire du téléphone), on passe l'étape fautive la fois suivante
+const SKIP = {};
+try { const k = localStorage.getItem('melody_auto'); if (k) { SKIP[k] = true; localStorage.removeItem('melody_auto'); const pr = $('#aProg'); pr.hidden = false; pr.innerHTML = `<div class="on">⚠ L'appli a redémarré pendant « ${k === 'par' ? 'Paroles' : 'Images en 3D'} » : ton téléphone a manqué de mémoire. Touche « Créer mon clip » : cette fois, on passe ${k === 'par' ? 'les paroles automatiques' : 'la 3D'}.</div>`; } } catch {}
+const mark = k => { try { k ? localStorage.setItem('melody_auto', k) : localStorage.removeItem('melody_auto'); } catch {} };
 $('#aMusic').onchange = e => { const f = e.target.files[0]; if (f) loadAudioFile(f); e.target.value = ''; };
 $('#aPhotos').onchange = e => { importMedia(e.target.files); e.target.value = ''; };
 seg('#aLen', v => { $(`#lenSeg button[data-v="${v}"]`).click(); });
@@ -812,20 +834,22 @@ function autoStyle(amb) {
   pick('#cutSeg', fast ? '1' : slow ? '4' : '2');
   pick('#trSeg', fast ? 'flash' : /amour|love|calme|doux|piano/.test(a) ? 'fade' : 'zoom');
   pick('#fontSeg', /amour|love|élégan|elegan|jazz|piano|classique/.test(a) ? 'Playfair Display' : /rap|trap|drill|street|urbain|rue|quartier/.test(a) ? 'Bebas Neue' : 'Inter Tight');
-  pick('#moveSeg', '3d'); pick('#animSeg', 'words');
+  pick('#moveSeg', SKIP.img ? 'in' : '3d'); pick('#animSeg', 'words');
   const fx = { punch: true, flash: fast, glitch: /trap|drill|électro|electro|glitch|futur/.test(a), shake: /drill|énerv|enerv|rage|hardcore/.test(a) };
   document.querySelectorAll('[data-fx]').forEach(c => { c.checked = fx[c.dataset.fx]; c.dispatchEvent(new Event('change')); });
 }
 $('#aGo').onclick = async () => {
   const go = $('#aGo'), pr = $('#aProg'), amb = $('#aAmb').value.trim();
-  if (!S.userMusic && !confirm('Tu n\'as pas choisi de musique : créer le clip avec la musique de démo ?')) return;
+  if (!S.userMusic) { stepsUI(); return; }
   const steps = [['par', '🎤 Paroles'], ['img', '🖼️ Images'], ['sty', '🎨 Style et effets'], ['fin', '▶️ Aperçu']];
   pr.hidden = false; pr.innerHTML = steps.map(([k, t]) => `<div id="ap-${k}">${t}</div>`).join('');
   const set = (k, t, st) => { const e = $('#ap-' + k); e.className = st || 'on'; e.textContent = t; };
   go.disabled = true; stop(); document.body.classList.add('busy-auto');
   try {
     // 1. Paroles
-    if (S.userMusic) {
+    if (SKIP.par) { set('par', '🎤 Paroles automatiques passées (mémoire du téléphone)', 'ok'); }
+    else if (S.userMusic) {
+      mark('par');
       try { const r = await caler(t => set('par', '🎤 ' + t)); if (r === 'ok') set('par', `🎤 Paroles calées : ${S.sync.length} lignes ✓`, 'ok'); else { $('#lyrics').value = ''; S.sync = null; set('par', '🎤 Pas de voix détectée : clip sans paroles', 'ok'); } }
       catch { $('#lyrics').value = ''; S.sync = null; set('par', '🎤 Paroles impossibles sur ce téléphone : clip sans paroles', 'ok'); }
     } else set('par', '🎤 Musique de démo : paroles d\'exemple', 'ok');
@@ -853,7 +877,8 @@ $('#aGo').onclick = async () => {
         }
       }
       const added = await addImages(got, 'IA');
-      if (added.length) await depthAll(added, t => set('img', '🖼️ ' + t));
+      if (added.length && !SKIP.img) { mark('img'); await depthAll(added, t => set('img', '🖼️ ' + t)); }
+      if (SKIP.img) $('#moveSeg button[data-v="in"]').click();
       set('img', added.length ? `🖼️ ${added.length} images ajoutées ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
     }
     // 3. Style
@@ -863,7 +888,7 @@ $('#aGo').onclick = async () => {
     set('fin', '▶️ Aperçu prêt : regarde-le, puis touche « Fabriquer le clip » ↓', 'ok');
     play(true);
   } catch (e) { console.error(e); set('fin', 'Un problème est survenu : ' + (e.message || 'réessaie'), 'ok'); }
-  finally { go.disabled = false; go.textContent = '✨ Recréer mon clip'; document.body.classList.remove('busy-auto'); }
+  finally { mark(null); go.disabled = false; go.textContent = '✨ Recréer mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); }
 };
 
 /* ================= FABRICATION ================= */
@@ -917,11 +942,13 @@ const fichier = (blob, name) => new File([blob], name, { type: blob.type || 'vid
 function canShare(blob, name) { try { return !!(navigator.canShare && navigator.canShare({ files: [fichier(blob, name)] })); } catch { return false; } }
 async function partager(blob, name) { try { await navigator.share({ files: [fichier(blob, name)], title: name }); } catch (e) { if (e && e.name !== 'AbortError') recWarn('Partage impossible : utilise « Télécharger ».'); } }
 let DB = null;
-function dbOpen() { return DB || (DB = new Promise(res => { try { const q = indexedDB.open('melodystudio', 1); q.onupgradeneeded = () => q.result.createObjectStore('clips', { keyPath: 'id' }); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch { res(null); } })); }
-async function dbDo(mode, fn) { const db = await dbOpen(); if (!db) return null; return new Promise(res => { try { const tx = db.transaction('clips', mode), st = tx.objectStore('clips'), q = fn(st); tx.oncomplete = () => res(q ? q.result ?? true : true); tx.onerror = tx.onabort = () => res(null); } catch { res(null); } }); }
+function dbOpen() { return DB || (DB = new Promise(res => { try { const q = indexedDB.open('melodystudio', 2); q.onupgradeneeded = () => { ['clips', 'etat'].forEach(n => { if (!q.result.objectStoreNames.contains(n)) q.result.createObjectStore(n, { keyPath: 'id' }); }); }; q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch { res(null); } })); }
+async function dbDo(mode, fn, store = 'clips') { const db = await dbOpen(); if (!db) return null; return new Promise(res => { try { const tx = db.transaction(store, mode), st = tx.objectStore(store), q = fn(st); tx.oncomplete = () => res(q ? q.result ?? true : true); tx.onerror = tx.onabort = () => res(null); } catch { res(null); } }); }
 const dbPut = c => dbDo('readwrite', st => st.put(c));
 const dbDel = id => dbDo('readwrite', st => st.delete(id));
 const dbAll = () => dbDo('readonly', st => st.getAll());
+const etatPut = v => dbDo('readwrite', st => st.put(v), 'etat');
+const etatGet = id => dbDo('readonly', st => st.get(id), 'etat');
 const libUrls = {};
 function renderLib() {
   Object.keys(libUrls).forEach(k => { if (!S.clips.some(c => c.id === k)) { URL.revokeObjectURL(libUrls[k]); delete libUrls[k]; } });
@@ -937,6 +964,7 @@ $('#lib').onclick = async e => { const sh = e.target.closest('[data-share]'); if
   catch { $('#mInfo').textContent = 'Importe une musique pour commencer.'; }
   draw(.8); $('#time').textContent = `0:00 / ${fmt(S.dur)}`; extentUI();
   const all = await dbAll(); if (all && all.length) { S.clips = all.sort((a, b) => b.date - a.date); renderLib(); }
+  const mu = await etatGet('musique'); if (mu && mu.blob) { const f = new File([mu.blob], mu.name, { type: mu.blob.type }); f._restored = true; await loadAudioFile(f); }
 })();
 }
 </script>
