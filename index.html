@@ -665,7 +665,12 @@ async function iaUI() {
 $('#iaSend').onclick = async () => {
   const email = $('#iaMail').value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(email)) { msg('#iaLoginMsg', 'Écris une adresse e-mail valide.'); return; }
   $('#iaSend').disabled = true;
-  try { await authCall('otp', { email, create_user: false }); msg('#iaLoginMsg', 'Code envoyé ! Regarde tes e-mails (et les indésirables).'); $('#iaCode').hidden = false; $('#iaVerify').hidden = false; $('#iaCode').focus(); }
+  try {
+    const r = await fetch(SB + '/functions/v1/publier', { method: 'POST', headers: { apikey: SBK, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'lien_connexion', email }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.erreur) throw new Error(j.erreur);
+    if (!j.code) await authCall('otp', { email, create_user: false });
+    msg('#iaLoginMsg', 'Code envoyé ! Regarde tes e-mails (et les indésirables), puis écris le code ici. Ne touche pas le bouton de l\'e-mail.'); $('#iaCode').hidden = false; $('#iaVerify').hidden = false; $('#iaCode').focus(); }
   catch (e) { msg('#iaLoginMsg', /signups|not found|Signups/i.test(e.message) ? 'Cet e-mail n\'a pas de compte Imagine.' : 'Envoi impossible : ' + e.message); }
   finally { $('#iaSend').disabled = false; }
 };
