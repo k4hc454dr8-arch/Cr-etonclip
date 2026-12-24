@@ -345,7 +345,7 @@ body.sheet-open{overflow:hidden}
       <div class="warn" id="recWarn" role="alert" hidden></div>
       <div class="bar" id="rbar" hidden><i id="rfill"></i></div>
       <div class="result" id="result"></div>
-      <p class="hint" id="recHint">Reste sur la page pendant la fabrication.</p>
+      <p class="hint" id="recHint" hidden>Reste sur la page pendant la fabrication.</p>
     </div>
 
     <footer class="wnav lockable"><button class="go" id="wNext" type="button">Suivant →</button></footer>
@@ -477,7 +477,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261224150857';
+const APP_V = '20261224164103';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -571,7 +571,7 @@ async function demoMusic() {
 }
 async function loadAudioFile(file) {
   if (file.size > 150e6) { $('#mInfo').textContent = 'Fichier trop lourd (plus de 150 Mo). Choisis une musique ou une vidéo plus courte.'; return; }
-  $('#mInfo').textContent = 'Analyse de la musique…';
+  $('#mInfo').textContent = 'Analyse de la musique…'; S.musFile = file;
   try {
     const arr = await file.arrayBuffer(), tmp = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 16000, 16000); // 16 kHz : 3 fois moins de mémoire, suffisant pour le rythme et les paroles
     const buf = await new Promise((res, rej) => { const p = tmp.decodeAudioData(arr, res, rej); if (p && p.then) p.then(res, rej); });
@@ -1032,12 +1032,12 @@ async function dessin(idee) {
     const j = await melodie({ action: 'dessin', idee, sens: sensFmt(), graine: Date.now() });
     const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Image créée : ' + idee); b.innerHTML = `<img src="${esc(j.url)}" alt="">`;
     b.onclick = () => addRemote(j.url, 'IA : ' + idee.slice(0, 30), b); $('#iaDrawn').prepend(b);
-    msg('#iaDrawMsg', 'Image prête : touche-la pour l\'ajouter au clip.'); addRemote(j.url, 'IA : ' + idee.slice(0, 30), b);
+    msg('#iaDrawMsg', 'Image prête et ajoutée au clip ✓'); addRemote(j.url, 'IA : ' + idee.slice(0, 30), b);
   } catch (e) { msg('#iaDrawMsg', e.message); }
   finally { $('#iaDraw').disabled = $('#iaFromLyrics').disabled = false; }
 }
 $('#iaDraw').onclick = () => dessin($('#iaIdee').value.trim());
-$('#iaFromLyrics').onclick = () => { const l = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean); if (!l.length) { msg('#iaDrawMsg', 'Écris d\'abord des paroles dans l\'onglet Texte.'); return; } const k = S.media.filter(m => /^IA/.test(m.name)).length % l.length; dessin(`scene illustrating the lyric "${l[k]}", song "${$('#title').value.trim()}"`); };
+$('#iaFromLyrics').onclick = () => { const l = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean); if (!l.length) { msg('#iaDrawMsg', 'Écris d\'abord des paroles (étape Style → Paramètres avancés → Paroles).'); return; } const k = S.media.filter(m => /^IA/.test(m.name)).length % l.length; dessin(`scene illustrating the lyric "${l[k]}", song "${$('#title').value.trim()}"`); };
 $('#iaSearch').onclick = async () => {
   const q = $('#iaQ').value.trim(); if (q.length < 2) { msg('#iaQMsg', 'Écris ce que tu cherches.'); return; }
   $('#iaSearch').disabled = true; msg('#iaQMsg', 'Recherche…'); $('#iaFound').innerHTML = '';
@@ -1257,9 +1257,11 @@ $('#aGo').onclick = async () => {
       catch (e) { if (e.message !== 'ATELIER_DEBRANCHE') set('fin', '⚠️ ' + e.message + ' : fabrication sur le téléphone à la place…', 'on'); }
     }
     await recLocal();
-    set('fin', '🎬 Vidéo en cours de fabrication : elle apparaîtra dans « Ton clip » ↓', 'ok');
+    // Si le téléphone n'a pas pu enregistrer, on le dit clairement au lieu de faire attendre
+    const pb = $('#recWarn').hidden ? '' : $('#recWarn').textContent;
+    set('fin', pb ? '⚠️ ' + pb : '🎬 Vidéo en cours de fabrication : elle apparaîtra dans « Ton clip » ↓', 'ok');
   } catch (e) { console.error(e); set('fin', 'Un problème est survenu : ' + (e.message || 'réessaie'), 'ok'); }
-  finally { mark(null); go.disabled = false; go.textContent = '✨ Recréer mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); }
+  finally { mark(null); go.disabled = false; go.textContent = '🔁 Refaire mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); }
 };
 
 /* ================= MON COMPTE ================= */
@@ -1426,11 +1428,11 @@ async function montrerClip(blob, ext, dur) {
     $('#result').innerHTML = `<video src="${url}" controls playsinline></video><p class="hint">Pour l'avoir dans tes Photos : touche « Enregistrer dans Photos / Partager », puis « Enregistrer la vidéo ».</p>${canShare(blob, name) ? '<button class="go dl" type="button" id="shareNow">📲 Enregistrer dans Photos / Partager</button>' : ''}<a class="go dl" href="${url}" download="${esc(name)}">⬇ Télécharger le clip</a>`;
     const sh = $('#shareNow'); if (sh) sh.onclick = () => partager(blob, name);
     const ok = await dbPut(clip); if (!ok) recWarn('Clip prêt, mais il n\'a pas pu être gardé dans « Mes clips » (mémoire pleine). Télécharge-le maintenant.');
-    S.clips.unshift(clip); renderLib(); $('#rec').hidden = false;
+    S.clips.unshift(clip); renderLib();
     const af = $('#ap-fin'); if (af) { af.className = 'ok'; af.textContent = '🎬 Ton clip est prêt ✓ (juste en dessous)'; }
     $('#recHint').hidden = true; $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function lockUI(on) { if (on) $('#recHint').hidden = false; document.body.classList.toggle('recording', on); $('#rec').disabled = on; $('#rec').textContent = on ? 'Fabrication de la vidéo…' : '🔁 Refaire la vidéo avec mes retouches'; if (on) $('#rec').hidden = false; $('#recStop').hidden = !on; $('#rbar').hidden = !on; }
+function lockUI(on) { if (on) $('#recHint').hidden = false; document.body.classList.toggle('recording', on); $('#rec').disabled = on; $('#rec').textContent = on ? 'Fabrication de la vidéo…' : '🔁 Refaire la vidéo avec mes retouches'; $('#recStop').hidden = !on; $('#rbar').hidden = !on; }
 function finishRec(cancel) { if (!rec) return; recInfo.cancel = !!cancel; if (rec.state !== 'inactive') rec.stop(); }
 $('#recStop').onclick = () => { stop(); finishRec(true); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && rec) { stop(); finishRec(true); recWarn('La fabrication a été arrêtée car tu as quitté l\'appli. Reste sur cette page jusqu\'à la fin.'); } });
@@ -1486,6 +1488,8 @@ async function dbDo(mode, fn, store = 'clips') { const db = await dbOpen(); if (
 const dbPut = c => dbDo('readwrite', st => st.put(c));
 const dbDel = id => dbDo('readwrite', st => st.delete(id));
 const dbAll = () => dbDo('readonly', st => st.getAll());
+// Le téléphone peut-il garder des fichiers ? (non en navigation privée sur certains iPhone)
+async function memoireOk() { try { const r = await etatPut({ id: '_test', b: new Blob(['ok']) }); return r !== null && r !== false; } catch { return false; } }
 const etatPut = v => dbDo('readwrite', st => st.put(v), 'etat');
 const etatGet = id => dbDo('readonly', st => st.get(id), 'etat');
 const enBlob = (c, type, q) => new Promise(r => { try { c.toBlob(b => r(b), type, q); } catch { r(null); } });
@@ -1535,7 +1539,10 @@ async function envoyerFichiers(l, say) {
 }
 async function recetteClip(say) {
   // Musique : le fichier d'origine gardé sur le téléphone
-  const mu = await etatGet(K('musique')); if (!mu || !mu.blob) throw new Error('Choisis d\'abord ta musique');
+  // Musique : le fichier gardé sur le téléphone (ou celui en mémoire si le téléphone ne peut pas garder de fichiers)
+  let mu = null; try { mu = await etatGet(K('musique')); } catch {}
+  if ((!mu || !mu.blob) && S.musFile && S.userMusic) mu = { name: S.musFile.name, blob: S.musFile };
+  if (!mu || !mu.blob) throw new Error('Choisis d\'abord ta musique');
   const cleMu = mu.name + ':' + mu.blob.size;
   const aEnvoyer = [], ou = [];
   if (S._mus && S._mus.cle === cleMu) ou.push(['mus', S._mus.url]); else aEnvoyer.push({ quoi: 'mus', blob: mu.blob, ext: (mu.name.split('.').pop() || 'mp3') });
@@ -1684,6 +1691,7 @@ if (ATELIER) window.atelier = { charger: atelierCharger, image: atelierImage };
   draw(.8); $('#time').textContent = `0:00 / ${fmt(S.dur)}`; extentUI();
   const all = await dbAll(); if (all && all.length) { S.clips = all.sort((a, b) => b.date - a.date); renderLib(); }
   await restoreMedia();
+  memoireOk().then(okm => { if (!okm) toast('⚠️ Navigation privée : tes projets et tes clips ne seront pas gardés après fermeture. Télécharge tes clips.'); });
   if (ses.get()) { rwReprendre(); setTimeout(reprendreCommande, 1500); }
   let neuf = false, ouvre = false; try { neuf = sessionStorage.getItem('melody_new') === '1'; ouvre = sessionStorage.getItem('melody_open') === '1'; sessionStorage.removeItem('melody_new'); sessionStorage.removeItem('melody_open'); } catch {}
   goStep(neuf ? 1 : 0);
