@@ -260,6 +260,10 @@ body.sheet-open{overflow:hidden}
 .advb::after{content:"›";font-size:22px;color:var(--mute);line-height:1}
 .prog{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:18px}
 .lib .it{background:rgba(255,255,255,.05);border-radius:14px}
+.credbig{display:flex;align-items:baseline;gap:10px}.credbig b{font:800 36px "Inter Tight",sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}.credbig small{color:var(--mute)}
+.formules{display:grid;gap:8px}.formules button{display:flex;justify-content:space-between;align-items:center;width:100%;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);border-radius:14px;padding:12px 14px;color:var(--ink);font:inherit;text-align:left}
+.formules button b{font-weight:800}.formules button span{color:var(--mute);font-size:13px}.formules button.cur{border-color:var(--lime)}
+.hist summary{color:var(--mute);cursor:pointer;font-size:14px}.hist div div{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .home{position:relative}
 .hcompte{position:absolute;top:2px;right:0;z-index:3;width:46px;height:46px;border-radius:15px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);font-size:20px}
 .projs{display:grid;gap:8px}
@@ -371,7 +375,7 @@ body.sheet-open{overflow:hidden}
 <div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>🎹 Créer ta musique</b><span class="sh-pad"></span></div>
 <div class="grp"><span class="lbl">Décris ta musique</span>
 <textarea class="field" id="gmTxt" maxlength="600" placeholder="Ex : rap trap sombre, 90 BPM, piano et grosses basses, voix grave en français"></textarea>
-<div class="seg" id="gmLen"><button class="on" data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button></div>
+<div class="seg" id="gmLen"><button class="on" data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button><button data-v="180">3 min</button><button data-v="240">4 min</button><button data-v="300">5 min</button></div>
 <label class="tgl"><input id="gmInstr" type="checkbox"/><span>Sans voix (instrumental)</span></label></div>
 <button class="go" id="gmGo" type="button">🎹 Créer la musique</button>
 <div class="info" hidden="" id="gmMsg"></div>
@@ -412,6 +416,15 @@ body.sheet-open{overflow:hidden}
 <div class="ia-grid" id="iaFound"></div>
 </div></details>
 <div class="grp" id="rwBox"><label class="tgl"><input id="rwOn" type="checkbox"/><span>⭐ Qualité ChatGPT <small id="rwSolde"></small></span></label></div>
+<details class="rub" id="toutBox"><summary><i>🎬</i><span><b>Tout animer</b><small>Tes photos deviennent de vraies vidéos</small></span></summary><div class="rb">
+<p class="hint" id="toutInfo"></p>
+<button class="go small" id="rwTout" type="button">✨ Animer le clip</button>
+<button class="btn" id="rwToutTout" type="button">🎬 Animer absolument toutes les photos</button>
+<div class="info" hidden="" id="toutMsg"></div></div></details>
+<details class="rub" id="chantBox"><summary><i>🎤</i><span><b>L'artiste chante</b><small>Son visage bouge les lèvres sur tes paroles</small></span></summary><div class="rb">
+<p class="hint">1. Choisis une photo de face de l'artiste. 2. Dans une scène, touche « 🎤 L'artiste chante ici ».</p>
+<label class="btn"><input accept="image/*" hidden="" id="chPhoto" type="file"/>📷 Photo de l'artiste</label>
+<div class="info" hidden="" id="chMsg"></div></div></details>
 <p class="hint" id="iaWho"></p>
 <button class="btn" id="iaOut" type="button">Se déconnecter</button>
 </div>
@@ -456,7 +469,9 @@ C'est notre moment</textarea>
     <div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>⚙️ Mon compte</b><span class="sh-pad"></span></div>
     <div id="cpLogin"></div>
     <div class="grp" id="cpMoi"></div>
-    <div class="grp" id="cpCredBox"><span class="lbl">💳 Mes crédits IA</span><div id="cpCred" class="cred"></div></div>
+    <div class="grp" id="cpMel" hidden><span class="lbl">🎟️ Mes crédits Mélodie</span><div class="credbig"><b id="cpSolde">0</b><small id="cpFormule"></small></div>
+      <div id="cpFormules" class="formules"></div><details class="hist"><summary>Historique</summary><div id="cpHist"></div></details></div>
+    <div class="grp" id="cpCredBox"><span class="lbl">🔧 Crédits des fournisseurs (administrateur)</span><div id="cpCred" class="cred"></div></div>
     <div class="grp"><span class="lbl">🎬 Mes clips</span><p class="hint" id="cpClips"></p></div>
     <p class="hint" id="cpVer"></p>
     <button class="go" type="button" data-close>OK</button>
@@ -479,7 +494,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261224180143';
+const APP_V = '20261224193021';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -684,14 +699,27 @@ function cover(el, zoom, ox, oy, alpha) {
   const iw = el.videoWidth || el.naturalWidth || el.width, ih = el.videoHeight || el.naturalHeight || el.height; if (!iw || !ih) return;
   const s = Math.max(W / iw, H / ih) * zoom, w = iw * s, h = ih * s; g.globalAlpha = alpha; g.drawImage(el, (W - w) / 2 + ox, (H - h) / 2 + oy, w, h); g.globalAlpha = 1;
 }
-let activeVideo = null;
+let activeVideo = null, activeScene = -1;
+/* Vidéo animée par l'IA : à chaque passage elle démarre à un autre endroit, un peu ralentie,
+   et repart en arrière au lieu de sauter. Une vidéo de 5 s remplit ainsi plusieurs scènes sans se voir répétée. */
+function vidPlan(m, i) {
+  const st = S.cuts[i] || 0, en = S.cuts[i + 1] || S.dur, len = Math.max(.1, en - st), d = Math.max(.2, (m.el.duration || 5) - .08);
+  if (!m.anim) return { st, sp: m.speed, debut: m.offset, d, boucle: true };
+  const sp = Math.min(.9, Math.max(.5, d / len)), libre = Math.max(0, d - len * sp), pass = Math.floor(i / Math.max(1, S.media.length));
+  return { st, sp, debut: pass ? ((pass * .618034) % 1) * libre : 0, d, boucle: false };
+}
+function vidPos(m, i, t) {
+  const p = vidPlan(m, i); let x = p.debut + Math.max(0, t - p.st) * p.sp;
+  if (p.boucle) return x % p.d;
+  x = x % (2 * p.d); return x > p.d ? 2 * p.d - x : x;
+}
 function drawScene(i, t, alpha, dx = 0, extraZoom = 1, main = true) {
   if (!S.media.length) return;
   const m = S.media[i % S.media.length], st = S.cuts[i] || 0, en = S.cuts[i + 1] || S.dur, p = Math.min(1, Math.max(0, (t - st) / Math.max(.1, en - st)));
   g.save(); g.translate(dx, 0);
   if (m.type === 'video') {
-    if (main && !au.paused && m.el !== activeVideo) { activeVideo && activeVideo.pause(); activeVideo = m.el; try { m.el.currentTime = m.offset; } catch {} m.el.playbackRate = m.speed; m.el.play().catch(() => {}); }
-    if (au.paused && main && !ATELIER) { const want = m.offset + (t - st) * m.speed; if (Math.abs(m.el.currentTime - want) > .3) try { m.el.currentTime = want; } catch {} }
+    if (main && !au.paused && (m.el !== activeVideo || activeScene !== i)) { activeVideo && activeVideo !== m.el && activeVideo.pause(); activeVideo = m.el; activeScene = i; const pl = vidPlan(m, i); m.el.loop = pl.boucle; try { m.el.currentTime = vidPos(m, i, t); } catch {} m.el.playbackRate = pl.sp; m.el.play().catch(() => {}); }
+    if (au.paused && main && !ATELIER) { const want = vidPos(m, i, t); if (Math.abs(m.el.currentTime - want) > .3) try { m.el.currentTime = want; } catch {} }
     cover(m.el, 1.02 * extraZoom, 0, 0, alpha);
   } else {
     const dir = i % 2 ? 1 : -1, mv = S.move;
@@ -830,10 +858,12 @@ function renderSel() {
     ${m.type === 'video' ? `<div><span class="lbl">Vitesse</span><div class="seg" id="spSeg">${[.5, 1, 1.5, 2].map(v => `<button data-v="${v}" class="${v === m.speed ? 'on' : ''}">${v === .5 ? 'Ralenti' : v === 1 ? 'Normale' : '×' + v}</button>`).join('')}</div></div>
     <div><span class="lbl">Début de la vidéo</span><div class="sl"><input type="range" id="offR" min="0" max="${Math.max(0, (m.el.duration || 1) - 1).toFixed(1)}" step=".1" value="${m.offset}"><output id="offO">${m.offset.toFixed(1)} s</output></div></div>` : `<p class="hint">${m.depth ? 'Photo transformée en 3D par l\'IA.' : m.pending ? 'Analyse 3D en cours…' : 'Photo sans 3D : mouvements classiques.'}</p>`}
     ${m.type === 'img' ? `<div class="row"><button class="btn" id="scRt" type="button" style="flex:1">✏️ Modifier avec l'IA</button><button class="btn" id="rwMove" type="button" style="flex:1">🎬 Faire bouger</button></div>` : ''}
+    <button class="btn" id="scChant" type="button">🎤 L'artiste chante ici</button>
     <div class="row"><button class="btn" id="mvL">◀ Plus tôt</button><button class="btn" id="mvR">Plus tard ▶</button><button class="btn red" id="del">Supprimer</button></div>`;
   const sp = $('#spSeg'); if (sp) sp.onclick = e => { const b = e.target.closest('button'); if (!b) return; m.speed = +b.dataset.v; renderSel(); };
   const off = $('#offR'); if (off) off.oninput = e => { m.offset = +e.target.value; $('#offO').textContent = m.offset.toFixed(1) + ' s'; try { m.el.currentTime = m.offset; } catch {} setTimeout(redraw, 120); };
   const swap = d => { const j = S.sel + d; if (j < 0 || j >= S.media.length) return; [S.media[S.sel], S.media[j]] = [S.media[j], S.media[S.sel]]; S.sel = j; renderReel(); renderSel(); redraw(); saveMedia(); };
+  const ch = $('#scChant'); if (ch) ch.onclick = () => chanterScene(m, S.sel);
   const mv = $('#rwMove'); if (mv) mv.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord'); openSheet('shCompte'); return; } rwBouger(m); };
   const sr = $('#scRt'); if (sr) sr.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord'); openSheet('shCompte'); return; } $('#rtBox').open = true; $('#rtScene').click(); $('#rtBox').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#rtTxt').focus(), 400); };
   $('#mvL').onclick = () => swap(-1); $('#mvR').onclick = () => swap(1);
@@ -923,10 +953,15 @@ function lignes(words) {
 const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 // Sur téléphone, les paroles sont écoutées par le serveur (l'IA dans le téléphone manque de mémoire sur iPhone)
 async function calerServeur(say, action = 'paroles') {
-  const from = S.from, to = Math.min(endT(), S.from + 120);
-  say(`L'IA écoute les paroles (${fmt(to - from)})… 10 à 40 secondes`);
-  if (action === 'el_paroles') say(`ElevenLabs écoute les paroles (${fmt(to - from)})…`);
-  const j = await melodie({ action, audio: b64(wav16(await resample16k(S.buf, from, to))) });
+  // Musique longue : on l'écoute par morceaux de 2 minutes, puis on recolle les mots
+  const fin = endT(), mots = [];
+  for (let from = S.from, k = 1, n = Math.ceil((fin - S.from) / 120); from < fin - 1; from += 120, k++) {
+    const to = Math.min(fin, from + 120);
+    say(`${action === 'el_paroles' ? 'ElevenLabs' : 'L\'IA'} écoute les paroles${n > 1 ? ` (partie ${k}/${n})` : ''}… 10 à 40 secondes`);
+    const j = await melodie({ action, audio: b64(wav16(await resample16k(S.buf, from, to))) });
+    (j.mots || []).forEach(m => mots.push({ w: m.w, s: (+m.s || 0) + from - S.from, e: (+m.e || +m.s || 0) + from - S.from }));
+  }
+  const from = S.from, j = { mots };
   const words = (j.mots || []).map(m => ({ w: String(m.w || '').trim(), s: (+m.s || 0) + from, e: (+m.e || +m.s || 0) + from })).filter(x => x.w && !/^\[.*\]$|^\(.*\)$|♪/.test(x.w));
   if (words.length < 3) return 'none';
   S.sync = lignes(words); $('#lyrics').value = S.sync.map(l => l.words.map(w => w.w).join(' ')).join('\n');
@@ -939,7 +974,7 @@ async function caler(say) {
   if (!S.buf) return 'none';
   if (retrouverParoles()) return 'ok';
   if (ses.get() && $('#elPar').checked) {
-    const dur = Math.min(endT(), S.from + 120) - S.from, c = Math.ceil(dur / 60 * 330);
+    const dur = endT() - S.from, c = Math.ceil(dur / 60 * P().paroles_min);
     if (await elAccord(c, `Caler les paroles avec ElevenLabs (${fmt(dur)} de musique).`)) { try { return await calerServeur(say, 'el_paroles'); } catch (e) { toast(e.message + ' : IA gratuite à la place'); } }
   }
   if (ses.get()) { try { return await calerServeur(say); } catch (e) { if (MOBILE) throw e; } }
@@ -993,23 +1028,24 @@ async function melodie(body) {
   }
   const t = await jeton(); if (!t) { iaUI(); throw new Error('Connecte-toi d\'abord.'); }
   const r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers: { apikey: SBK, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({})); if (j.connexion) { ses.set(null); iaUI(); } if (!r.ok || j.erreur) throw new Error(j.erreur || 'Erreur, réessaie.'); return j;
+  const j = await r.json().catch(() => ({})); if (j.connexion) { ses.set(null); iaUI(); }
+  if (j.credits === true) { setTimeout(() => { openSheet('shCompte'); compte(); }, 300); }
+  if (!r.ok || j.erreur) throw new Error(j.erreur || 'Erreur, réessaie.'); return j;
 }
 const msg = (id, t, warn) => { const e = $(id); e.hidden = !t; e.textContent = t || ''; };
 async function iaUI() {
-  const s = ses.get(); $('#iaLogin').hidden = !!s; $('#iaTools').hidden = !s; $('#autoLogin').hidden = !!s; $('#imgLogin').hidden = !!s; $('#iaOut').hidden = !s; $('#cpCredBox').hidden = !s;
+  const s = ses.get(); $('#iaLogin').hidden = !!s; $('#iaTools').hidden = !s; $('#autoLogin').hidden = !!s; $('#imgLogin').hidden = !!s; $('#iaOut').hidden = !s; $('#cpCredBox').hidden = !s || !(COMPTE && COMPTE.admin); if (!s) { COMPTE = null; $('#cpMel').hidden = true; } else if (!COMPTE) chargerCompte();
   $('#cpMoi').hidden = !s; if (s) $('#cpMoi').innerHTML = `<span class="lbl">👤 Connecté</span><b>${esc(s.email || '')}</b>`; if (s) { $('#iaWho').textContent = 'Connecté : ' + (s.email || ''); rwSolde(); }
 }
 $('#iaSend').onclick = async () => {
   const email = $('#iaMail').value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(email)) { msg('#iaLoginMsg', 'Écris une adresse e-mail valide.'); return; }
   $('#iaSend').disabled = true;
   try {
-    const r = await fetch(SB + '/functions/v1/publier', { method: 'POST', headers: { apikey: SBK, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'lien_connexion', email }) });
+    const r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers: { apikey: SBK, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'code_envoi', email }) });
     const j = await r.json().catch(() => ({}));
     if (j.erreur) throw new Error(j.erreur);
-    if (!j.code) await authCall('otp', { email, create_user: false });
     msg('#iaLoginMsg', 'Code envoyé ! Regarde tes e-mails (et les indésirables), puis écris le code ici. Ne touche pas le bouton de l\'e-mail.'); $('#iaCode').hidden = false; $('#iaVerify').hidden = false; $('#iaCode').focus(); }
-  catch (e) { msg('#iaLoginMsg', /signups|not found|Signups/i.test(e.message) ? 'Cet e-mail n\'a pas de compte Imagine.' : 'Envoi impossible : ' + e.message); }
+  catch (e) { msg('#iaLoginMsg', /signups|not found|Signups/i.test(e.message) ? 'Cet e-mail n\'est pas reconnu.' : 'Envoi impossible : ' + e.message); }
   finally { $('#iaSend').disabled = false; }
 };
 $('#iaVerify').onclick = async () => {
@@ -1093,7 +1129,17 @@ async function rwSolde() {
   return rwInfo;
 }
 // Demande l'accord ; renvoie true si on peut dépenser, false sinon (et explique pourquoi)
-async function rwAccord(type, quoi) {
+var COMPTE = null;
+const P = () => (COMPTE && COMPTE.prix) || { rw_image: 15, rw_video: 50, musique_min: 50, paroles_min: 20, voix_100: 6, chant_5s: 10 };
+async function chargerCompte() { try { COMPTE = await melodie({ action: 'compte' }); } catch { COMPTE = null; } majCompte(); return COMPTE; }
+async function accord(credits, quoi) {
+  const c = await chargerCompte(); if (!c) return false;
+  if (c.admin) return confirm(`${quoi}\n\nCompte administrateur : rien n'est retiré.\n(Pour un client : ${credits} crédits Mélodie)\n\nOn y va ?`);
+  if (c.credits < credits) { toast(`Il te faut ${credits} crédits Mélodie (tu en as ${c.credits})`); openSheet('shCompte'); compte(); return false; }
+  return confirm(`${quoi}\n\nCoût : ${credits} crédits Mélodie.\nTu en as ${c.credits}, il t'en restera ${c.credits - credits}.\n\nOn y va ?`);
+}
+async function rwAccord(type, quoi) { return accord(type === 'image' ? P().rw_image : P().rw_video, quoi); }
+async function rwAccordAncien(type, quoi) {
   const r = await rwSolde(); if (!r || !r.cle) return false;
   const c = r.cout[type];
   if (r.solde < c) { toast(`Plus assez de crédit Runway (${r.solde} restants, il en faut ${c})`); return false; }
@@ -1127,12 +1173,94 @@ async function rwVideoDans(url, nom) {
   const f = new File([await r.blob()], 'bouge.mp4', { type: 'video/mp4' });
   const v = document.createElement('video'); v.src = URL.createObjectURL(f); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
   await new Promise(ok => { v.onloadeddata = ok; v.onerror = ok; });
-  const m = { type: 'video', el: v, name: nom + ' 🎬', speed: 1, offset: 0, file: f };
-  const i = S.media.findIndex(x => x.name === nom && x.type === 'img');
+  const m = { type: 'video', el: v, name: nom + ' 🎬', speed: 1, offset: 0, file: f, anim: true };
+  const i = S.media.findIndex(x => x.name === nom);
   if (i >= 0) { S.media[i] = m; S.sel = i; } else { if (S.media.every(x => x.demo)) S.media = []; S.media.push(m); S.sel = S.media.length - 1; }
   renderReel(); renderSel(); redraw(); saveMedia(); toast('✅ Ta photo bouge ! La scène est devenue une vidéo');
 }
+/* L'artiste chante : sa photo devient un avatar, qui chante le passage de chaque scène choisie */
+let chantPret = false; try { chantPret = localStorage.getItem('melody_chant') === '1'; } catch {}
+$('#chPhoto').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || besoinConnexion()) return;
+  try {
+    const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(f); });
+    const c = document.createElement('canvas'), k = Math.min(1, 1024 / Math.max(im.width, im.height)); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    msg('#chMsg', '🎤 Préparation de l\'artiste… (environ 1 minute)');
+    await melodie({ action: 'chant_avatar', image: c.toDataURL('image/jpeg', .9) });
+    for (let k2 = 0; k2 < 60; k2++) {
+      await new Promise(r => setTimeout(r, 4000));
+      const j = await melodie({ action: 'chant_avatar_etat' });
+      if (j.statut === 'READY') { chantPret = true; try { localStorage.setItem('melody_chant', '1'); } catch {} msg('#chMsg', '✅ L\'artiste est prêt ! Touche une scène, puis « 🎤 L\'artiste chante ici ».'); renderSel(); return; }
+      if (j.statut === 'FAILED') throw new Error('Runway n\'a pas accepté cette photo' + (j.raison ? ' : ' + j.raison : '') + '. Essaie une photo de face, bien éclairée.');
+    }
+    throw new Error('La préparation prend trop de temps, réessaie.');
+  } catch (err) { msg('#chMsg', err.message); }
+};
+async function chanterScene(m, i) {
+  if (besoinConnexion()) return;
+  if (!chantPret) { toast('Ajoute d\'abord la photo de l\'artiste'); $('#chantBox').open = true; $('#chantBox').scrollIntoView({ behavior: 'smooth' }); return; }
+  if (!S.buf) { toast('Choisis d\'abord ta musique'); return; }
+  const debut = S.cuts[i] != null ? S.cuts[i] : S.from, finScene = S.cuts[i + 1] != null ? S.cuts[i + 1] : debut + 5;
+  const dur = Math.max(3, Math.min(30, finScene - debut)), credits = Math.ceil(dur / 5 * P().chant_5s);
+  if (!(await accord(credits, `Faire chanter l'artiste sur cette scène (${dur.toFixed(1).replace('.', ',')} s de chanson).`))) return;
+  const nom = (m.name || 'Scène') + ' 🎤';
+  busy('🎤 L\'artiste apprend le passage… (1 à 3 minutes, tu peux continuer)');
+  try {
+    const d = await melodie({ action: 'chant', audio: b64(wav16(await resample16k(S.buf, debut, debut + dur))) });
+    m.name = nom; rwTaches.set([...rwTaches.get(), { id: d.tache, t: 'video', nom }]);
+    const url = await rwAttendre(d.tache, p => busy(`🎤 L'artiste chante… ${p ? p + ' %' : ''}`));
+    busy(''); await rwVideoDans(url, nom);
+  } catch (e) { busy(''); toast(e.message); }
+}
 let rwEnCours = false;
+function photosAnimables() { return S.media.filter(m => m.type === 'img' && !m.demo && m.small && m.small.width / m.small.height <= 2.5 && m.small.width / m.small.height >= .4); }
+/* Animation maligne : on anime environ 1 photo sur 3, celles qui tombent sur les passages les plus forts,
+   en les espaçant. Les autres gardent leur mouvement de caméra : à l'écran, tout le clip a l'air vivant. */
+function choixMalin() {
+  const l = photosAnimables(), N = S.media.length; if (l.length <= 1) return l;
+  const fin = endT(), score = new Map();
+  for (const m of l) {
+    const j = S.media.indexOf(m); let tot = 0, nb = 0;
+    for (let i = j; i < S.cuts.length; i += N) { const a = Math.max(S.from, S.cuts[i]), b = Math.min(fin, S.cuts[i + 1] || S.dur); if (b <= a) continue; for (let t = a; t < b; t += .25) { tot += envAt(t); nb++; } }
+    score.set(m, nb ? tot / nb + Math.min(.15, nb / 400) : -1);
+  }
+  const voulu = Math.max(1, Math.round(l.length / 3)), pris = [], idx = new Set();
+  while (pris.length < voulu) {
+    let best = null, bs = -9;
+    for (const m of l) { if (pris.includes(m)) continue; const j = S.media.indexOf(m); const s2 = score.get(m) - ((idx.has((j + 1) % N) || idx.has((j - 1 + N) % N)) ? .35 : 0); if (s2 > bs) { bs = s2; best = m; } }
+    if (!best) break; pris.push(best); idx.add(S.media.indexOf(best));
+  }
+  return pris;
+}
+function infoTout() {
+  const n = photosAnimables().length, k = choixMalin().length, c = P().rw_video;
+  $('#toutInfo').textContent = n ? `✨ Animer le clip : ${k} photo${k > 1 ? 's' : ''} choisie${k > 1 ? 's' : ''} sur les passages forts, les autres gardent leur mouvement. ${k * c} crédits Mélodie (au lieu de ${n * c} pour tout).` : 'Aucune photo à animer : ajoute d\'abord des photos.';
+  $('#rwTout').disabled = !n; $('#rwToutTout').disabled = !n; $('#rwToutTout').hidden = n <= 1 || k === n;
+}
+$('#toutBox').addEventListener('toggle', () => { if ($('#toutBox').open) { chargerCompte().then(infoTout); infoTout(); } });
+$('#rwTout').onclick = () => animerPhotos(choixMalin(), true);
+$('#rwToutTout').onclick = () => animerPhotos(photosAnimables(), false);
+async function animerPhotos(l, malin) {
+  if (besoinConnexion()) return; if (rwEnCours) { toast('Une animation est déjà en cours'); return; }
+  if (!l.length) return;
+  if (!(await accord(l.length * P().rw_video, malin ? `Animer ton clip : ${l.length} photo${l.length > 1 ? 's' : ''} choisie${l.length > 1 ? 's' : ''} sur les passages forts deviennent des vidéos.` : `Faire bouger tes ${l.length} photos (vidéos de 5 secondes).`))) return;
+  rwEnCours = true; $('#rwTout').disabled = true; $('#rwToutTout').disabled = true; let fait = 0, rate = 0;
+  const say = () => msg('#toutMsg', `🎬 Animation des photos… ${fait}/${l.length}${rate ? ` (${rate} échec${rate > 1 ? 's' : ''}, crédits rendus)` : ''}. Tu peux continuer pendant ce temps.`);
+  say();
+  try {
+    await pool(l, 3, async m => {
+      try {
+        if (!m.name || S.media.filter(x => x.name === m.name).length > 1) m.name = (m.name || 'Photo') + ' #' + Math.random().toString(36).slice(2, 7);
+        const d = await melodie({ action: 'rw_video', image: m.small.toDataURL('image/jpeg', .9), texte: $('#aAmb').value.trim() ? 'cinematic music video, ' + $('#aAmb').value.trim() : '' });
+        rwTaches.set([...rwTaches.get(), { id: d.tache, t: 'video', nom: m.name }]);
+        const url = await rwAttendre(d.tache); await rwVideoDans(url, m.name);
+      } catch (e) { rate++; console.error(e); if (/crédits Mélodie/.test(e.message)) throw e; }
+      fait++; say();
+    });
+    msg('#toutMsg', `✅ ${fait - rate} photo${fait - rate > 1 ? 's animées' : ' animée'}${rate ? `, ${rate} en échec (crédits rendus)` : ''}.`);
+  } catch (e) { msg('#toutMsg', e.message); }
+  finally { rwEnCours = false; infoTout(); }
+}
 async function rwBouger(m) {
   if (rwEnCours) { toast('Une vidéo est déjà en cours de création'); return; }
   rwEnCours = true; try { await rwBouger2(m); } finally { rwEnCours = false; }
@@ -1230,14 +1358,14 @@ $('#aGo').onclick = async () => {
       catch { $('#lyrics').value = ''; S.sync = null; set('par', '🎤 Paroles impossibles sur ce téléphone : clip sans paroles', 'ok'); }
     } else set('par', '🎤 Musique de démo : paroles d\'exemple', 'ok');
     // 2. Images
-    const own = S.media.filter(m => !m.demo).length, want = Math.max(3, Math.min(6, Math.round((endT() - S.from) / 6))), need = Math.max(0, want - own);
+    const own = S.media.filter(m => !m.demo).length, want = Math.max(3, Math.min(40, Math.round((endT() - S.from) / 6))), need = Math.max(0, want - own);
     if (!need) set('img', `🖼️ Tes ${own} photos sont utilisées ✓`, 'ok');
     else if (!ses.get()) set('img', own ? `🖼️ Tes ${own} photos sont utilisées (connecte-toi pour ajouter des images IA)` : '🖼️ Connecte-toi pour les images IA : images de démo utilisées', 'ok');
     else {
       const lines = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean), base = S.ambIA || amb || $('#title').value.trim() || 'music video, night city';
       const urls = new Array(need).fill(null); let done = 0, refuse = false;
       set('img', `🖼️ L'IA crée ${need} images… 0/${need}`);
-      await pool([...Array(need).keys()], 2, async k => {
+      await pool([...Array(need).keys()], 3, async k => {
         if (refuse) return;
         const line = lines.length ? lines[Math.floor(k * lines.length / need)] : '';
         try { const j = await melodie({ action: 'dessin', idee: `${base}. ${SHOTS[k % SHOTS.length]}${line ? `. Mood of the lyric: "${line}"` : ''}`, sens: sensFmt(), graine: Date.now() + k }); urls[k] = j.url; }
@@ -1278,11 +1406,27 @@ $('#aGo').onclick = async () => {
 
 /* ================= MON COMPTE ================= */
 $('#cpLogin').append($('#iaLogin')); $('#cpMoi').after($('#iaOut')); $('#iaWho').style.display = 'none';
+function majCompte() {
+  const c = COMPTE; $('#cpMel').hidden = !c; if (!c) return;
+  $('#cpSolde').textContent = c.admin ? '∞' : c.credits.toLocaleString('fr-FR');
+  const f = (c.formules || []).find(x => x.id === c.formule);
+  $('#cpFormule').textContent = c.admin ? 'crédits (administrateur : illimité)' : `crédits · ${f ? 'formule ' + f.nom : 'essai gratuit'}${c.renouvellement ? ' · renouvelée le ' + new Date(c.renouvellement).toLocaleDateString('fr-FR') : ''}`;
+  $('#cpFormules').innerHTML = (c.formules || []).map(x => `<button type="button" data-f="${x.id}" class="${x.id === c.formule ? 'cur' : ''}"><span><b>${esc(x.nom)}</b><br>${x.credits.toLocaleString('fr-FR')} crédits${x.unique ? '' : ' / mois'}</span><b>${(x.prix / 100).toFixed(2).replace('.', ',')} €${x.unique ? '' : '/mois'}</b></button>`).join('');
+  $('#cpHist').innerHTML = (c.mouvements || []).map(m => `<div><span>${esc(m.raison)}</span><b>${m.delta > 0 ? '+' : ''}${m.delta}</b></div>`).join('') || '<p class="hint">Rien pour l\'instant.</p>';
+  $('#cpCredBox').hidden = !c.admin;
+}
+$('#cpFormules').onclick = async e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  const f = (COMPTE.formules || []).find(x => x.id === b.dataset.f);
+  if (!confirm(`${f.nom} : ${(f.prix / 100).toFixed(2).replace('.', ',')} €${f.unique ? '' : ' par mois, sans engagement'}, pour ${f.credits} crédits.\n\nTu vas être envoyé sur la page de paiement sécurisée.`)) return;
+  try { const j = await melodie({ action: 'abonner', formule: f.id }); location.href = j.url; } catch (err) { toast(err.message); }
+};
 async function compte() {
   const n = S.clips ? S.clips.length : 0;
   $('#cpClips').textContent = n ? `${n} clip${n > 1 ? 's' : ''} fabriqué${n > 1 ? 's' : ''}, gardé${n > 1 ? 's' : ''} sur ce téléphone.` : 'Aucun clip fabriqué pour l\'instant.';
   $('#cpVer').textContent = 'Version du ' + APP_V.slice(0, 8).replace(/(\d{4})(\d\d)(\d\d)/, '$3/$2/$1') + ' · mise à jour automatique';
   if (!ses.get()) return;
+  await chargerCompte(); if (!COMPTE || !COMPTE.admin) return;
   const c = $('#cpCred'); c.innerHTML = '<p class="hint">Lecture des crédits…</p>';
   const [rw, el] = await Promise.all([melodie({ action: 'rw_solde' }).catch(() => null), melodie({ action: 'el_solde' }).catch(() => null)]);
   const ligne = (nom, r, lien) => `<div><span><b>${nom}</b><br><small class="hint">${r && r.cle ? r.solde.toLocaleString('fr-FR') + ' crédits' : 'non disponible'}</small></span><a href="${lien}" target="_blank" rel="noopener">Recharger</a></div>`;
@@ -1380,7 +1524,8 @@ $('#aWand').onclick = async () => {
 };
 
 /* ================= ELEVENLABS : MUSIQUE, VOIX OFF (payant, toujours une question avant) ================= */
-async function elAccord(cout, quoi) {
+async function elAccord(credits, quoi) { return accord(credits, quoi); }
+async function elAccordAncien(cout, quoi) {
   let r; try { r = await melodie({ action: 'el_solde' }); } catch (e) { toast('Crédit ElevenLabs illisible'); return false; }
   if (!r.cle) { toast('La clé ElevenLabs n\'est pas installée'); return false; }
   if (r.solde < cout) { toast(`Plus assez de crédit ElevenLabs (${r.solde} restants, il en faut ${cout})`); return false; }
@@ -1392,13 +1537,14 @@ $('#gmGo').onclick = async () => {
   if (besoinConnexion()) return;
   const t = $('#gmTxt').value.trim(), b = $('#gmGo');
   if (t.length < 3) { msg('#gmMsg', 'Décris ta musique en quelques mots.'); return; }
-  const c = Math.ceil(gmLen / 60 * 900);
+  const c = Math.ceil(gmLen / 60 * P().musique_min);
   if (!(await elAccord(c, `Créer une musique de ${fmt(gmLen)}.`))) return;
-  b.disabled = true; msg('#gmMsg', '🎹 L\'IA compose ta musique… (30 secondes à 2 minutes, garde la page ouverte)');
+  b.disabled = true; msg('#gmMsg', gmLen > 120 ? '🎹 L\'IA compose ta musique… (plusieurs minutes pour un morceau long)' : '🎹 L\'IA compose ta musique… (30 secondes à 2 minutes)');
   try {
     const j = await melodie({ action: 'el_musique', texte: t, secondes: gmLen, instrumental: $('#gmInstr').checked });
+    const url = j.url || await rwAttendre(j.tache, p => msg('#gmMsg', `🎹 L'IA compose ta musique… ${p ? p + ' %' : ''} (garde la page ouverte)`));
     msg('#gmMsg', 'Téléchargement de ta musique…');
-    const r = await fetch(j.url); if (!r.ok) throw new Error('Musique illisible');
+    const r = await fetch(url); if (!r.ok) throw new Error('Musique illisible');
     const f = new File([await r.blob()], 'Musique IA ' + new Date().toLocaleDateString('fr-FR').replace(/\//g, '-') + '.mp3', { type: 'audio/mpeg' });
     await loadAudioFile(f); msg('#gmMsg', '✅ Ta musique est prête !'); closeSheets(); toast('🎹 Ta musique est prête');
   } catch (e) { msg('#gmMsg', e.message); }
@@ -1424,7 +1570,7 @@ $('#voGo').onclick = async () => {
   const t = $('#voTxt').value.trim(), v = $('#voSel').value, b = $('#voGo');
   if (t.length < 2) { msg('#voMsg', 'Écris le texte de la voix off.'); return; }
   if (!v) { msg('#voMsg', 'Choisis une voix.'); return; }
-  if (!(await elAccord(t.length, 'Créer la voix off.'))) return;
+  if (!(await elAccord(Math.ceil(t.length / 100 * P().voix_100), 'Créer la voix off.'))) return;
   b.disabled = true; msg('#voMsg', '🗣️ Création de la voix…');
   try {
     const j = await melodie({ action: 'el_voix', texte: t, voix: v });
@@ -1516,7 +1662,7 @@ function saveMedia() { clearTimeout(saveT); saveT = setTimeout(async () => {
   const l = [];
   for (const m of S.media) {
     if (m.demo) continue;
-    if (m.type === 'video') { if (m.file && m.file.size < 80e6) l.push({ type: 'video', name: m.name, file: m.file, speed: m.speed, offset: m.offset }); }
+    if (m.type === 'video') { if (m.file && m.file.size < 80e6) l.push({ type: 'video', name: m.name, file: m.file, speed: m.speed, offset: m.offset, anim: !!m.anim }); }
     else l.push({ type: 'img', name: m.name, img: m._jpg || (m._jpg = await enBlob(m.small, 'image/jpeg', .9)), depth: m.depth ? (m._dep || (m._dep = await enBlob(m.depth, 'image/png'))) : null });
   }
   etatPut({ id: K('medias'), l }).catch(() => {}); projetMaj();
@@ -1526,7 +1672,7 @@ async function restoreMedia() {
   const img = b => new Promise(r => { const u = URL.createObjectURL(b), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); r(im); }; im.onerror = () => r(null); im.src = u; });
   const out = [];
   for (const x of e.l) {
-    if (x.type === 'video') { const v = document.createElement('video'); v.src = URL.createObjectURL(x.file); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; await new Promise(r => { v.onloadeddata = r; v.onerror = r; }); out.push({ type: 'video', el: v, name: x.name, speed: x.speed || 1, offset: x.offset || 0, file: x.file }); }
+    if (x.type === 'video') { const v = document.createElement('video'); v.src = URL.createObjectURL(x.file); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; await new Promise(r => { v.onloadeddata = r; v.onerror = r; }); out.push({ type: 'video', el: v, name: x.name, speed: x.speed || 1, offset: x.offset || 0, file: x.file, anim: !!x.anim }); }
     else { const im = x.img && await img(x.img); if (!im) continue; const m = { type: 'img', el: null, small: shrink(im), name: x.name, url: '', demo: false, speed: 1, offset: 0, depth: null, tex: null, _jpg: x.img, _dep: x.depth };
       if (x.depth) { const d = await img(x.depth); if (d) { const c = document.createElement('canvas'); c.width = d.naturalWidth; c.height = d.naturalHeight; c.getContext('2d').drawImage(d, 0, 0); m.depth = c; } } out.push(m); }
   }
@@ -1580,7 +1726,7 @@ async function recetteClip(say) {
   return {
     titre: $('#title').value.trim(), artiste: $('#artist').value.trim(), paroles: $('#lyrics').value, sync: S.sync || null, hd: !!S.hd,
     musique: { url: S._mus.url, nom: mu.name, from: S.from, len: Math.max(1, endT() - S.from) },
-    medias: medias.map(m => m.type === 'video' ? { type: 'video', url: m._url, nom: m.name, speed: m.speed || 1, offset: m.offset || 0 } : { type: 'img', url: m._url, depth: m._depUrl || null, nom: m.name }),
+    medias: medias.map(m => m.type === 'video' ? { type: 'video', url: m._url, nom: m.name, speed: m.speed || 1, offset: m.offset || 0, anim: !!m.anim } : { type: 'img', url: m._url, depth: m._depUrl || null, nom: m.name }),
     voix: S.voix && S.voix.url ? { url: S.voix.url } : null,
     style: { grade: S.grade, cut: String(S.cutEvery), trans: S.trans, move: S.move, depth: S.depth, font: S.font, anim: S.anim, pos: S.pos, fx: S.fx, force: Math.round(S.fxAmt * 100), grain: S.grain, vign: S.vign, bars: S.bars, viz: S.viz }
   };
@@ -1642,7 +1788,10 @@ async function atelierCharger(R) {
   // Commande simple : la musique est créée par l'IA si on n'en a donné qu'une description
   if (!R.musique.url && R.musique_ia) {
     const j = await melodie({ action: 'el_musique', texte: R.musique_ia.texte, secondes: +R.musique_ia.secondes || 30, instrumental: !!R.musique_ia.instrumental });
-    R.musique.url = j.url; R.musique.nom = 'musique-ia.mp3';
+    let url = j.url;
+    for (let k = 0; !url && k < 100; k++) { await new Promise(r => setTimeout(r, 5000)); const t = await melodie({ action: 'rw_suivi', id: j.tache }); if (t.fini) { if (t.erreur) throw new Error(t.erreur); url = t.url; } }
+    if (!url) throw new Error('Musique IA trop longue à créer');
+    R.musique.url = url; R.musique.nom = 'musique-ia.mp3';
   }
   const rm = await fetch(R.musique.url); if (!rm.ok) throw new Error('Musique introuvable (' + rm.status + ')');
   const f = new File([await rm.blob()], R.musique.nom || 'musique.mp3', { type: rm.headers.get('content-type') || 'audio/mpeg' }); f._restored = true;
@@ -1660,10 +1809,10 @@ async function atelierCharger(R) {
   if (!S.sync && R.paroles_auto !== false) { try { await calerServeur(() => {}); } catch (e) { console.error('paroles', e.message); } }
   // Images : créées par l'IA si la recette n'en donne pas
   if (!R.medias || !R.medias.length) {
-    const want = Math.max(3, Math.min(6, Math.round((endT() - S.from) / 6)));
+    const want = Math.max(3, Math.min(40, Math.round((endT() - S.from) / 6)));
     const lines = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean), base = ambiance || R.mots || R.titre || 'music video, night city';
     const urls = new Array(want).fill(null);
-    await pool([...Array(want).keys()], 2, async k => {
+    await pool([...Array(want).keys()], 3, async k => {
       const line = lines.length ? lines[Math.floor(k * lines.length / want)] : '';
       try { urls[k] = (await melodie({ action: 'dessin', idee: `${base}. ${SHOTS[k % SHOTS.length]}${line ? `. Mood of the lyric: "${line}"` : ''}`, sens: 'portrait', graine: Date.now() + k })).url; } catch (e) { console.error('dessin', e.message); }
     });
@@ -1676,7 +1825,7 @@ async function atelierCharger(R) {
     if (x.type === 'video') {
       const v = document.createElement('video'); v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = x.url;
       await new Promise(ok => { v.onloadeddata = ok; v.onerror = ok; setTimeout(ok, 60000); });
-      if (v.videoWidth) S.media.push({ type: 'video', el: v, name: x.nom || 'vidéo', speed: +x.speed || 1, offset: +x.offset || 0, demo: false });
+      if (v.videoWidth) S.media.push({ type: 'video', el: v, name: x.nom || 'vidéo', speed: +x.speed || 1, offset: +x.offset || 0, demo: false, anim: !!x.anim });
     } else {
       const im = await chargerImage(x.url); if (!im) continue;
       const m = addPhoto(im, x.nom || 'photo', '', false);
@@ -1692,13 +1841,14 @@ async function atelierImage(t) {
   const i = sceneAt(t);
   for (const k of [i, i - 1]) {
     const m = k >= 0 && S.media[k % S.media.length]; if (!m || m.type !== 'video') continue;
-    const st = S.cuts[k] || 0, d = m.el.duration || 0; let want = m.offset + Math.max(0, t - st) * m.speed; if (d) want = want % Math.max(.1, d - .05);
+    const want = vidPos(m, k, t);
     if (Math.abs(m.el.currentTime - want) > .001) await new Promise(ok => { let fait = false; const fin = () => { if (fait) return; fait = true; m.el.removeEventListener('seeked', fin); ok(); }; m.el.addEventListener('seeked', fin); try { m.el.currentTime = want; } catch { fin(); } setTimeout(fin, 4000); });
   }
   draw(t);
   return cv.toDataURL('image/jpeg', .9);
 }
 if (ATELIER) window.atelier = { charger: atelierCharger, image: atelierImage };
+if (location.hostname === 'localhost') window.__m = { S, vidPos }; // pour les tests automatiques seulement
 
 /* ================= DÉMARRAGE ================= */
 (async () => {
@@ -1713,6 +1863,12 @@ if (ATELIER) window.atelier = { charger: atelierCharger, image: atelierImage };
   await restoreMedia();
   memoireOk().then(okm => { if (!okm) toast('⚠️ Navigation privée : tes projets et tes clips ne seront pas gardés après fermeture. Télécharge tes clips.'); });
   if (ses.get()) { rwReprendre(); setTimeout(reprendreCommande, 1500); }
+  const pay = new URLSearchParams(location.search).get('paiement');
+  if (pay) {
+    history.replaceState(null, '', location.pathname);
+    if (pay !== 'annule' && ses.get()) melodie({ action: 'paiement_verifier', session: pay }).then(j => { toast(`✅ Paiement reçu : tu as ${j.credits} crédits Mélodie`); chargerCompte(); }).catch(e => toast(e.message));
+    else if (pay === 'annule') toast('Paiement annulé : rien n\'a été pris.');
+  }
   let neuf = false, ouvre = false; try { neuf = sessionStorage.getItem('melody_new') === '1'; ouvre = sessionStorage.getItem('melody_open') === '1'; sessionStorage.removeItem('melody_new'); sessionStorage.removeItem('melody_open'); } catch {}
   goStep(neuf ? 1 : 0);
   const mu = await etatGet(K('musique')); if (mu && mu.blob) { projetMaj(mu.name.replace(/\.\w+$/, ''), true); const f = new File([mu.blob], mu.name, { type: mu.blob.type }); f._restored = true; await loadAudioFile(f); }
