@@ -470,7 +470,7 @@ C'est notre moment</textarea>
     <div id="cpLogin"></div>
     <div class="grp" id="cpMoi"></div>
     <div class="grp" id="cpMel" hidden><span class="lbl">🎟️ Mes crédits Mélodie</span><div class="credbig"><b id="cpSolde">0</b><small id="cpFormule"></small></div>
-      <div id="cpFormules" class="formules"></div><details class="hist"><summary>Historique</summary><div id="cpHist"></div></details></div>
+      <p class="hint" id="cpGrille"></p><div id="cpFormules" class="formules"></div><details class="hist"><summary>Historique</summary><div id="cpHist"></div></details></div>
     <div class="grp" id="cpCredBox"><span class="lbl">🔧 Crédits des fournisseurs (administrateur)</span><div id="cpCred" class="cred"></div></div>
     <div class="grp"><span class="lbl">🎬 Mes clips</span><p class="hint" id="cpClips"></p></div>
     <p class="hint" id="cpVer"></p>
@@ -494,7 +494,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261224193021';
+const APP_V = '20261224203454';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -1130,10 +1130,11 @@ async function rwSolde() {
 }
 // Demande l'accord ; renvoie true si on peut dépenser, false sinon (et explique pourquoi)
 var COMPTE = null;
-const P = () => (COMPTE && COMPTE.prix) || { rw_image: 15, rw_video: 50, musique_min: 50, paroles_min: 20, voix_100: 6, chant_5s: 10 };
+const P = () => (COMPTE && COMPTE.prix) || { rw_image: 4, rw_video: 12, musique_min: 60, paroles_min: 0, voix_100: 1, chant_5s: 3 };
 async function chargerCompte() { try { COMPTE = await melodie({ action: 'compte' }); } catch { COMPTE = null; } majCompte(); return COMPTE; }
 async function accord(credits, quoi) {
   const c = await chargerCompte(); if (!c) return false;
+  if (credits <= 0) return true; // compris dans l'abonnement
   if (c.admin) return confirm(`${quoi}\n\nCompte administrateur : rien n'est retiré.\n(Pour un client : ${credits} crédits Mélodie)\n\nOn y va ?`);
   if (c.credits < credits) { toast(`Il te faut ${credits} crédits Mélodie (tu en as ${c.credits})`); openSheet('shCompte'); compte(); return false; }
   return confirm(`${quoi}\n\nCoût : ${credits} crédits Mélodie.\nTu en as ${c.credits}, il t'en restera ${c.credits - credits}.\n\nOn y va ?`);
@@ -1410,15 +1411,16 @@ function majCompte() {
   const c = COMPTE; $('#cpMel').hidden = !c; if (!c) return;
   $('#cpSolde').textContent = c.admin ? '∞' : c.credits.toLocaleString('fr-FR');
   const f = (c.formules || []).find(x => x.id === c.formule);
-  $('#cpFormule').textContent = c.admin ? 'crédits (administrateur : illimité)' : `crédits · ${f ? 'formule ' + f.nom : 'essai gratuit'}${c.renouvellement ? ' · renouvelée le ' + new Date(c.renouvellement).toLocaleDateString('fr-FR') : ''}`;
-  $('#cpFormules').innerHTML = (c.formules || []).map(x => `<button type="button" data-f="${x.id}" class="${x.id === c.formule ? 'cur' : ''}"><span><b>${esc(x.nom)}</b><br>${x.credits.toLocaleString('fr-FR')} crédits${x.unique ? '' : ' / mois'}</span><b>${(x.prix / 100).toFixed(2).replace('.', ',')} €${x.unique ? '' : '/mois'}</b></button>`).join('');
+  $('#cpFormule').textContent = c.admin ? 'crédits (administrateur : illimité)' : `crédits · ${f ? 'formule ' + f.nom : 'essai gratuit'}${c.renouvellement ? ' · nouveaux crédits le ' + new Date(c.renouvellement).toLocaleDateString('fr-FR') : ''}${c.achetes ? ` · dont ${c.achetes} rechargés (gardés)` : ''}`;
+  { const p = c.prix || P(); $('#cpGrille').textContent = `1 crédit = 1 seconde de clip (musique IA et paroles comprises) · image créée par l'IA : ${p.rw_image} · photo qui bouge : ${p.rw_video} · artiste qui chante : ${p.chant_5s} les 5 s · voix off : ${p.voix_100} les 100 lettres`; }
+  $('#cpFormules').innerHTML = (c.formules || []).map(x => `<button type="button" data-f="${x.id}" class="${x.id === c.formule ? 'cur' : ''}"><span><b>${esc(x.nom)}</b><br>${x.credits.toLocaleString('fr-FR')} crédits${x.unique ? ', gardés sans limite' : ' chaque semaine'}</span><b>${(x.prix / 100).toFixed(2).replace('.', ',')} €${x.unique ? '' : '/mois'}</b></button>`).join('');
   $('#cpHist').innerHTML = (c.mouvements || []).map(m => `<div><span>${esc(m.raison)}</span><b>${m.delta > 0 ? '+' : ''}${m.delta}</b></div>`).join('') || '<p class="hint">Rien pour l\'instant.</p>';
   $('#cpCredBox').hidden = !c.admin;
 }
 $('#cpFormules').onclick = async e => {
   const b = e.target.closest('[data-f]'); if (!b) return;
   const f = (COMPTE.formules || []).find(x => x.id === b.dataset.f);
-  if (!confirm(`${f.nom} : ${(f.prix / 100).toFixed(2).replace('.', ',')} €${f.unique ? '' : ' par mois, sans engagement'}, pour ${f.credits} crédits.\n\nTu vas être envoyé sur la page de paiement sécurisée.`)) return;
+  if (!confirm(`${f.nom} : ${(f.prix / 100).toFixed(2).replace('.', ',')} €${f.unique ? `, pour ${f.credits} crédits qui ne disparaissent pas` : ` par mois, sans engagement, pour ${f.credits} crédits chaque semaine`}.\n\nTu vas être envoyé sur la page de paiement sécurisée.`)) return;
   try { const j = await melodie({ action: 'abonner', formule: f.id }); location.href = j.url; } catch (err) { toast(err.message); }
 };
 async function compte() {
