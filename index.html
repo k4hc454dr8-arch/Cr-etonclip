@@ -246,6 +246,11 @@ C'est notre moment</textarea></div>
       </div>
       <div id="iaTools" hidden style="display:grid;gap:16px">
         <p class="hint" id="iaWho"></p>
+        <div class="sel-panel" id="rwBox"><b>⭐ Qualité ChatGPT et photos qui bougent (crédit Runway)</b>
+          <p class="hint" id="rwSolde">Vérification du crédit…</p>
+          <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rwOn"> Utiliser la qualité ChatGPT pour les images (5 crédits l'image)</label>
+          <p class="hint">Toujours une question avant de dépenser. Sans crédit, l'appli repasse toute seule sur l'IA gratuite. Pour faire bouger une photo : touche la scène dans la pellicule, puis « 🎬 Faire bouger ».</p>
+        </div>
         <div class="sel-panel"><b>🖼️ Créer une image avec l'IA</b>
           <textarea class="field" id="iaIdee" style="min-height:70px" maxlength="600" placeholder="Ex : un rappeur sur un toit de Marseille la nuit, néons violets"></textarea>
           <div class="row"><button class="go small" id="iaDraw" type="button" style="flex:1">Créer l'image</button><button class="btn" id="iaFromLyrics" type="button">Avec les paroles</button></div>
@@ -270,7 +275,6 @@ C'est notre moment</textarea></div>
         </div>
         <button class="btn" id="iaOut" type="button">Se déconnecter</button>
       </div>
-      <p class="hint">🎬 Photos qui bougent vraiment : bientôt, avec un crédit fal.ai.</p>
     </section>
 
     </details>
@@ -622,10 +626,12 @@ function renderSel() {
   p.innerHTML = `<b>Scène ${S.sel + 1} · ${m.type === 'video' ? 'vidéo' : 'photo'}</b>
     ${m.type === 'video' ? `<div><span class="lbl">Vitesse</span><div class="seg" id="spSeg">${[.5, 1, 1.5, 2].map(v => `<button data-v="${v}" class="${v === m.speed ? 'on' : ''}">${v === .5 ? 'Ralenti' : v === 1 ? 'Normale' : '×' + v}</button>`).join('')}</div></div>
     <div><span class="lbl">Début de la vidéo</span><div class="sl"><input type="range" id="offR" min="0" max="${Math.max(0, (m.el.duration || 1) - 1).toFixed(1)}" step=".1" value="${m.offset}"><output id="offO">${m.offset.toFixed(1)} s</output></div></div>` : `<p class="hint">${m.depth ? 'Photo transformée en 3D par l\'IA.' : m.pending ? 'Analyse 3D en cours…' : 'Photo sans 3D : mouvements classiques.'}</p>`}
+    ${m.type === 'img' ? `<button class="go small" id="rwMove" type="button">🎬 Faire bouger cette photo (vidéo de 5 s)</button>` : ''}
     <div class="row"><button class="btn" id="mvL">◀ Plus tôt</button><button class="btn" id="mvR">Plus tard ▶</button><button class="btn red" id="del">Supprimer</button></div>`;
   const sp = $('#spSeg'); if (sp) sp.onclick = e => { const b = e.target.closest('button'); if (!b) return; m.speed = +b.dataset.v; renderSel(); };
   const off = $('#offR'); if (off) off.oninput = e => { m.offset = +e.target.value; $('#offO').textContent = m.offset.toFixed(1) + ' s'; try { m.el.currentTime = m.offset; } catch {} setTimeout(redraw, 120); };
   const swap = d => { const j = S.sel + d; if (j < 0 || j >= S.media.length) return; [S.media[S.sel], S.media[j]] = [S.media[j], S.media[S.sel]]; S.sel = j; renderReel(); renderSel(); redraw(); saveMedia(); };
+  const mv = $('#rwMove'); if (mv) mv.onclick = () => rwBouger(m);
   $('#mvL').onclick = () => swap(-1); $('#mvR').onclick = () => swap(1);
   $('#del').onclick = () => { if (S.media.length <= 1) { $('#del').textContent = 'Il faut garder au moins une scène'; setTimeout(() => { const d = $('#del'); if (d) d.textContent = 'Supprimer'; }, 2200); return; } const gone = S.media.splice(S.sel, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } S.sel = Math.max(0, S.sel - 1); renderReel(); renderSel(); redraw(); };
 }
@@ -773,7 +779,7 @@ async function melodie(body) {
 }
 const msg = (id, t, warn) => { const e = $(id); e.hidden = !t; e.textContent = t || ''; };
 async function iaUI() {
-  const s = ses.get(); $('#iaLogin').hidden = !!s; $('#iaTools').hidden = !s; if (s) $('#iaWho').textContent = 'Connecté : ' + (s.email || '');
+  const s = ses.get(); $('#iaLogin').hidden = !!s; $('#iaTools').hidden = !s; if (s) { $('#iaWho').textContent = 'Connecté : ' + (s.email || ''); rwSolde(); }
 }
 $('#iaSend').onclick = async () => {
   const email = $('#iaMail').value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(email)) { msg('#iaLoginMsg', 'Écris une adresse e-mail valide.'); return; }
@@ -814,6 +820,7 @@ async function dessin(idee) {
   if (idee.length < 3) { msg('#iaDrawMsg', 'Décris l\'image en quelques mots.'); return; }
   $('#iaDraw').disabled = $('#iaFromLyrics').disabled = true; msg('#iaDrawMsg', 'L\'IA dessine… (10 à 30 secondes)');
   try {
+    if ($('#rwOn').checked) { try { if (await rwImage(idee, null, '#iaDrawMsg', '#iaDrawn', 'IA : ' + idee.slice(0, 30))) return; } catch (e) { toast(e.message); } msg('#iaDrawMsg', 'IA gratuite : l\'IA dessine…'); }
     const j = await melodie({ action: 'dessin', idee, sens: sensFmt(), graine: Date.now() });
     const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Image créée : ' + idee); b.innerHTML = `<img src="${esc(j.url)}" alt="">`;
     b.onclick = () => addRemote(j.url, 'IA : ' + idee.slice(0, 30), b); $('#iaDrawn').prepend(b);
@@ -847,6 +854,7 @@ $('#rtGo').onclick = async () => {
   if (t.length < 3) { msg('#rtMsg', 'Écris ce que l\'IA doit changer.'); return; }
   $('#rtGo').disabled = true; msg('#rtMsg', 'L\'IA modifie ta photo… (20 à 60 secondes)');
   try {
+    if ($('#rwOn').checked) { try { if (await rwImage(t, rtSrc.toDataURL('image/jpeg', .9), '#rtMsg', '#rtOut', 'Retouche')) return; } catch (e) { toast(e.message); } msg('#rtMsg', 'IA gratuite : l\'IA modifie ta photo…'); }
     const j = await melodie({ action: 'retouche', image: rtSrc.toDataURL('image/jpeg', .85), consigne: t, force: rtForce });
     const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Photo modifiée : ' + t); b.innerHTML = `<img src="${esc(j.url)}" alt="">`;
     b.onclick = () => addRemote(j.url, 'Retouche', b); $('#rtOut').prepend(b);
@@ -854,6 +862,77 @@ $('#rtGo').onclick = async () => {
   } catch (e) { msg('#rtMsg', e.message); }
   finally { $('#rtGo').disabled = false; }
 };
+/* Runway (payant) : crédit vérifié, question avant chaque dépense, repli sur l'IA gratuite */
+let rwInfo = null;
+try { $('#rwOn').checked = localStorage.getItem('melody_rw_on') === '1'; } catch {}
+$('#rwOn').onchange = () => { try { localStorage.setItem('melody_rw_on', $('#rwOn').checked ? '1' : '0'); } catch {} };
+async function rwSolde() {
+  try { rwInfo = await melodie({ action: 'rw_solde' }); }
+  catch { rwInfo = null; $('#rwSolde').textContent = 'Crédit Runway illisible pour le moment.'; return null; }
+  $('#rwSolde').textContent = !rwInfo.cle ? 'La clé Runway n\'est pas installée.' : `Crédit restant : ${rwInfo.solde} crédits (environ ${(rwInfo.solde / 100).toFixed(2).replace('.', ',')} $). Image : ${rwInfo.cout.image} · Vidéo 5 s : ${rwInfo.cout.video}.`;
+  return rwInfo;
+}
+// Demande l'accord ; renvoie true si on peut dépenser, false sinon (et explique pourquoi)
+async function rwAccord(type, quoi) {
+  const r = await rwSolde(); if (!r || !r.cle) return false;
+  const c = r.cout[type];
+  if (r.solde < c) { toast(`Plus assez de crédit Runway (${r.solde} restants, il en faut ${c})`); return false; }
+  return confirm(`${quoi}\n\nCoût : ${c} crédits Runway (environ ${(c / 100).toFixed(2).replace('.', ',')} $).\nIl te reste ${r.solde} crédits, il en restera ${r.solde - c}.\n\nOn y va ?`);
+}
+const rwTaches = { get() { try { return JSON.parse(localStorage.getItem('melody_rw') || '[]'); } catch { return []; } }, set(l) { try { localStorage.setItem('melody_rw', JSON.stringify(l)); } catch {} } };
+async function rwAttendre(id, info) {
+  for (let k = 0; k < 120; k++) {
+    await new Promise(r => setTimeout(r, k ? 6000 : 4000));
+    let j; try { j = await melodie({ action: 'rw_suivi', id }); } catch (e) { if (k > 5 && /Tâche inconnue/.test(e.message)) break; continue; }
+    if (j.fini) { rwTaches.set(rwTaches.get().filter(t => t.id !== id)); rwSolde(); if (j.erreur) throw new Error(j.erreur); return j.url; }
+    if (info) info(j.progres || 0);
+  }
+  throw new Error('Runway met trop de temps. La création continue : rouvre l\'appli plus tard, elle sera récupérée.');
+}
+async function rwImage(texte, image, zone, outId, nom) {
+  const ok = await rwAccord('image', image ? 'Modifier ta photo avec la qualité ChatGPT.' : 'Créer une image avec la qualité ChatGPT.');
+  if (!ok) return false;
+  const d = await melodie({ action: 'rw_image', texte, image: image || undefined, sens: sensFmt() });
+  rwTaches.set([...rwTaches.get(), { id: d.tache, t: 'image', nom }]);
+  msg(zone, 'Qualité ChatGPT : création en cours… (30 secondes à 2 minutes)');
+  const url = await rwAttendre(d.tache, p => msg(zone, `Qualité ChatGPT : création en cours… ${p ? p + ' %' : ''}`));
+  rwMontrer(url, nom, outId); msg(zone, 'Image prête et ajoutée au clip ✓'); return true;
+}
+function rwMontrer(url, nom, outId) {
+  const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', nom); b.innerHTML = `<img src="${esc(url)}" alt="">`;
+  b.onclick = () => addRemote(url, nom, b); $(outId).prepend(b); addRemote(url, nom, b);
+}
+async function rwVideoDans(url, nom) {
+  const r = await fetch(url); if (!r.ok) throw new Error('Vidéo illisible');
+  const f = new File([await r.blob()], 'bouge.mp4', { type: 'video/mp4' });
+  const v = document.createElement('video'); v.src = URL.createObjectURL(f); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+  await new Promise(ok => { v.onloadeddata = ok; v.onerror = ok; });
+  const m = { type: 'video', el: v, name: nom + ' 🎬', speed: 1, offset: 0, file: f };
+  const i = S.media.findIndex(x => x.name === nom && x.type === 'img');
+  if (i >= 0) { S.media[i] = m; S.sel = i; } else { if (S.media.every(x => x.demo)) S.media = []; S.media.push(m); S.sel = S.media.length - 1; }
+  renderReel(); renderSel(); redraw(); saveMedia(); toast('✅ Ta photo bouge ! La scène est devenue une vidéo');
+}
+async function rwBouger(m) {
+  const iw = m.small.width, ih = m.small.height; if (iw / ih > 2.5 || iw / ih < .4) { toast('Photo trop étirée pour être animée'); return; }
+  if (!(await rwAccord('video', 'Transformer cette photo en vraie vidéo de 5 secondes.'))) return;
+  if (!m.name || S.media.filter(x => x.name === m.name).length > 1) m.name = (m.name || 'Photo') + ' #' + Date.now().toString(36);
+  const bt = $('#rwMove'); if (bt) bt.disabled = true;
+  try {
+    const d = await melodie({ action: 'rw_video', image: m.small.toDataURL('image/jpeg', .9), texte: $('#aAmb').value.trim() ? 'cinematic music video, ' + $('#aAmb').value.trim() : '' });
+    rwTaches.set([...rwTaches.get(), { id: d.tache, t: 'video', nom: m.name }]);
+    busy('🎬 Runway fait bouger ta photo… (1 à 3 minutes, tu peux continuer)');
+    const url = await rwAttendre(d.tache, p => busy(`🎬 Runway fait bouger ta photo… ${p ? p + ' %' : ''}`));
+    busy(''); await rwVideoDans(url, m.name);
+  } catch (e) { busy(''); toast(e.message); }
+  finally { const b2 = $('#rwMove'); if (b2) b2.disabled = false; }
+}
+// Reprend les créations payées si l'appli a été fermée entre-temps (rien n'est perdu)
+async function rwReprendre() {
+  for (const t of rwTaches.get()) {
+    try { const url = await rwAttendre(t.id); if (t.t === 'video') await rwVideoDans(url, t.nom); else rwMontrer(url, t.nom, '#iaDrawn'); }
+    catch (e) { rwTaches.set(rwTaches.get().filter(x => x.id !== t.id)); }
+  }
+}
 $('#iaQ').addEventListener('keydown', e => { if (e.key === 'Enter') $('#iaSearch').click(); });
 iaUI();
 
@@ -1062,6 +1141,7 @@ $('#lib').onclick = async e => { const sh = e.target.closest('[data-share]'); if
   draw(.8); $('#time').textContent = `0:00 / ${fmt(S.dur)}`; extentUI();
   const all = await dbAll(); if (all && all.length) { S.clips = all.sort((a, b) => b.date - a.date); renderLib(); }
   await restoreMedia();
+  if (ses.get()) rwReprendre();
   const mu = await etatGet('musique'); if (mu && mu.blob) { const f = new File([mu.blob], mu.name, { type: mu.blob.type }); f._restored = true; await loadAudioFile(f); }
 })();
 }
