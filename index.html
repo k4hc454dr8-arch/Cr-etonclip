@@ -430,11 +430,21 @@ C'est notre moment</textarea>
 <div class="info" hidden="" id="voMsg"></div></div></details>
 <button class="go" data-close="" type="button">OK</button>
 </div></div>
-
+</div>
 <audio id="vo" playsinline preload="auto"></audio>
 <audio id="au" playsinline preload="auto"></audio>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
+/* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
+   À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
+const APP_V = '20261224143724';
+(async () => {
+  try {
+    const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
+    const m = t.match(/const APP_V = '(\d+)'/);
+    if (m && m[1] !== APP_V && !location.search.includes('v=' + m[1])) location.replace(location.pathname + '?v=' + m[1]);
+  } catch {}
+})();
 {
 const $ = s => document.querySelector(s);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
