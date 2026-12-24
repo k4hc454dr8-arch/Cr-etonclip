@@ -1208,7 +1208,14 @@ function goStep(n) {
   stepsUI(); window.scrollTo(0, 0); if (n > 1) { renderReel(); redraw(); }
   if (n === 0) { stop(); $('#hResume').hidden = !S.userMusic; }
 }
-$('#hStart').onclick = () => goStep(1);
+// « Créer un clip » = un projet tout neuf. L'ancien projet reste accessible par « Reprendre mon clip en cours » tant qu'on n'en crée pas un nouveau.
+$('#hStart').onclick = async () => {
+  if (!S.userMusic) { goStep(1); return; }
+  if (!confirm('Commencer un nouveau clip ?\n\nLa musique, les photos et les réglages du clip en cours seront retirés.\nTes clips terminés restent dans « Mes clips ».')) return;
+  try { await Promise.all(['musique', 'medias', 'voix'].map(id => etatPut({ id }))); } catch {}
+  try { ['melody_amb', 'melody_par', 'melody_step', 'melody_auto'].forEach(k => localStorage.removeItem(k)); sessionStorage.setItem('melody_new', '1'); } catch {}
+  location.reload();
+};
 $('#hResume').onclick = () => { let k = 1; try { k = +localStorage.getItem('melody_step') || 1; } catch {} goStep(Math.min(k, maxStep())); };
 $('#wBack').onclick = () => goStep(wstep - 1);
 $('#wNext').onclick = () => { if (wstep + 1 <= maxStep()) goStep(wstep + 1); };
@@ -1407,7 +1414,8 @@ $('#lib').onclick = async e => { const sh = e.target.closest('[data-share]'); if
   const all = await dbAll(); if (all && all.length) { S.clips = all.sort((a, b) => b.date - a.date); renderLib(); }
   await restoreMedia();
   if (ses.get()) rwReprendre();
-  goStep(0);
+  let neuf = false; try { neuf = sessionStorage.getItem('melody_new') === '1'; sessionStorage.removeItem('melody_new'); } catch {}
+  goStep(neuf ? 1 : 0);
   const mu = await etatGet('musique'); if (mu && mu.blob) { const f = new File([mu.blob], mu.name, { type: mu.blob.type }); f._restored = true; await loadAudioFile(f); }
   try { const v = await etatGet('voix'); if (v && v.blob) { setVoix(v.blob, v.txt); $('#voTxt').value = v.txt || ''; } } catch {}
   let crash = false; try { crash = !$('#aProg').hidden; } catch {}
