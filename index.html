@@ -217,6 +217,9 @@ body{background:radial-gradient(120% 60% at 50% -10%,#2a1150 0%,var(--bg) 60%) f
 .tgl input{width:22px;height:22px;accent-color:var(--coral)}
 .tgl small{display:block;color:var(--mute);font-weight:500}
 textarea.field{min-height:76px}
+.pick.gen{border-style:solid;text-align:left;width:100%;color:var(--ink);font:inherit}
+.pick.gen .ic{background:linear-gradient(135deg,#e6f5c8,#b8f0ff 50%,#e2c8ff);color:var(--bg)}
+select.field{height:48px}
 .amb textarea{min-height:70px}
 body.sheet-open{overflow:hidden}
 </style>
@@ -260,6 +263,7 @@ body.sheet-open{overflow:hidden}
       <h2>Choisis ta musique</h2>
       <label class="pick" id="aMusicBtn"><input type="file" id="aMusic" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,audio/*,video/mp4,video/quicktime"><span class="ic">🎵</span><span><b id="aMusicT">Choisir ma musique</b><small id="aMusicS">MP3, M4A ou une vidéo</small></span></label>
       <p class="hint" id="mInfo"></p>
+      <button class="pick small gen" type="button" data-sheet="shGen"><span class="ic">🎹</span><span><b>Pas de musique ? Crée-la avec l'IA</b><small>Tu décris, l'IA compose</small></span></button>
       <button class="advb" type="button" data-sheet="shMusic">⚙️ Paramètres avancés</button>
     </div>
 
@@ -304,6 +308,18 @@ body.sheet-open{overflow:hidden}
     <div class="grp"><span class="lbl">Rythme des coupes</span><div class="seg" id="cutSeg"><button data-v="4">Lent</button><button data-v="2" class="on">Normal</button><button data-v="1">Rapide</button></div></div>
     <div class="grp"><span class="lbl">Qualité</span><div class="seg" id="qSeg"><button data-v="sd" class="on">Standard</button><button data-v="hd">HD</button></div></div>
     <button class="go" type="button" data-close>OK</button>
+  </div></div>
+
+  <!-- CRÉER UNE MUSIQUE (ElevenLabs) -->
+  <div class="sheet" id="shGen" hidden><div class="sh-in" role="dialog" aria-label="Créer une musique">
+    <div class="sh-head"><b>🎹 Créer ta musique</b><button class="sh-x" type="button" aria-label="Fermer">✕</button></div>
+    <div class="grp"><span class="lbl">Décris ta musique</span>
+      <textarea class="field" id="gmTxt" maxlength="600" placeholder="Ex : rap trap sombre, 90 BPM, piano et grosses basses, voix grave en français"></textarea>
+      <div class="seg" id="gmLen"><button data-v="30" class="on">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button></div>
+      <label class="tgl"><input type="checkbox" id="gmInstr"><span>Sans voix (instrumental)</span></label></div>
+    <button class="go" id="gmGo" type="button">🎹 Créer la musique</button>
+    <div class="info" id="gmMsg" hidden></div>
+    <p class="hint" id="elSolde1"></p>
   </div></div>
 
   <!-- PARAMÈTRES AVANCÉS : IMAGES -->
@@ -362,7 +378,9 @@ body.sheet-open{overflow:hidden}
       <label><input type="checkbox" id="bars">Bandes ciné</label><label><input type="checkbox" id="viz">Onde sonore</label></div></div>
     <div class="grp"><span class="lbl">Titre</span><div class="row"><input class="field" id="title" value="Nuit blanche" maxlength="40" aria-label="Titre" style="flex:2"><input class="field" id="artist" value="Mister Z" maxlength="30" aria-label="Artiste" style="flex:1"></div></div>
     <div class="grp"><span class="lbl">Paroles</span>
-      <button class="btn" id="syncBtn" type="button">🎤 Caler les paroles avec l'IA</button><div class="info" id="syncInfo" hidden></div>
+      <button class="btn" id="syncBtn" type="button">🎤 Caler les paroles avec l'IA</button>
+      <label class="tgl"><input type="checkbox" id="elPar"><span>⭐ Paroles précises (ElevenLabs)<small>Plus juste, environ 330 crédits la minute</small></span></label>
+      <div class="info" id="syncInfo" hidden></div>
       <textarea class="field" id="lyrics" aria-label="Paroles">Dans la nuit je brille
 Le son monte, on décolle
 Tout le monde lève les mains
@@ -370,9 +388,16 @@ C'est notre moment</textarea>
       <div class="seg" id="fontSeg"><button data-v="Inter Tight" class="on">Moderne</button><button data-v="Bebas Neue">Affiche</button><button data-v="Playfair Display">Élégante</button><button data-v="Permanent Marker">Street</button></div>
       <div class="seg" id="animSeg"><button data-v="words" class="on">Mot par mot</button><button data-v="fade">Apparition</button><button data-v="type">Machine à écrire</button></div>
       <div class="seg" id="posSeg"><button data-v="top">Haut</button><button data-v="mid">Centre</button><button data-v="low" class="on">Bas</button></div></div>
+    <div class="grp"><span class="lbl">🗣️ Voix off (au début du clip)</span>
+      <textarea class="field" id="voTxt" maxlength="600" placeholder="Ex : Ce soir, Marseille ne dort pas…"></textarea>
+      <select class="field" id="voSel" aria-label="Voix"><option value="">Choisis une voix…</option></select>
+      <div class="row"><button class="go small" id="voGo" type="button" style="flex:1">Créer la voix</button><button class="btn red" id="voDel" type="button" hidden>Retirer</button></div>
+      <audio id="voPrev" controls hidden style="width:100%"></audio>
+      <div class="info" id="voMsg" hidden></div></div>
     <button class="go" type="button" data-close>OK</button>
   </div></div>
 </div>
+<audio id="vo" playsinline preload="auto"></audio>
 <audio id="au" playsinline preload="auto"></audio>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
@@ -391,13 +416,27 @@ const S = {
 
 /* ================= AUDIO ================= */
 let AC = null, analyser = null, dest = null, freq = null;
+let musGain = null;
+// Voix off : démarre avec le clip et baisse un peu la musique pendant qu'elle parle
+function voSync() {
+  const vo = $('#vo'); if (!S.voix || au.paused) { vo.pause(); duck(false); return; }
+  const t = au.currentTime - S.from;
+  if (t >= 0 && t < (vo.duration || 0) - .05) { try { if (Math.abs(vo.currentTime - t) > .25) vo.currentTime = t; } catch {} vo.play().catch(() => {}); duck(true); } else { vo.pause(); duck(false); }
+}
+function duck(on) { if (musGain && AC) musGain.gain.setTargetAtTime(on ? .35 : 1, AC.currentTime, .15); }
+['play', 'seeked'].forEach(ev => au.addEventListener(ev, voSync));
+au.addEventListener('pause', () => { $('#vo').pause(); duck(false); });
+$('#vo').addEventListener('ended', () => duck(false));
+// iPhone : la voix doit être « débloquée » par un toucher de l'écran avant de pouvoir jouer
+document.addEventListener('click', () => { const vo = $('#vo'); if (S.voix && !vo._ok && au.paused) { vo.muted = true; vo.play().then(() => { vo.pause(); vo.muted = false; vo._ok = true; }).catch(() => { vo.muted = false; }); } }, true);
 function initAudio() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   AC = new (window.AudioContext || window.webkitAudioContext)();
   const src = AC.createMediaElementSource(au);
   analyser = AC.createAnalyser(); analyser.fftSize = 256;
   dest = AC.createMediaStreamDestination ? AC.createMediaStreamDestination() : null;
-  src.connect(analyser); analyser.connect(AC.destination); if (dest) analyser.connect(dest);
+  musGain = AC.createGain(); src.connect(musGain); musGain.connect(analyser); analyser.connect(AC.destination); if (dest) analyser.connect(dest);
+  const vs = AC.createMediaElementSource($('#vo')); vs.connect(AC.destination); if (dest) vs.connect(dest);
   freq = new Uint8Array(analyser.frequencyBinCount);
 }
 function analyse(buf) {
@@ -784,10 +823,11 @@ function lignes(words) {
 }
 const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 // Sur téléphone, les paroles sont écoutées par le serveur (l'IA dans le téléphone manque de mémoire sur iPhone)
-async function calerServeur(say) {
+async function calerServeur(say, action = 'paroles') {
   const from = S.from, to = Math.min(endT(), S.from + 120);
   say(`L'IA écoute les paroles (${fmt(to - from)})… 10 à 40 secondes`);
-  const j = await melodie({ action: 'paroles', audio: b64(wav16(await resample16k(S.buf, from, to))) });
+  if (action === 'el_paroles') say(`ElevenLabs écoute les paroles (${fmt(to - from)})…`);
+  const j = await melodie({ action, audio: b64(wav16(await resample16k(S.buf, from, to))) });
   const words = (j.mots || []).map(m => ({ w: String(m.w || '').trim(), s: (+m.s || 0) + from, e: (+m.e || +m.s || 0) + from })).filter(x => x.w && !/^\[.*\]$|^\(.*\)$|♪/.test(x.w));
   if (words.length < 3) return 'none';
   S.sync = lignes(words); $('#lyrics').value = S.sync.map(l => l.words.map(w => w.w).join(' ')).join('\n');
@@ -799,6 +839,10 @@ function retrouverParoles() { try { const p = JSON.parse(localStorage.getItem('m
 async function caler(say) {
   if (!S.buf) return 'none';
   if (retrouverParoles()) return 'ok';
+  if (ses.get() && $('#elPar').checked) {
+    const dur = Math.min(endT(), S.from + 120) - S.from, c = Math.ceil(dur / 60 * 330);
+    if (await elAccord(c, `Caler les paroles avec ElevenLabs (${fmt(dur)} de musique).`)) { try { return await calerServeur(say, 'el_paroles'); } catch (e) { toast(e.message + ' : IA gratuite à la place'); } }
+  }
   if (ses.get()) { try { return await calerServeur(say); } catch (e) { if (MOBILE) throw e; } }
   if (MOBILE) return 'login';
   if (!asr) {
@@ -829,7 +873,7 @@ $('#syncBtn').onclick = async () => {
   const b = $('#syncBtn'), info = $('#syncInfo'), say = t => { info.hidden = false; info.textContent = t; };
   if (!S.buf) { say('Importe d\'abord ta musique.'); return; }
   b.disabled = true; stop();
-  try { const r = await caler(say); if (r === 'login') say('Sur téléphone, connecte-toi dans l\'onglet IA (ou à l\'étape 3) pour que l\'IA cale les paroles.'); else if (r === 'none') say('Aucune voix claire détectée dans ce passage. Essaie avec une musique chantée, ou écris les paroles toi-même.'); }
+  try { const r = await caler(say); if (r === 'login') say('Sur téléphone, connecte-toi (⚙️ de l\'étape Images) pour que l\'IA cale les paroles.'); else if (r === 'none') say('Aucune voix claire détectée dans ce passage. Essaie avec une musique chantée, ou écris les paroles toi-même.'); }
   catch (e) { console.error(e); say('L\'IA des paroles n\'a pas pu fonctionner sur ce téléphone. Réessaie, ou écris les paroles toi-même.'); }
   finally { b.disabled = false; }
 };
@@ -1167,6 +1211,62 @@ $('#aWand').onclick = async () => {
   w.disabled = false; w.classList.remove('wait'); w.textContent = '🪄 Une autre idée'; redraw(); toast('✨ Style prêt');
 };
 
+/* ================= ELEVENLABS : MUSIQUE, VOIX OFF (payant, toujours une question avant) ================= */
+async function elAccord(cout, quoi) {
+  let r; try { r = await melodie({ action: 'el_solde' }); } catch (e) { toast('Crédit ElevenLabs illisible'); return false; }
+  if (!r.cle) { toast('La clé ElevenLabs n\'est pas installée'); return false; }
+  if (r.solde < cout) { toast(`Plus assez de crédit ElevenLabs (${r.solde} restants, il en faut ${cout})`); return false; }
+  return confirm(`${quoi}\n\nCoût : environ ${cout} crédits ElevenLabs.\nIl te reste ${r.solde} crédits.\n\nOn y va ?`);
+}
+function besoinConnexion() { if (ses.get()) return false; toast('Connecte-toi d\'abord'); closeSheets(); openSheet('shImg'); setTimeout(() => $('#iaLogin').scrollIntoView({ behavior: 'smooth' }), 300); return true; }
+let gmLen = 30; seg('#gmLen', v => { gmLen = +v; });
+$('#gmGo').onclick = async () => {
+  if (besoinConnexion()) return;
+  const t = $('#gmTxt').value.trim(), b = $('#gmGo');
+  if (t.length < 3) { msg('#gmMsg', 'Décris ta musique en quelques mots.'); return; }
+  const c = Math.ceil(gmLen / 60 * 900);
+  if (!(await elAccord(c, `Créer une musique de ${fmt(gmLen)}.`))) return;
+  b.disabled = true; msg('#gmMsg', '🎹 L\'IA compose ta musique… (30 secondes à 2 minutes, garde la page ouverte)');
+  try {
+    const j = await melodie({ action: 'el_musique', texte: t, secondes: gmLen, instrumental: $('#gmInstr').checked });
+    msg('#gmMsg', 'Téléchargement de ta musique…');
+    const r = await fetch(j.url); if (!r.ok) throw new Error('Musique illisible');
+    const f = new File([await r.blob()], 'Musique IA ' + new Date().toLocaleDateString('fr-FR').replace(/\//g, '-') + '.mp3', { type: 'audio/mpeg' });
+    await loadAudioFile(f); msg('#gmMsg', '✅ Ta musique est prête !'); closeSheets(); toast('🎹 Ta musique est prête');
+  } catch (e) { msg('#gmMsg', e.message); }
+  finally { b.disabled = false; }
+};
+let voixChargees = false;
+async function chargerVoix() {
+  if (voixChargees || !ses.get()) return; voixChargees = true;
+  try { const j = await melodie({ action: 'el_voix_liste' }); const sel = $('#voSel'); let mem = ''; try { mem = localStorage.getItem('melody_voix') || ''; } catch {}
+    j.voix.forEach(v => { const o = document.createElement('option'); o.value = v.id; o.textContent = v.nom + (v.genre ? ' · ' + (v.genre === 'female' ? 'femme' : v.genre === 'male' ? 'homme' : v.genre) : ''); sel.append(o); });
+    if (mem) sel.value = mem; } catch { voixChargees = false; }
+}
+$('#voSel').onchange = () => { try { localStorage.setItem('melody_voix', $('#voSel').value); } catch {} };
+document.querySelector('[data-sheet="shStyle"]').addEventListener('click', chargerVoix);
+function setVoix(blob, txt) {
+  const vo = $('#vo'), pv = $('#voPrev');
+  if (vo.src && vo.src.startsWith('blob:')) URL.revokeObjectURL(vo.src);
+  if (!blob) { S.voix = null; vo.removeAttribute('src'); pv.hidden = true; $('#voDel').hidden = true; return; }
+  S.voix = { txt }; const u = URL.createObjectURL(blob); vo.src = u; vo.load(); pv.src = u; pv.hidden = false; $('#voDel').hidden = false; vo._ok = false;
+}
+$('#voGo').onclick = async () => {
+  if (besoinConnexion()) return;
+  const t = $('#voTxt').value.trim(), v = $('#voSel').value, b = $('#voGo');
+  if (t.length < 2) { msg('#voMsg', 'Écris le texte de la voix off.'); return; }
+  if (!v) { msg('#voMsg', 'Choisis une voix.'); return; }
+  if (!(await elAccord(t.length, 'Créer la voix off.'))) return;
+  b.disabled = true; msg('#voMsg', '🗣️ Création de la voix…');
+  try {
+    const j = await melodie({ action: 'el_voix', texte: t, voix: v });
+    const blob = await (await fetch(j.url)).blob(); setVoix(blob, t);
+    etatPut({ id: 'voix', blob, txt: t }).catch(() => {}); msg('#voMsg', '✅ Voix off ajoutée : elle démarre avec le clip.');
+  } catch (e) { msg('#voMsg', e.message); }
+  finally { b.disabled = false; }
+};
+$('#voDel').onclick = () => { setVoix(null); etatPut({ id: 'voix', blob: null }).catch(() => {}); msg('#voMsg', 'Voix off retirée.'); };
+
 /* ================= FABRICATION ================= */
 let rec = null, recInfo = null;
 const recWarn = t => { const w = $('#recWarn'); w.hidden = !t; w.textContent = t || ''; };
@@ -1264,9 +1364,11 @@ $('#lib').onclick = async e => { const sh = e.target.closest('[data-share]'); if
   const all = await dbAll(); if (all && all.length) { S.clips = all.sort((a, b) => b.date - a.date); renderLib(); }
   await restoreMedia();
   if (ses.get()) rwReprendre();
-  let crash = false; try { crash = !$('#aProg').hidden; } catch {}
-  if (crash && S.userMusic) goStep(4); else goStep(0);
+  goStep(0);
   const mu = await etatGet('musique'); if (mu && mu.blob) { const f = new File([mu.blob], mu.name, { type: mu.blob.type }); f._restored = true; await loadAudioFile(f); }
+  try { const v = await etatGet('voix'); if (v && v.blob) { setVoix(v.blob, v.txt); $('#voTxt').value = v.txt || ''; } } catch {}
+  let crash = false; try { crash = !$('#aProg').hidden; } catch {}
+  if (crash && S.userMusic) goStep(4); else if (wstep === 0) $('#hResume').hidden = !S.userMusic;
 })();
 }
 </script>
