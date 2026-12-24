@@ -1,0 +1,115 @@
+// Atelier de Mélodie : fabrique un clip sans écran, sur un serveur GitHub.
+// 1. lit la « recette » de la commande, 2. ouvre Mélodie dans un Chrome invisible,
+// 3. dessine le clip image par image, 4. assemble images + son avec ffmpeg, 5. range la vidéo.
+import puppeteer from 'puppeteer';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ID = process.argv[2];
+const API = 'https://ojvtvkfuhqxzgktinoli.supabase.co/functions/v1/melodie';
+const CLE_PUBLIQUE = 'sb_publishable_QK7Xh8EgtnUyjiJqwzS9jw_XnE5MDIl';
+const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const IPS = 30;              // images par seconde
+const MAX_OCTETS = 46e6;     // le stockage gratuit accepte 50 Mo par fichier
+const TMP = '/tmp/atelier';
+
+// Jeton signé par GitHub : prouve au serveur que c'est bien l'atelier de ce dépôt
+async function jeton() {
+  if (process.env.ATELIER_JETON_TEST) return process.env.ATELIER_JETON_TEST;
+  const r = await fetch(process.env.ACTIONS_ID_TOKEN_REQUEST_URL + '&audience=melodie', { headers: { Authorization: 'Bearer ' + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN } });
+  if (!r.ok) throw new Error('Jeton GitHub refusé (' + r.status + ')');
+  return (await r.json()).value;
+}
+async function api(action, extra = {}) {
+  if (process.env.ATELIER_API_TEST) return JSON.parse(await (await fetch(process.env.ATELIER_API_TEST, { method: 'POST', body: JSON.stringify({ action, id: ID, ...extra }) })).text());
+  const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json', apikey: CLE_PUBLIQUE, 'x-atelier': await jeton() }, body: JSON.stringify({ action, id: ID, ...extra }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erreur || 'Serveur ' + r.status);
+  return j;
+}
+async function telecharger(url, fichier) {
+  const r = await fetch(url); if (!r.ok) throw new Error('Téléchargement impossible (' + r.status + ')');
+  fs.writeFileSync(fichier, Buffer.from(await r.arrayBuffer())); return fichier;
+}
+// Petit serveur local qui sert les fichiers de Mélodie au Chrome invisible
+function serveur() {
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+  return new Promise(ok => {
+    const s = http.createServer((req, res) => {
+      const p = path.join(RACINE, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+      if (!p.startsWith(RACINE) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(res);
+    });
+    s.listen(0, '127.0.0.1', () => ok(s));
+  });
+}
+function ffmpeg(args) {
+  const f = spawn('ffmpeg', args, { stdio: ['pipe', 'ignore', 'pipe'] });
+  let log = ''; f.stderr.on('data', d => { log = (log + d).slice(-3000); });
+  const fin = new Promise((ok, ko) => f.on('close', c => c === 0 ? ok() : ko(new Error('ffmpeg ' + c + ' : ' + log.slice(-400)))));
+  return { f, fin };
+}
+
+async function principal() {
+  if (!ID) throw new Error('Numéro de commande manquant');
+  fs.mkdirSync(TMP, { recursive: true });
+  console.log('Commande', ID);
+  const { recette: R } = await api('atelier_lire');
+
+  const srv = await serveur(), port = srv.address().port;
+  const nav = await puppeteer.launch({ headless: true, protocolTimeout: 900000, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await nav.newPage();
+  page.on('console', m => { if (m.type() === 'error') console.log('page:', m.text()); });
+  page.on('pageerror', e => console.log('page erreur:', e.message));
+  // La page peut demander à l'IA (style, images, paroles, musique) en prouvant qu'elle est l'atelier
+  await page.exposeFunction('atelierJeton', jeton);
+  await page.goto(`http://127.0.0.1:${port}/index.html?atelier=1`, { waitUntil: 'load', timeout: 120000 });
+  await page.waitForFunction('window.atelierPret && window.atelier', { timeout: 120000 });
+  const info = await page.evaluate(r => window.atelier.charger(r), R);
+  console.log('Clip prêt à dessiner :', info);
+  await api('atelier_etat', { progres: 5 });
+
+  const duree = Math.max(1, info.fin - info.debut), n = Math.ceil(duree * IPS);
+  const musique = await telecharger(info.musique || R.musique.url, path.join(TMP, 'musique'));
+  const voix = R.voix && R.voix.url ? await telecharger(R.voix.url, path.join(TMP, 'voix')) : null;
+  // Débit vidéo calculé pour rester sous la limite de taille du stockage
+  const kbps = Math.max(1200, Math.min(info.largeur > 600 ? 9000 : 4500, Math.floor(MAX_OCTETS * 8 / duree / 1000) - 220));
+  const fondu = Math.min(1.5, duree / 4);
+  const filtre = voix
+    ? `[1:a]afade=t=out:st=${(duree - fondu).toFixed(2)}:d=${fondu.toFixed(2)}[m];[2:a]volume=1.4,asplit=2[v1][v2];[m][v1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[mc];[mc][v2]amix=inputs=2:duration=first:normalize=0[a]`
+    : `[1:a]afade=t=out:st=${(duree - fondu).toFixed(2)}:d=${fondu.toFixed(2)}[a]`;
+  const sortie = path.join(TMP, 'clip.mp4');
+  const { f, fin } = ffmpeg(['-y', '-f', 'image2pipe', '-framerate', String(IPS), '-c:v', 'mjpeg', '-i', '-',
+    '-ss', info.debut.toFixed(3), '-t', duree.toFixed(3), '-i', musique, ...(voix ? ['-i', voix] : []),
+    '-filter_complex', filtre, '-map', '0:v', '-map', '[a]',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', kbps + 'k', '-maxrate', Math.round(kbps * 1.3) + 'k', '-bufsize', kbps * 2 + 'k', '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-t', duree.toFixed(3), sortie]);
+
+  let dernier = Date.now();
+  for (let k = 0; k < n; k++) {
+    const data = await page.evaluate(t => window.atelier.image(t), info.debut + k / IPS);
+    const buf = Buffer.from(data.slice(data.indexOf(',') + 1), 'base64');
+    if (!f.stdin.write(buf)) await new Promise(ok => f.stdin.once('drain', ok));
+    if (Date.now() - dernier > 5000) { dernier = Date.now(); const p = 5 + Math.round(k / n * 88); console.log(`Image ${k}/${n} (${p} %)`); api('atelier_etat', { progres: p }).catch(() => {}); }
+  }
+  f.stdin.end(); await fin;
+  await nav.close(); srv.close();
+  const taille = fs.statSync(sortie).size; console.log('Vidéo :', (taille / 1e6).toFixed(1), 'Mo');
+  await api('atelier_etat', { progres: 96 });
+
+  if (process.env.ATELIER_API_TEST) { console.log('Test terminé :', sortie); return; }
+  const { url } = await api('atelier_depot');
+  const up = await fetch(url, { method: 'PUT', headers: { 'content-type': 'video/mp4', 'x-upsert': 'true' }, body: fs.readFileSync(sortie) });
+  if (!up.ok) throw new Error('Envoi de la vidéo refusé (' + up.status + ') ' + (await up.text()).slice(0, 200));
+  const j = await api('atelier_fini');
+  console.log('Clip rangé :', j.url);
+}
+
+principal().catch(async e => {
+  console.error('ÉCHEC :', e);
+  try { await api('atelier_fini', { erreur: 'Fabrication impossible : ' + (e.message || e) }); } catch {}
+  process.exit(1);
+});

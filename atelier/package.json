@@ -1,0 +1,9 @@
+{
+  "name": "melodie-atelier",
+  "private": true,
+  "type": "module",
+  "description": "Fabrique les clips de Mélodie sans écran (Chrome invisible + ffmpeg)",
+  "dependencies": {
+    "puppeteer": "^23.10.0"
+  }
+}

@@ -477,8 +477,9 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261224144620';
+const APP_V = '20261224150857';
 (async () => {
+  if (/[?&]atelier\b/.test(location.search)) return;
   try {
     const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
     const m = t.match(/const APP_V = '(\d+)'/);
@@ -497,6 +498,9 @@ const S = {
   move: '3d', depth: .6, trans: 'fade', fx: { punch: true, flash: false, shake: false, glitch: false }, fxAmt: .5,
   grade: 'cine', grain: true, vign: true, bars: false, viz: false, font: 'Inter Tight', anim: 'words', pos: 'low', clips: [], from: 0, len: 0, hd: false
 };
+
+// Mode atelier : la page tourne sur un serveur, sans écran ni boutons, et fabrique le clip image par image
+const ATELIER = /[?&]atelier\b/.test(location.search);
 
 /* ================= AUDIO ================= */
 let AC = null, analyser = null, dest = null, freq = null;
@@ -685,7 +689,7 @@ function drawScene(i, t, alpha, dx = 0, extraZoom = 1, main = true) {
   g.save(); g.translate(dx, 0);
   if (m.type === 'video') {
     if (main && !au.paused && m.el !== activeVideo) { activeVideo && activeVideo.pause(); activeVideo = m.el; try { m.el.currentTime = m.offset; } catch {} m.el.playbackRate = m.speed; m.el.play().catch(() => {}); }
-    if (au.paused && main) { const want = m.offset + (t - st) * m.speed; if (Math.abs(m.el.currentTime - want) > .3) try { m.el.currentTime = want; } catch {} }
+    if (au.paused && main && !ATELIER) { const want = m.offset + (t - st) * m.speed; if (Math.abs(m.el.currentTime - want) > .3) try { m.el.currentTime = want; } catch {} }
     cover(m.el, 1.02 * extraZoom, 0, 0, alpha);
   } else {
     const dir = i % 2 ? 1 : -1, mv = S.move;
@@ -972,6 +976,10 @@ async function jeton() {
   return s.access_token;
 }
 async function melodie(body) {
+  if (ATELIER && window.atelierJeton) {
+    const r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers: { apikey: SBK, 'x-atelier': await window.atelierJeton(), 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({})); if (!r.ok || j.erreur) throw new Error(j.erreur || 'Serveur ' + r.status); return j;
+  }
   const t = await jeton(); if (!t) { iaUI(); throw new Error('Connecte-toi d\'abord.'); }
   const r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers: { apikey: SBK, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (j.connexion) { ses.set(null); iaUI(); } if (!r.ok || j.erreur) throw new Error(j.erreur || 'Erreur, réessaie.'); return j;
@@ -1234,7 +1242,7 @@ $('#aGo').onclick = async () => {
       }
       const added = await addImages(got, 'IA'); saveMedia();
       if (added.length && !SKIP.img) { mark('img'); await depthAll(added, t => set('img', '🖼️ ' + t)); }
-      if (SKIP.img) { added.forEach(m => m.pending = false); renderReel(); $('#moveSeg button[data-v="in"]').click(); }
+      if (SKIP.img) { added.forEach(m => m.pending = false); renderReel(); if (!ses.get()) $('#moveSeg button[data-v="in"]').click(); }
       set('img', added.length ? `🖼️ ${added.length} image${added.length > 1 ? 's' : ''} ajoutée${added.length > 1 ? 's' : ''} ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
     }
     // 3. Style
@@ -1244,7 +1252,11 @@ $('#aGo').onclick = async () => {
     set('fin', '🎬 Fabrication de la vidéo… reste sur la page jusqu\'à la fin', 'on');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     await new Promise(r => setTimeout(r, 600));
-    await $('#rec').onclick();
+    if (ses.get()) {
+      try { await fabriquerServeur(t => set('fin', t, 'on')); set('fin', '🎬 Ton clip est prêt ✓ (juste en dessous)', 'ok'); return; }
+      catch (e) { if (e.message !== 'ATELIER_DEBRANCHE') set('fin', '⚠️ ' + e.message + ' : fabrication sur le téléphone à la place…', 'on'); }
+    }
+    await recLocal();
     set('fin', '🎬 Vidéo en cours de fabrication : elle apparaîtra dans « Ton clip » ↓', 'ok');
   } catch (e) { console.error(e); set('fin', 'Un problème est survenu : ' + (e.message || 'réessaie'), 'ok'); }
   finally { mark(null); go.disabled = false; go.textContent = '✨ Recréer mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); }
@@ -1385,7 +1397,7 @@ function setVoix(blob, txt) {
   const vo = $('#vo'), pv = $('#voPrev');
   if (vo.src && vo.src.startsWith('blob:')) URL.revokeObjectURL(vo.src);
   if (!blob) { S.voix = null; vo.removeAttribute('src'); pv.hidden = true; $('#voDel').hidden = true; return; }
-  S.voix = { txt }; const u = URL.createObjectURL(blob); vo.src = u; vo.load(); pv.src = u; pv.hidden = false; $('#voDel').hidden = false; vo._ok = false;
+  S.voix = { txt, blob }; const u = URL.createObjectURL(blob); vo.src = u; vo.load(); pv.src = u; pv.hidden = false; $('#voDel').hidden = false; vo._ok = false;
 }
 $('#voGo').onclick = async () => {
   if (besoinConnexion()) return;
@@ -1406,6 +1418,18 @@ $('#voDel').onclick = () => { setVoix(null); etatPut({ id: K('voix'), blob: null
 /* ================= FABRICATION ================= */
 let rec = null, recInfo = null;
 const recWarn = t => { const w = $('#recWarn'); w.hidden = !t; w.textContent = t || ''; };
+// Montre le clip terminé, le range dans « Mes clips » et propose de le partager
+async function montrerClip(blob, ext, dur) {
+    const name = ($('#title').value.trim() || 'clip').replace(/[^\w\- ]+/g, '').trim().slice(0, 40) + '.' + ext;
+    const clip = { id: Date.now() + '', name, dur, blob, date: Date.now() };
+    const url = URL.createObjectURL(blob);
+    $('#result').innerHTML = `<video src="${url}" controls playsinline></video><p class="hint">Pour l'avoir dans tes Photos : touche « Enregistrer dans Photos / Partager », puis « Enregistrer la vidéo ».</p>${canShare(blob, name) ? '<button class="go dl" type="button" id="shareNow">📲 Enregistrer dans Photos / Partager</button>' : ''}<a class="go dl" href="${url}" download="${esc(name)}">⬇ Télécharger le clip</a>`;
+    const sh = $('#shareNow'); if (sh) sh.onclick = () => partager(blob, name);
+    const ok = await dbPut(clip); if (!ok) recWarn('Clip prêt, mais il n\'a pas pu être gardé dans « Mes clips » (mémoire pleine). Télécharge-le maintenant.');
+    S.clips.unshift(clip); renderLib(); $('#rec').hidden = false;
+    const af = $('#ap-fin'); if (af) { af.className = 'ok'; af.textContent = '🎬 Ton clip est prêt ✓ (juste en dessous)'; }
+    $('#recHint').hidden = true; $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 function lockUI(on) { if (on) $('#recHint').hidden = false; document.body.classList.toggle('recording', on); $('#rec').disabled = on; $('#rec').textContent = on ? 'Fabrication de la vidéo…' : '🔁 Refaire la vidéo avec mes retouches'; if (on) $('#rec').hidden = false; $('#recStop').hidden = !on; $('#rbar').hidden = !on; }
 function finishRec(cancel) { if (!rec) return; recInfo.cancel = !!cancel; if (rec.state !== 'inactive') rec.stop(); }
 $('#recStop').onclick = () => { stop(); finishRec(true); };
@@ -1423,15 +1447,7 @@ $('#rec').onclick = async () => {
     const info = recInfo; rec = null; recInfo = null; lockUI(false); keepAwake(false); $('#rfill').style.width = '0';
     if (info.cancel || !chunks.length) { if (!$('#recWarn').textContent) recWarn('Fabrication arrêtée : aucun clip enregistré.'); return; }
     const blob = new Blob(chunks, { type: r.mimeType || type || 'video/webm' }), ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
-    const name = ($('#title').value.trim() || 'clip').replace(/[^\w\- ]+/g, '').trim().slice(0, 40) + '.' + ext;
-    const clip = { id: Date.now() + '', name, dur: info.end - info.start, blob, date: Date.now() };
-    const url = URL.createObjectURL(blob);
-    $('#result').innerHTML = `<video src="${url}" controls playsinline></video><p class="hint">Pour l'avoir dans tes Photos : touche « Enregistrer dans Photos / Partager », puis « Enregistrer la vidéo ».</p>${canShare(blob, name) ? '<button class="go dl" type="button" id="shareNow">📲 Enregistrer dans Photos / Partager</button>' : ''}<a class="go dl" href="${url}" download="${esc(name)}">⬇ Télécharger le clip</a>`;
-    const sh = $('#shareNow'); if (sh) sh.onclick = () => partager(blob, name);
-    const ok = await dbPut(clip); if (!ok) recWarn('Clip prêt, mais il n\'a pas pu être gardé dans « Mes clips » (mémoire pleine). Télécharge-le maintenant.');
-    S.clips.unshift(clip); renderLib();
-    const af = $('#ap-fin'); if (af) { af.className = 'ok'; af.textContent = '🎬 Ton clip est prêt ✓ (juste en dessous)'; }
-    $('#recHint').hidden = true; $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    await montrerClip(blob, ext, info.end - info.start);
   };
   stop(); lockUI(true);
   try { au.currentTime = S.from; } catch {}
@@ -1449,6 +1465,15 @@ $('#rec').onclick = async () => {
     requestAnimationFrame(tick);
   };
   tick();
+};
+const recLocal = $('#rec').onclick;
+$('#rec').onclick = async () => {
+  if (ses.get() && !rec) {
+    recWarn('');
+    try { await fabriquerServeur(t => { $('#recHint').hidden = false; $('#recHint').textContent = t; }); return; }
+    catch (e) { if (e.message === 'ATELIER_DEBRANCHE') return recLocal(); if (/musique|photo|vidéo|déjà/i.test(e.message) && !/atelier/i.test(e.message)) { recWarn(e.message); return; } recWarn(e.message + ' : fabrication sur le téléphone à la place.'); }
+  }
+  return recLocal();
 };
 
 /* ================= MES CLIPS (gardés sur le téléphone) ================= */
@@ -1493,15 +1518,173 @@ function renderLib() {
 }
 $('#lib').onclick = async e => { const sh = e.target.closest('[data-share]'); if (sh) { const c = S.clips.find(x => x.id === sh.dataset.share); if (c) partager(c.blob, c.name); return; } const b = e.target.closest('[data-del]'); if (!b) return; if (!confirm('Supprimer ce clip de ton téléphone ?')) return; await dbDel(b.dataset.del); S.clips = S.clips.filter(c => c.id !== b.dataset.del); renderLib(); };
 
+/* ================= FABRICATION SUR LE SERVEUR =================
+   Le téléphone envoie la musique et les images, puis une « recette ». L'atelier fabrique la vidéo
+   tout seul : on peut fermer l'appli, le clip sera récupéré à la prochaine ouverture. */
+let serveurEnCours = false;
+async function envoyerFichiers(l, say) {
+  if (!l.length) return [];
+  const { depots } = await melodie({ action: 'depots', fichiers: l.map(x => ({ ext: x.ext })) });
+  let fait = 0, k = 0;
+  const un = async () => { while (k < l.length) { const n = k++, x = l[n];
+    const r = await fetch(depots[n].envoi, { method: 'PUT', headers: { 'content-type': x.blob.type || 'application/octet-stream', 'x-upsert': 'true' }, body: x.blob });
+    if (!r.ok) throw new Error('Envoi d\'un fichier refusé (' + r.status + ')');
+    say && say(`📤 Envoi de tes fichiers… ${++fait}/${l.length}`); } };
+  await Promise.all([un(), un(), un()]);
+  return depots.map(d => d.url);
+}
+async function recetteClip(say) {
+  // Musique : le fichier d'origine gardé sur le téléphone
+  const mu = await etatGet(K('musique')); if (!mu || !mu.blob) throw new Error('Choisis d\'abord ta musique');
+  const cleMu = mu.name + ':' + mu.blob.size;
+  const aEnvoyer = [], ou = [];
+  if (S._mus && S._mus.cle === cleMu) ou.push(['mus', S._mus.url]); else aEnvoyer.push({ quoi: 'mus', blob: mu.blob, ext: (mu.name.split('.').pop() || 'mp3') });
+  const medias = S.media.filter(m => !m.demo);
+  if (!medias.length) throw new Error('Ajoute au moins une photo ou une vidéo');
+  for (const m of medias) {
+    if (m.type === 'video') { if (!m._url) { if (!m.file) throw new Error('Une vidéo du clip n\'est plus lisible, ajoute-la à nouveau'); if (m.file.size > 45e6) throw new Error('Une vidéo est trop lourde pour l\'atelier (45 Mo maximum)'); aEnvoyer.push({ quoi: m, blob: m.file, ext: /quicktime/.test(m.file.type) ? 'mov' : 'mp4' }); } }
+    else {
+      if (!m._url) aEnvoyer.push({ quoi: m, blob: m._jpg || (m._jpg = await enBlob(m.small, 'image/jpeg', .9)), ext: 'jpg' });
+      if (m.depth && !m._depUrl) aEnvoyer.push({ quoi: m, prof: true, blob: m._dep || (m._dep = await enBlob(m.depth, 'image/png')), ext: 'png' });
+    }
+  }
+  if (S.voix && S.voix.blob && !S.voix.url) aEnvoyer.push({ quoi: 'voix', blob: S.voix.blob, ext: 'mp3' });
+  const urls = await envoyerFichiers(aEnvoyer, say);
+  aEnvoyer.forEach((x, n) => { const u = urls[n];
+    if (x.quoi === 'mus') S._mus = { cle: cleMu, url: u }; else if (x.quoi === 'voix') S.voix.url = u; else if (x.prof) x.quoi._depUrl = u; else x.quoi._url = u; });
+  return {
+    titre: $('#title').value.trim(), artiste: $('#artist').value.trim(), paroles: $('#lyrics').value, sync: S.sync || null, hd: !!S.hd,
+    musique: { url: S._mus.url, nom: mu.name, from: S.from, len: Math.max(1, endT() - S.from) },
+    medias: medias.map(m => m.type === 'video' ? { type: 'video', url: m._url, nom: m.name, speed: m.speed || 1, offset: m.offset || 0 } : { type: 'img', url: m._url, depth: m._depUrl || null, nom: m.name }),
+    voix: S.voix && S.voix.url ? { url: S.voix.url } : null,
+    style: { grade: S.grade, cut: String(S.cutEvery), trans: S.trans, move: S.move, depth: S.depth, font: S.font, anim: S.anim, pos: S.pos, fx: S.fx, force: Math.round(S.fxAmt * 100), grain: S.grain, vign: S.vign, bars: S.bars, viz: S.viz }
+  };
+}
+function barre(p) { $('#rbar').hidden = p == null; if (p != null) $('#rfill').style.width = Math.max(2, Math.min(100, p)) + '%'; }
+async function suivreCommande(id, say) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < 40 * 60000) {
+    await new Promise(r => setTimeout(r, 4000));
+    let c; try { c = await melodie({ action: 'commande', id }); } catch (e) { if (/inconnue/i.test(e.message)) throw e; continue; }
+    if (c.statut === 'fini' && c.video_url) return c;
+    if (c.statut === 'erreur') throw new Error(c.erreur || 'La fabrication a échoué');
+    const p = c.statut === 'attente' ? 0 : c.progres || 0;
+    barre(Math.max(3, p)); say && say(c.statut === 'attente' ? '🏭 L\'atelier démarre… (environ 1 minute)' : `🏭 L'atelier fabrique ton clip… ${p} %`);
+  }
+  throw new Error('L\'atelier met trop de temps');
+}
+async function recupererClip(c, say) {
+  say && say('📥 Récupération de ton clip…');
+  const r = await fetch(c.video_url); if (!r.ok) throw new Error('Clip introuvable');
+  const blob = await r.blob(), v = document.createElement('video');
+  const dur = await new Promise(ok => { v.onloadedmetadata = () => ok(v.duration || 0); v.onerror = () => ok(0); v.src = URL.createObjectURL(blob); setTimeout(() => ok(0), 8000); });
+  URL.revokeObjectURL(v.src); barre(null);
+  try { localStorage.removeItem(LK('cmd')); } catch {}
+  await montrerClip(blob, 'mp4', dur);
+}
+async function fabriquerServeur(say) {
+  if (serveurEnCours) throw new Error('Un clip est déjà en fabrication');
+  let branche = false; try { branche = (await melodie({ action: 'atelier_branche' })).branche; } catch {}
+  if (!branche) throw new Error('ATELIER_DEBRANCHE');
+  serveurEnCours = true; $('#rec').disabled = true; $('#recHint').hidden = false;
+  try {
+    barre(1); say('📤 Préparation de ton clip…');
+    const recette = await recetteClip(say);
+    say('🏭 Envoi à l\'atelier…');
+    const { id } = await melodie({ action: 'commander', recette });
+    try { localStorage.setItem(LK('cmd'), id); } catch {}
+    $('#recHint').textContent = 'Tu peux fermer l\'appli : ton clip continue de se fabriquer et sera récupéré à la prochaine ouverture.';
+    const c = await suivreCommande(id, say);
+    await recupererClip(c, say);
+  } finally { serveurEnCours = false; $('#rec').disabled = false; barre(null); $('#recHint').textContent = 'Reste sur la page pendant la fabrication.'; }
+}
+// Un clip commandé avant de fermer l'appli ? On le récupère
+async function reprendreCommande() {
+  let id = null; try { id = localStorage.getItem(LK('cmd')); } catch {} if (!id || !ses.get()) return;
+  toast('🏭 Ton clip est encore à l\'atelier, je le récupère…');
+  try { serveurEnCours = true; const c = await suivreCommande(id); await recupererClip(c); toast('🎬 Ton clip est prêt ! Il est dans « Mes clips »'); }
+  catch (e) { try { localStorage.removeItem(LK('cmd')); } catch {} toast('Le clip commandé n\'a pas pu être fabriqué : ' + e.message); }
+  finally { serveurEnCours = false; barre(null); }
+}
+
+/* ================= ATELIER : fabrication sans écran =================
+   Le serveur ouvre Mélodie avec ?atelier=1, donne une « recette » (musique, images, paroles, style),
+   puis demande chaque image du clip une par une. Aucun bouton n'est touché. */
+function chargerImage(u) { return new Promise(r => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => r(im); im.onerror = () => r(null); im.src = u; }); }
+async function atelierCharger(R) {
+  S.hd = !!R.hd; setSize(); R.musique = R.musique || {};
+  const simple = !R.medias || !R.medias.length || !R.style;
+  // Commande simple : la musique est créée par l'IA si on n'en a donné qu'une description
+  if (!R.musique.url && R.musique_ia) {
+    const j = await melodie({ action: 'el_musique', texte: R.musique_ia.texte, secondes: +R.musique_ia.secondes || 30, instrumental: !!R.musique_ia.instrumental });
+    R.musique.url = j.url; R.musique.nom = 'musique-ia.mp3';
+  }
+  const rm = await fetch(R.musique.url); if (!rm.ok) throw new Error('Musique introuvable (' + rm.status + ')');
+  const f = new File([await rm.blob()], R.musique.nom || 'musique.mp3', { type: rm.headers.get('content-type') || 'audio/mpeg' }); f._restored = true;
+  await loadAudioFile(f); if (!S.buf) throw new Error('Musique illisible');
+  $('#title').value = R.titre || ''; $('#artist').value = R.artiste || ''; $('#lyrics').value = R.paroles || '';
+  // Style : donné par la recette, sinon inventé par l'IA à partir des mots (baguette magique)
+  let st = R.style || null, ambiance = '';
+  if (!st && R.mots) { try { st = (await melodie({ action: 'style', mots: R.mots, titre: R.titre || '' })).style; ambiance = st.ambiance || ''; } catch (e) { console.error('style', e.message); } }
+  if (st) applyStyle(st); else if (R.mots) autoStyle(R.mots);
+  st = st || {};
+  if (st.depth != null) S.depth = Math.max(0, Math.min(1, +st.depth));
+  S.len = R.musique.len != null ? +R.musique.len || 0 : (simple ? 30 : 0); S.from = Math.max(0, Math.min(+R.musique.from || 0, S.dur - 1)); makeCuts();
+  S.sync = Array.isArray(R.sync) && R.sync.length ? R.sync : null;
+  // Paroles : calées automatiquement par l'IA si la recette n'en donne pas
+  if (!S.sync && R.paroles_auto !== false) { try { await calerServeur(() => {}); } catch (e) { console.error('paroles', e.message); } }
+  // Images : créées par l'IA si la recette n'en donne pas
+  if (!R.medias || !R.medias.length) {
+    const want = Math.max(3, Math.min(6, Math.round((endT() - S.from) / 6)));
+    const lines = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean), base = ambiance || R.mots || R.titre || 'music video, night city';
+    const urls = new Array(want).fill(null);
+    await pool([...Array(want).keys()], 2, async k => {
+      const line = lines.length ? lines[Math.floor(k * lines.length / want)] : '';
+      try { urls[k] = (await melodie({ action: 'dessin', idee: `${base}. ${SHOTS[k % SHOTS.length]}${line ? `. Mood of the lyric: "${line}"` : ''}`, sens: 'portrait', graine: Date.now() + k })).url; } catch (e) { console.error('dessin', e.message); }
+    });
+    let got = urls.filter(Boolean);
+    if (got.length < 2) { try { const j = await melodie({ action: 'banque', q: String(R.mots || 'ville nuit').split(/\s+/).slice(0, 2).join(' '), sens: 'portrait' }); got = got.concat(j.photos.map(p => p.url)).slice(0, want); } catch (e) { console.error('banque', e.message); } }
+    R.medias = got.map((u, k) => ({ type: 'img', url: u, nom: 'IA ' + (k + 1) }));
+  }
+  S.media = [];
+  for (const x of R.medias) {
+    if (x.type === 'video') {
+      const v = document.createElement('video'); v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = x.url;
+      await new Promise(ok => { v.onloadeddata = ok; v.onerror = ok; setTimeout(ok, 60000); });
+      if (v.videoWidth) S.media.push({ type: 'video', el: v, name: x.nom || 'vidéo', speed: +x.speed || 1, offset: +x.offset || 0, demo: false });
+    } else {
+      const im = await chargerImage(x.url); if (!im) continue;
+      const m = addPhoto(im, x.nom || 'photo', '', false);
+      if (x.depth) { const d = await chargerImage(x.depth); if (d) { const c = document.createElement('canvas'); c.width = d.naturalWidth; c.height = d.naturalHeight; c.getContext('2d').drawImage(d, 0, 0); m.depth = c; } }
+    }
+  }
+  if (!S.media.length) throw new Error('Aucune image lisible');
+  if (S.move === '3d') { for (const m of S.media) if (m.type === 'img' && !m.depth) await makeDepth(m); freeDepth(); }
+  try { await document.fonts.load(`800 40px "${S.font}"`); await document.fonts.load('600 20px Inter'); await document.fonts.ready; } catch {}
+  return { debut: S.from, fin: endT(), largeur: W, hauteur: H, scenes: S.media.length, musique: R.musique.url };
+}
+async function atelierImage(t) {
+  const i = sceneAt(t);
+  for (const k of [i, i - 1]) {
+    const m = k >= 0 && S.media[k % S.media.length]; if (!m || m.type !== 'video') continue;
+    const st = S.cuts[k] || 0, d = m.el.duration || 0; let want = m.offset + Math.max(0, t - st) * m.speed; if (d) want = want % Math.max(.1, d - .05);
+    if (Math.abs(m.el.currentTime - want) > .001) await new Promise(ok => { let fait = false; const fin = () => { if (fait) return; fait = true; m.el.removeEventListener('seeked', fin); ok(); }; m.el.addEventListener('seeked', fin); try { m.el.currentTime = want; } catch { fin(); } setTimeout(fin, 4000); });
+  }
+  draw(t);
+  return cv.toDataURL('image/jpeg', .9);
+}
+if (ATELIER) window.atelier = { charger: atelierCharger, image: atelierImage };
+
 /* ================= DÉMARRAGE ================= */
 (async () => {
+  if (ATELIER) { document.body.classList.add('atelier'); window.atelierPret = true; return; }
   renderReel(); renderSel(); draw(0);
   try { const buf = await demoMusic(); analyse(buf); au.src = URL.createObjectURL(toWav(buf)); au.load(); $('#mInfo').textContent = `Musique de démo : ${fmt(buf.duration)}, ${S.beats.length} temps forts. Importe la tienne !`; }
   catch { $('#mInfo').textContent = 'Importe une musique pour commencer.'; }
   draw(.8); $('#time').textContent = `0:00 / ${fmt(S.dur)}`; extentUI();
   const all = await dbAll(); if (all && all.length) { S.clips = all.sort((a, b) => b.date - a.date); renderLib(); }
   await restoreMedia();
-  if (ses.get()) rwReprendre();
+  if (ses.get()) { rwReprendre(); setTimeout(reprendreCommande, 1500); }
   let neuf = false, ouvre = false; try { neuf = sessionStorage.getItem('melody_new') === '1'; ouvre = sessionStorage.getItem('melody_open') === '1'; sessionStorage.removeItem('melody_new'); sessionStorage.removeItem('melody_open'); } catch {}
   goStep(neuf ? 1 : 0);
   const mu = await etatGet(K('musique')); if (mu && mu.blob) { projetMaj(mu.name.replace(/\.\w+$/, ''), true); const f = new File([mu.blob], mu.name, { type: mu.blob.type }); f._restored = true; await loadAudioFile(f); }
