@@ -477,7 +477,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261224164103';
+const APP_V = '20261224165210';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -854,6 +854,7 @@ async function importMedia(files) {
   S.sel = Math.max(0, S.media.length - nbOk); renderReel();
   if (nbOk > 0) { window.scrollTo({ top: 0, behavior: 'smooth' }); toast(`✅ ${nbOk} ${nbOk > 1 ? 'photos ou vidéos ajoutées' : 'photo ou vidéo ajoutée'} au clip`); const r = $('#reel'); setTimeout(() => r.scrollTo({ left: r.scrollWidth, behavior: 'smooth' }), 400); }
   saveMedia(); renderSel(); redraw();
+  if (S.move !== '3d') toDepth.length = 0; // la 3D ne se calcule que si le mouvement 3D est choisi (téléphone plus fluide)
   for (let k = 0; k < toDepth.length; k++) { busy(`L'IA transforme tes photos en 3D… ${k + 1}/${toDepth.length}`); await makeDepth(toDepth[k]); toDepth[k].pending = false; renderReel(); renderSel(); redraw(); if (depthFailed) break; }
   toDepth.forEach(m => m.pending = false); if (!depthFailed) busy(''); renderReel();
   freeDepth(); saveMedia();
@@ -862,7 +863,15 @@ async function importMedia(files) {
 /* ================= RÉGLAGES ================= */
 function seg(id, fn) { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; $(id).querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); fn(b.dataset.v); redraw(); }; $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.classList.contains('on'))); }
 seg('#cutSeg', v => { S.cutEvery = +v; makeCuts(); });
-seg('#moveSeg', v => S.move = v); seg('#trSeg', v => S.trans = v); seg('#gradeSeg', v => S.grade = v);
+seg('#moveSeg', v => { S.move = v; if (v === '3d') troisD(); });
+// Choisir la 3D calcule la profondeur des photos qui ne l'ont pas encore
+let troisDEnCours = false;
+async function troisD() {
+  if (troisDEnCours) return; troisDEnCours = true;
+  try { const l = S.media.filter(m => m.type === 'img' && !m.depth && !m.demo); for (let k = 0; k < l.length && !depthFailed; k++) { busy(`L'IA met tes photos en 3D… ${k + 1}/${l.length}`); await makeDepth(l[k]); renderReel(); redraw(); }
+    if (!depthFailed) busy(''); freeDepth(); if (l.length) saveMedia(); }
+  finally { troisDEnCours = false; }
+} seg('#trSeg', v => S.trans = v); seg('#gradeSeg', v => S.grade = v);
 seg('#fontSeg', v => S.font = v); seg('#animSeg', v => S.anim = v); seg('#posSeg', v => S.pos = v);
 let fmtV = '916';
 function setSize() { const k = S.hd ? 2 : 1, sz = { 916: [540, 960], 169: [960, 540], 11: [720, 720] }[fmtV].map(n => Math.round(n * (fmtV === '11' ? (S.hd ? 1.5 : 1) : k))); cv.width = gc.width = W = sz[0]; cv.height = gc.height = H = sz[1]; S.media.forEach(m => { if (m.tex && gl) { m.tex.forEach(t => gl.deleteTexture(t)); m.tex = null; } }); }
@@ -1020,7 +1029,8 @@ async function addRemote(url, name, btn) {
     if (S.media.every(m => m.demo)) S.media = [];
     const m = addPhoto(im, name, '', false); m.pending = true; S.sel = S.media.length - 1;
     if (btn) btn.classList.add('ok'); renderReel(); renderSel(); redraw();
-    busy('L\'IA met la photo en 3D…'); await makeDepth(m); m.pending = false; if (!depthFailed) busy(''); freeDepth(); renderReel(); renderSel(); redraw(); saveMedia(); toast('✅ Image ajoutée au clip');
+    if (S.move === '3d') { busy('L\'IA met la photo en 3D…'); await makeDepth(m); if (!depthFailed) busy(''); freeDepth(); }
+    m.pending = false; renderReel(); renderSel(); redraw(); saveMedia(); toast('✅ Image ajoutée au clip');
   } catch (e) { busy('Impossible d\'ajouter cette image'); setTimeout(() => busy(''), 2500); }
 }
 const sensFmt = () => fmtV === '169' ? 'paysage' : fmtV === '11' ? 'carre' : 'portrait';
@@ -1685,6 +1695,8 @@ if (ATELIER) window.atelier = { charger: atelierCharger, image: atelierImage };
 /* ================= DÉMARRAGE ================= */
 (async () => {
   if (ATELIER) { document.body.classList.add('atelier'); window.atelierPret = true; return; }
+  // Téléphone : zoom par défaut (léger) ; la 3D reste disponible dans Images → Mouvement des photos
+  if (MOBILE) $('#moveSeg button[data-v="in"]').click();
   renderReel(); renderSel(); draw(0);
   try { const buf = await demoMusic(); analyse(buf); au.src = URL.createObjectURL(toWav(buf)); au.load(); $('#mInfo').textContent = `Musique de démo : ${fmt(buf.duration)}, ${S.beats.length} temps forts. Importe la tienne !`; }
   catch { $('#mInfo').textContent = 'Importe une musique pour commencer.'; }
