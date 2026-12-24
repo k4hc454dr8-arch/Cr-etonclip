@@ -470,8 +470,11 @@ C'est notre moment</textarea>
     <div id="cpLogin"></div>
     <div class="grp" id="cpMoi"></div>
     <div class="grp" id="cpMel" hidden><span class="lbl">🎟️ Mes crédits Mélodie</span><div class="credbig"><b id="cpSolde">0</b><small id="cpFormule"></small></div>
-      <p class="hint" id="cpGrille"></p><div id="cpFormules" class="formules"></div><details class="hist"><summary>Historique</summary><div id="cpHist"></div></details></div>
-    <div class="grp" id="cpCredBox"><span class="lbl">🔧 Crédits des fournisseurs (administrateur)</span><div id="cpCred" class="cred"></div></div>
+      <p class="hint">1 crédit = 1 seconde de clip</p>
+      <button class="go" id="cpRecharge" type="button">➕ Recharger mes crédits</button>
+      <span class="lbl" style="margin-top:14px">⭐ Les abonnements</span><div id="cpFormules" class="formules"></div>
+      <div class="info" id="cpPayMsg" hidden></div>
+      <details class="hist"><summary>Historique</summary><div id="cpHist"></div></details></div>
     <div class="grp"><span class="lbl">🎬 Mes clips</span><p class="hint" id="cpClips"></p></div>
     <p class="hint" id="cpVer"></p>
     <button class="go" type="button" data-close>OK</button>
@@ -494,7 +497,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261224203454';
+const APP_V = '20261224205201';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -1034,7 +1037,7 @@ async function melodie(body) {
 }
 const msg = (id, t, warn) => { const e = $(id); e.hidden = !t; e.textContent = t || ''; };
 async function iaUI() {
-  const s = ses.get(); $('#iaLogin').hidden = !!s; $('#iaTools').hidden = !s; $('#autoLogin').hidden = !!s; $('#imgLogin').hidden = !!s; $('#iaOut').hidden = !s; $('#cpCredBox').hidden = !s || !(COMPTE && COMPTE.admin); if (!s) { COMPTE = null; $('#cpMel').hidden = true; } else if (!COMPTE) chargerCompte();
+  const s = ses.get(); $('#iaLogin').hidden = !!s; $('#iaTools').hidden = !s; $('#autoLogin').hidden = !!s; $('#imgLogin').hidden = !!s; $('#iaOut').hidden = !s; if (!s) { COMPTE = null; $('#cpMel').hidden = true; } else if (!COMPTE) chargerCompte();
   $('#cpMoi').hidden = !s; if (s) $('#cpMoi').innerHTML = `<span class="lbl">👤 Connecté</span><b>${esc(s.email || '')}</b>`; if (s) { $('#iaWho').textContent = 'Connecté : ' + (s.email || ''); rwSolde(); }
 }
 $('#iaSend').onclick = async () => {
@@ -1411,24 +1414,29 @@ function majCompte() {
   const c = COMPTE; $('#cpMel').hidden = !c; if (!c) return;
   $('#cpSolde').textContent = c.admin ? '∞' : c.credits.toLocaleString('fr-FR');
   const f = (c.formules || []).find(x => x.id === c.formule);
-  $('#cpFormule').textContent = c.admin ? 'crédits (administrateur : illimité)' : `crédits · ${f ? 'formule ' + f.nom : 'essai gratuit'}${c.renouvellement ? ' · nouveaux crédits le ' + new Date(c.renouvellement).toLocaleDateString('fr-FR') : ''}${c.achetes ? ` · dont ${c.achetes} rechargés (gardés)` : ''}`;
-  { const p = c.prix || P(); $('#cpGrille').textContent = `1 crédit = 1 seconde de clip (musique IA et paroles comprises) · image créée par l'IA : ${p.rw_image} · photo qui bouge : ${p.rw_video} · artiste qui chante : ${p.chant_5s} les 5 s · voix off : ${p.voix_100} les 100 lettres`; }
-  $('#cpFormules').innerHTML = (c.formules || []).map(x => `<button type="button" data-f="${x.id}" class="${x.id === c.formule ? 'cur' : ''}"><span><b>${esc(x.nom)}</b><br>${x.credits.toLocaleString('fr-FR')} crédits${x.unique ? ', gardés sans limite' : ' chaque semaine'}</span><b>${(x.prix / 100).toFixed(2).replace('.', ',')} €${x.unique ? '' : '/mois'}</b></button>`).join('');
+  $('#cpFormule').textContent = c.admin ? 'crédits (administrateur : illimité)' : `crédits${f ? ' · abonnement ' + f.nom : ''}`;
+  const rc = (c.formules || []).find(x => x.unique); $('#cpRecharge').hidden = !rc; if (rc) $('#cpRecharge').textContent = `➕ Recharger mes crédits · ${rc.credits} pour ${(rc.prix / 100).toFixed(2).replace('.', ',')} €`;
+  $('#cpFormules').innerHTML = (c.formules || []).filter(x => !x.unique).map(x => `<button type="button" data-f="${x.id}" class="${x.id === c.formule ? 'cur' : ''}"><span><b>${esc(x.nom)}</b><br>${x.credits.toLocaleString('fr-FR')} crédits par semaine</span><b>${(x.prix / 100).toFixed(2).replace('.', ',')} €${x.unique ? '' : '/mois'}</b></button>`).join('');
   $('#cpHist').innerHTML = (c.mouvements || []).map(m => `<div><span>${esc(m.raison)}</span><b>${m.delta > 0 ? '+' : ''}${m.delta}</b></div>`).join('') || '<p class="hint">Rien pour l\'instant.</p>';
-  $('#cpCredBox').hidden = !c.admin;
 }
-$('#cpFormules').onclick = async e => {
-  const b = e.target.closest('[data-f]'); if (!b) return;
-  const f = (COMPTE.formules || []).find(x => x.id === b.dataset.f);
-  if (!confirm(`${f.nom} : ${(f.prix / 100).toFixed(2).replace('.', ',')} €${f.unique ? `, pour ${f.credits} crédits qui ne disparaissent pas` : ` par mois, sans engagement, pour ${f.credits} crédits chaque semaine`}.\n\nTu vas être envoyé sur la page de paiement sécurisée.`)) return;
-  try { const j = await melodie({ action: 'abonner', formule: f.id }); location.href = j.url; } catch (err) { toast(err.message); }
-};
+async function payerFormule(id, bouton) {
+  const f = COMPTE && (COMPTE.formules || []).find(x => x.id === id); if (!f) return;
+  if (!confirm(`${f.unique ? 'Recharge' : 'Abonnement ' + f.nom} : ${(f.prix / 100).toFixed(2).replace('.', ',')} €${f.unique ? '' : ' par mois'}.\n${f.credits} crédits${f.unique ? ' en plus' : ' chaque semaine'}. Tes crédits s'ajoutent et ne disparaissent jamais.`)) return;
+  const m = $('#cpPayMsg'), txt0 = bouton.innerHTML; bouton.disabled = true; bouton.style.opacity = .6; m.hidden = false; m.textContent = 'Ouverture du paiement sécurisé…';
+  try { const j = await melodie({ action: 'abonner', formule: f.id }); location.href = j.url; }
+  catch (err) { m.textContent = '⚠️ ' + err.message; }
+  finally { bouton.disabled = false; bouton.style.opacity = ''; bouton.innerHTML = txt0; }
+}
+$('#cpFormules').onclick = e => { const b = e.target.closest('[data-f]'); if (b) payerFormule(b.dataset.f, b); };
+$('#cpRecharge').onclick = () => { const rc = COMPTE && (COMPTE.formules || []).find(x => x.unique); if (rc) payerFormule(rc.id, $('#cpRecharge')); };
 async function compte() {
   const n = S.clips ? S.clips.length : 0;
   $('#cpClips').textContent = n ? `${n} clip${n > 1 ? 's' : ''} fabriqué${n > 1 ? 's' : ''}, gardé${n > 1 ? 's' : ''} sur ce téléphone.` : 'Aucun clip fabriqué pour l\'instant.';
   $('#cpVer').textContent = 'Version du ' + APP_V.slice(0, 8).replace(/(\d{4})(\d\d)(\d\d)/, '$3/$2/$1') + ' · mise à jour automatique';
   if (!ses.get()) return;
-  await chargerCompte(); if (!COMPTE || !COMPTE.admin) return;
+  await chargerCompte();
+}
+async function soldesFournisseurs() { // plus affiché, gardé pour plus tard
   const c = $('#cpCred'); c.innerHTML = '<p class="hint">Lecture des crédits…</p>';
   const [rw, el] = await Promise.all([melodie({ action: 'rw_solde' }).catch(() => null), melodie({ action: 'el_solde' }).catch(() => null)]);
   const ligne = (nom, r, lien) => `<div><span><b>${nom}</b><br><small class="hint">${r && r.cle ? r.solde.toLocaleString('fr-FR') + ' crédits' : 'non disponible'}</small></span><a href="${lien}" target="_blank" rel="noopener">Recharger</a></div>`;
