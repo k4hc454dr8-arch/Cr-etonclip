@@ -222,6 +222,42 @@ textarea.field{min-height:76px}
 select.field{height:48px}
 .amb textarea{min-height:70px}
 body.sheet-open{overflow:hidden}
+/* ===== Style moderne des réglages ===== */
+.wtop{padding-top:max(8px,env(safe-area-inset-top));margin-top:calc(-1 * max(12px,env(safe-area-inset-top)))}
+.sh-in{background:#141026;gap:10px;border-top:1px solid rgba(255,255,255,.08)}
+.sh-in::before{content:"";justify-self:center;width:42px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:6px}
+.sh-head{background:#141026}
+.sh-head b{font-size:22px}
+.sh-x{background:rgba(255,255,255,.08)}
+.grp,.rub{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:20px}
+.grp{padding:14px}
+#selPanel{border-color:rgba(255,111,89,.45);background:linear-gradient(160deg,rgba(255,111,89,.10),rgba(138,92,255,.08))}
+#selPanel b{font:800 17px "Inter Tight",sans-serif}
+.rub{overflow:hidden;transition:border-color .2s,background .2s}
+.rub[open]{background:rgba(255,255,255,.06);border-color:rgba(255,111,89,.4)}
+.rub>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:66px;cursor:pointer}
+.rub>summary::-webkit-details-marker{display:none}
+.rub>summary i{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-size:21px;background:linear-gradient(135deg,rgba(255,111,89,.25),rgba(138,92,255,.25))}
+.rub>summary span{flex:1;display:grid;gap:1px}
+.rub>summary b{font:700 16px/1.2 "Inter Tight",sans-serif;color:var(--ink)}
+.rub>summary small{color:var(--mute);font-size:13px}
+.rub>summary::after{content:"";flex:none;width:9px;height:9px;margin-right:6px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}
+.rub[open]>summary::after{transform:rotate(-135deg)}
+.rb{padding:0 14px 16px;display:grid;gap:12px;animation:up .25s ease both}
+.seg{gap:8px}
+.seg button{border:0;background:rgba(255,255,255,.08);border-radius:999px;min-height:42px;padding:0 16px;font-weight:600;color:var(--ink);transition:background .15s}
+.seg button.on{background:var(--grad);color:#fff;box-shadow:0 4px 14px rgba(255,61,139,.3)}
+.btn{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);border-radius:14px;font-weight:600;min-height:46px}
+.btn.red{color:#ff8a7a;border-color:rgba(255,138,122,.35)}
+.chk label{border:0;background:rgba(255,255,255,.08);border-radius:14px;min-height:46px}
+.chk label:has(input:checked){background:rgba(230,245,200,.14);color:var(--lime)}
+.field{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1);border-radius:14px}
+.field:focus{outline:none;border-color:var(--coral)}
+.info{border-radius:14px}
+.advb{width:100%;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px 16px;color:var(--ink);font-size:15px}
+.advb::after{content:"›";font-size:22px;color:var(--mute);line-height:1}
+.prog{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:18px}
+.lib .it{background:rgba(255,255,255,.05);border-radius:14px}
 </style>
 </head>
 <body>
@@ -310,93 +346,91 @@ body.sheet-open{overflow:hidden}
     <button class="go" type="button" data-close>OK</button>
   </div></div>
 
-  <!-- CRÉER UNE MUSIQUE (ElevenLabs) -->
-  <div class="sheet" id="shGen" hidden><div class="sh-in" role="dialog" aria-label="Créer une musique">
-    <div class="sh-head"><b>🎹 Créer ta musique</b><button class="sh-x" type="button" aria-label="Fermer">✕</button></div>
-    <div class="grp"><span class="lbl">Décris ta musique</span>
-      <textarea class="field" id="gmTxt" maxlength="600" placeholder="Ex : rap trap sombre, 90 BPM, piano et grosses basses, voix grave en français"></textarea>
-      <div class="seg" id="gmLen"><button data-v="30" class="on">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button></div>
-      <label class="tgl"><input type="checkbox" id="gmInstr"><span>Sans voix (instrumental)</span></label></div>
-    <button class="go" id="gmGo" type="button">🎹 Créer la musique</button>
-    <div class="info" id="gmMsg" hidden></div>
-    <p class="hint" id="elSolde1"></p>
-  </div></div>
-
-  <!-- PARAMÈTRES AVANCÉS : IMAGES -->
-  <div class="sheet" id="shImg" hidden><div class="sh-in" role="dialog" aria-label="Paramètres des images">
-    <div class="sh-head"><b>🖼️ Images</b><button class="sh-x" type="button" aria-label="Fermer">✕</button></div>
-    <div class="grp" id="selPanel"></div>
-    <div class="grp" id="iaLogin">
-      <span class="lbl">🔑 Connexion IA</span>
-      <input class="field" id="iaMail" type="email" autocomplete="email" placeholder="ton e-mail" aria-label="E-mail">
-      <button class="go small" id="iaSend" type="button">Recevoir le code</button>
-      <input class="field" id="iaCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Code reçu" aria-label="Code" hidden>
-      <button class="go small" id="iaVerify" type="button" hidden>Valider</button>
-      <div class="warn" id="iaLoginMsg" hidden></div>
-    </div>
-    <div id="iaTools" hidden>
-      <div class="grp" id="rtBox"><span class="lbl">✏️ Modifier une photo avec l'IA</span>
-        <div class="row"><label class="btn"><input type="file" id="rtFile" accept="image/*" hidden>📷 Choisir</label><button class="btn" id="rtScene" type="button">Scène choisie</button></div>
-        <div id="rtPrev" class="ia-grid"></div>
-        <textarea class="field" id="rtTxt" maxlength="400" placeholder="Ce que l'IA doit changer…"></textarea>
-        <div class="seg" id="rtForce"><button data-v=".4">Un peu</button><button data-v=".6" class="on">Moyen</button><button data-v=".8">Beaucoup</button></div>
-        <button class="go small" id="rtGo" type="button">Modifier</button>
-        <div class="info" id="rtMsg" hidden></div>
-        <div class="ia-grid" id="rtOut"></div>
-      </div>
-      <div class="grp"><span class="lbl">🖼️ Créer une image</span>
-        <textarea class="field" id="iaIdee" maxlength="600" placeholder="Ex : rappeur sur un toit la nuit"></textarea>
-        <div class="row"><button class="go small" id="iaDraw" type="button" style="flex:1">Créer</button><button class="btn" id="iaFromLyrics" type="button">Avec les paroles</button></div>
-        <div class="info" id="iaDrawMsg" hidden></div>
-        <div class="ia-grid" id="iaDrawn"></div>
-      </div>
-      <div class="grp"><span class="lbl">📷 Photos gratuites</span>
-        <div class="row"><input class="field" id="iaQ" style="flex:1" maxlength="100" placeholder="Ex : ville la nuit" aria-label="Recherche"><button class="btn" id="iaSearch" type="button">Chercher</button></div>
-        <div class="info" id="iaQMsg" hidden></div>
-        <div class="ia-grid" id="iaFound"></div>
-      </div>
-      <div class="grp" id="rwBox"><label class="tgl"><input type="checkbox" id="rwOn"><span>⭐ Qualité ChatGPT <small id="rwSolde"></small></span></label></div>
-      <p class="hint" id="iaWho"></p>
-      <button class="btn" id="iaOut" type="button">Se déconnecter</button>
-    </div>
-    <div class="grp"><span class="lbl">Mouvement des photos</span><div class="seg" id="moveSeg"><button data-v="3d" class="on">3D</button><button data-v="in">Zoom avant</button><button data-v="out">Zoom arrière</button><button data-v="pan">Travelling</button></div>
-      <div class="sl"><input type="range" id="depthAmt" min="0" max="100" value="60" aria-label="Intensité 3D"><output id="depthOut">60 %</output></div></div>
-    <div class="grp"><span class="lbl">Transition</span><div class="seg" id="trSeg"><button data-v="fade" class="on">Fondu</button><button data-v="slide">Glissé</button><button data-v="zoom">Zoom</button><button data-v="flash">Flash</button><button data-v="black">Noir</button><button data-v="cut">Sèche</button></div></div>
-    <button class="go" type="button" data-close>OK</button>
-  </div></div>
-
-  <!-- PARAMÈTRES AVANCÉS : STYLE -->
-  <div class="sheet" id="shStyle" hidden><div class="sh-in" role="dialog" aria-label="Paramètres du style">
-    <div class="sh-head"><b>🪄 Style</b><button class="sh-x" type="button" aria-label="Fermer">✕</button></div>
-    <div class="grp"><span class="lbl">Couleurs</span><div class="seg" id="gradeSeg"><button data-v="none">Naturel</button><button data-v="cine" class="on">Ciné</button><button data-v="bw">Noir et blanc</button><button data-v="warm">Chaud</button><button data-v="cold">Froid</button><button data-v="vivid">Vif</button></div></div>
-    <div class="grp"><span class="lbl">Effets sur le beat</span><div class="chk">
-      <label><input type="checkbox" data-fx="punch" checked>Zoom punch</label><label><input type="checkbox" data-fx="flash">Flash</label>
-      <label><input type="checkbox" data-fx="shake">Secousse</label><label><input type="checkbox" data-fx="glitch">Glitch</label></div>
-      <div class="sl"><input type="range" id="fxAmt" min="0" max="100" value="50" aria-label="Force des effets"><output id="fxOut">50 %</output></div></div>
-    <div class="grp"><span class="lbl">Finitions</span><div class="chk">
-      <label><input type="checkbox" id="grain" checked>Grain</label><label><input type="checkbox" id="vign" checked>Vignettage</label>
-      <label><input type="checkbox" id="bars">Bandes ciné</label><label><input type="checkbox" id="viz">Onde sonore</label></div></div>
-    <div class="grp"><span class="lbl">Titre</span><div class="row"><input class="field" id="title" value="Nuit blanche" maxlength="40" aria-label="Titre" style="flex:2"><input class="field" id="artist" value="Mister Z" maxlength="30" aria-label="Artiste" style="flex:1"></div></div>
-    <div class="grp"><span class="lbl">Paroles</span>
-      <button class="btn" id="syncBtn" type="button">🎤 Caler les paroles avec l'IA</button>
-      <label class="tgl"><input type="checkbox" id="elPar"><span>⭐ Paroles précises (ElevenLabs)<small>Plus juste, environ 330 crédits la minute</small></span></label>
-      <div class="info" id="syncInfo" hidden></div>
-      <textarea class="field" id="lyrics" aria-label="Paroles">Dans la nuit je brille
+ <!-- CRÉER UNE MUSIQUE (ElevenLabs) -->
+<div class="sheet" hidden="" id="shGen"><div aria-label="Créer une musique" class="sh-in" role="dialog">
+<div class="sh-head"><b>🎹 Créer ta musique</b><button aria-label="Fermer" class="sh-x" type="button">✕</button></div>
+<div class="grp"><span class="lbl">Décris ta musique</span>
+<textarea class="field" id="gmTxt" maxlength="600" placeholder="Ex : rap trap sombre, 90 BPM, piano et grosses basses, voix grave en français"></textarea>
+<div class="seg" id="gmLen"><button class="on" data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button></div>
+<label class="tgl"><input id="gmInstr" type="checkbox"/><span>Sans voix (instrumental)</span></label></div>
+<button class="go" id="gmGo" type="button">🎹 Créer la musique</button>
+<div class="info" hidden="" id="gmMsg"></div>
+<p class="hint" id="elSolde1"></p>
+</div></div>
+<!-- PARAMÈTRES AVANCÉS : IMAGES -->
+<div class="sheet" hidden="" id="shImg"><div aria-label="Paramètres des images" class="sh-in" role="dialog">
+<div class="sh-head"><b>🖼️ Images</b><button aria-label="Fermer" class="sh-x" type="button">✕</button></div>
+<div class="grp" id="selPanel"></div>
+<div class="grp" id="iaLogin">
+<span class="lbl">🔑 Connexion IA</span>
+<input aria-label="E-mail" autocomplete="email" class="field" id="iaMail" placeholder="ton e-mail" type="email"/>
+<button class="go small" id="iaSend" type="button">Recevoir le code</button>
+<input aria-label="Code" autocomplete="one-time-code" class="field" hidden="" id="iaCode" inputmode="numeric" placeholder="Code reçu"/>
+<button class="go small" hidden="" id="iaVerify" type="button">Valider</button>
+<div class="warn" hidden="" id="iaLoginMsg"></div>
+</div>
+<div hidden="" id="iaTools">
+<details class="rub" id="rtBox"><summary><i>✏️</i><span><b>Modifier une photo avec l'IA</b><small>Change le décor, la lumière, l'ambiance</small></span></summary><div class="rb">
+<div class="row"><label class="btn"><input accept="image/*" hidden="" id="rtFile" type="file"/>📷 Choisir</label><button class="btn" id="rtScene" type="button">Scène choisie</button></div>
+<div class="ia-grid" id="rtPrev"></div>
+<textarea class="field" id="rtTxt" maxlength="400" placeholder="Ce que l'IA doit changer…"></textarea>
+<div class="seg" id="rtForce"><button data-v=".4">Un peu</button><button class="on" data-v=".6">Moyen</button><button data-v=".8">Beaucoup</button></div>
+<button class="go small" id="rtGo" type="button">Modifier</button>
+<div class="info" hidden="" id="rtMsg"></div>
+<div class="ia-grid" id="rtOut"></div>
+</div></details>
+<details class="rub"><summary><i>🖼️</i><span><b>Créer une image</b><small>L'IA dessine ce que tu décris</small></span></summary><div class="rb">
+<textarea class="field" id="iaIdee" maxlength="600" placeholder="Ex : rappeur sur un toit la nuit"></textarea>
+<div class="row"><button class="go small" id="iaDraw" style="flex:1" type="button">Créer</button><button class="btn" id="iaFromLyrics" type="button">Avec les paroles</button></div>
+<div class="info" hidden="" id="iaDrawMsg"></div>
+<div class="ia-grid" id="iaDrawn"></div>
+</div></details>
+<details class="rub"><summary><i>📷</i><span><b>Photos gratuites</b><small>Banque de photos Pixabay</small></span></summary><div class="rb">
+<div class="row"><input aria-label="Recherche" class="field" id="iaQ" maxlength="100" placeholder="Ex : ville la nuit" style="flex:1"/><button class="btn" id="iaSearch" type="button">Chercher</button></div>
+<div class="info" hidden="" id="iaQMsg"></div>
+<div class="ia-grid" id="iaFound"></div>
+</div></details>
+<div class="grp" id="rwBox"><label class="tgl"><input id="rwOn" type="checkbox"/><span>⭐ Qualité ChatGPT <small id="rwSolde"></small></span></label></div>
+<p class="hint" id="iaWho"></p>
+<button class="btn" id="iaOut" type="button">Se déconnecter</button>
+</div>
+<details class="rub"><summary><i>🎥</i><span><b>Mouvement des photos</b><small>3D, zooms, travelling</small></span></summary><div class="rb"><div class="seg" id="moveSeg"><button class="on" data-v="3d">3D</button><button data-v="in">Zoom avant</button><button data-v="out">Zoom arrière</button><button data-v="pan">Travelling</button></div>
+<div class="sl"><input aria-label="Intensité 3D" id="depthAmt" max="100" min="0" type="range" value="60"/><output id="depthOut">60 %</output></div></div></details>
+<details class="rub"><summary><i>🔀</i><span><b>Transition</b><small>Le passage entre deux scènes</small></span></summary><div class="rb"><div class="seg" id="trSeg"><button class="on" data-v="fade">Fondu</button><button data-v="slide">Glissé</button><button data-v="zoom">Zoom</button><button data-v="flash">Flash</button><button data-v="black">Noir</button><button data-v="cut">Sèche</button></div></div></details>
+<button class="go" data-close="" type="button">OK</button>
+</div></div>
+<!-- PARAMÈTRES AVANCÉS : STYLE -->
+<div class="sheet" hidden="" id="shStyle"><div aria-label="Paramètres du style" class="sh-in" role="dialog">
+<div class="sh-head"><b>🪄 Style</b><button aria-label="Fermer" class="sh-x" type="button">✕</button></div>
+<details class="rub"><summary><i>🎨</i><span><b>Couleurs</b><small>Les couleurs du clip</small></span></summary><div class="rb"><div class="seg" id="gradeSeg"><button data-v="none">Naturel</button><button class="on" data-v="cine">Ciné</button><button data-v="bw">Noir et blanc</button><button data-v="warm">Chaud</button><button data-v="cold">Froid</button><button data-v="vivid">Vif</button></div></div></details>
+<details class="rub"><summary><i>⚡</i><span><b>Effets sur le beat</b><small>Ce qui bouge sur le rythme</small></span></summary><div class="rb"><div class="chk">
+<label><input checked="" data-fx="punch" type="checkbox"/>Zoom punch</label><label><input data-fx="flash" type="checkbox"/>Flash</label>
+<label><input data-fx="shake" type="checkbox"/>Secousse</label><label><input data-fx="glitch" type="checkbox"/>Glitch</label></div>
+<div class="sl"><input aria-label="Force des effets" id="fxAmt" max="100" min="0" type="range" value="50"/><output id="fxOut">50 %</output></div></div></details>
+<details class="rub"><summary><i>✨</i><span><b>Finitions</b><small>Grain, vignettage, bandes ciné</small></span></summary><div class="rb"><div class="chk">
+<label><input checked="" id="grain" type="checkbox"/>Grain</label><label><input checked="" id="vign" type="checkbox"/>Vignettage</label>
+<label><input id="bars" type="checkbox"/>Bandes ciné</label><label><input id="viz" type="checkbox"/>Onde sonore</label></div></div></details>
+<details class="rub"><summary><i>🔤</i><span><b>Titre</b><small>Titre du morceau et artiste</small></span></summary><div class="rb"><div class="row"><input aria-label="Titre" class="field" id="title" maxlength="40" style="flex:2" value="Nuit blanche"/><input aria-label="Artiste" class="field" id="artist" maxlength="30" style="flex:1" value="Mister Z"/></div></div></details>
+<details class="rub"><summary><i>🎤</i><span><b>Paroles</b><small>Les mots qui s'affichent</small></span></summary><div class="rb">
+<button class="btn" id="syncBtn" type="button">🎤 Caler les paroles avec l'IA</button>
+<label class="tgl"><input id="elPar" type="checkbox"/><span>⭐ Paroles précises (ElevenLabs)<small>Plus juste, environ 330 crédits la minute</small></span></label>
+<div class="info" hidden="" id="syncInfo"></div>
+<textarea aria-label="Paroles" class="field" id="lyrics">Dans la nuit je brille
 Le son monte, on décolle
 Tout le monde lève les mains
 C'est notre moment</textarea>
-      <div class="seg" id="fontSeg"><button data-v="Inter Tight" class="on">Moderne</button><button data-v="Bebas Neue">Affiche</button><button data-v="Playfair Display">Élégante</button><button data-v="Permanent Marker">Street</button></div>
-      <div class="seg" id="animSeg"><button data-v="words" class="on">Mot par mot</button><button data-v="fade">Apparition</button><button data-v="type">Machine à écrire</button></div>
-      <div class="seg" id="posSeg"><button data-v="top">Haut</button><button data-v="mid">Centre</button><button data-v="low" class="on">Bas</button></div></div>
-    <div class="grp"><span class="lbl">🗣️ Voix off (au début du clip)</span>
-      <textarea class="field" id="voTxt" maxlength="600" placeholder="Ex : Ce soir, Marseille ne dort pas…"></textarea>
-      <select class="field" id="voSel" aria-label="Voix"><option value="">Choisis une voix…</option></select>
-      <div class="row"><button class="go small" id="voGo" type="button" style="flex:1">Créer la voix</button><button class="btn red" id="voDel" type="button" hidden>Retirer</button></div>
-      <audio id="voPrev" controls hidden style="width:100%"></audio>
-      <div class="info" id="voMsg" hidden></div></div>
-    <button class="go" type="button" data-close>OK</button>
-  </div></div>
-</div>
+<div class="seg" id="fontSeg"><button class="on" data-v="Inter Tight">Moderne</button><button data-v="Bebas Neue">Affiche</button><button data-v="Playfair Display">Élégante</button><button data-v="Permanent Marker">Street</button></div>
+<div class="seg" id="animSeg"><button class="on" data-v="words">Mot par mot</button><button data-v="fade">Apparition</button><button data-v="type">Machine à écrire</button></div>
+<div class="seg" id="posSeg"><button data-v="top">Haut</button><button data-v="mid">Centre</button><button class="on" data-v="low">Bas</button></div></div></details>
+<details class="rub"><summary><i>🗣️</i><span><b>Voix off</b><small>Une voix qui parle au début du clip</small></span></summary><div class="rb">
+<textarea class="field" id="voTxt" maxlength="600" placeholder="Ex : Ce soir, Marseille ne dort pas…"></textarea>
+<select aria-label="Voix" class="field" id="voSel"><option value="">Choisis une voix…</option></select>
+<div class="row"><button class="go small" id="voGo" style="flex:1" type="button">Créer la voix</button><button class="btn red" hidden="" id="voDel" type="button">Retirer</button></div>
+<audio controls="" hidden="" id="voPrev" style="width:100%"></audio>
+<div class="info" hidden="" id="voMsg"></div></div></details>
+<button class="go" data-close="" type="button">OK</button>
+</div></div>
+
 <audio id="vo" playsinline preload="auto"></audio>
 <audio id="au" playsinline preload="auto"></audio>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -745,7 +779,7 @@ function renderSel() {
   const off = $('#offR'); if (off) off.oninput = e => { m.offset = +e.target.value; $('#offO').textContent = m.offset.toFixed(1) + ' s'; try { m.el.currentTime = m.offset; } catch {} setTimeout(redraw, 120); };
   const swap = d => { const j = S.sel + d; if (j < 0 || j >= S.media.length) return; [S.media[S.sel], S.media[j]] = [S.media[j], S.media[S.sel]]; S.sel = j; renderReel(); renderSel(); redraw(); saveMedia(); };
   const mv = $('#rwMove'); if (mv) mv.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord (plus bas)'); $('#iaLogin').scrollIntoView({ behavior: 'smooth' }); return; } rwBouger(m); };
-  const sr = $('#scRt'); if (sr) sr.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord (plus bas)'); $('#iaLogin').scrollIntoView({ behavior: 'smooth' }); return; } $('#rtScene').click(); $('#rtBox').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#rtTxt').focus(), 400); };
+  const sr = $('#scRt'); if (sr) sr.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord (plus bas)'); $('#iaLogin').scrollIntoView({ behavior: 'smooth' }); return; } $('#rtBox').open = true; $('#rtScene').click(); $('#rtBox').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#rtTxt').focus(), 400); };
   $('#mvL').onclick = () => swap(-1); $('#mvR').onclick = () => swap(1);
   $('#del').onclick = () => { if (S.media.length <= 1) { $('#del').textContent = 'Il faut garder au moins une scène'; setTimeout(() => { const d = $('#del'); if (d) d.textContent = 'Supprimer'; }, 2200); return; } const gone = S.media.splice(S.sel, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } S.sel = Math.max(0, S.sel - 1); renderReel(); renderSel(); redraw(); };
 }
@@ -1027,7 +1061,12 @@ async function rwVideoDans(url, nom) {
   if (i >= 0) { S.media[i] = m; S.sel = i; } else { if (S.media.every(x => x.demo)) S.media = []; S.media.push(m); S.sel = S.media.length - 1; }
   renderReel(); renderSel(); redraw(); saveMedia(); toast('✅ Ta photo bouge ! La scène est devenue une vidéo');
 }
+let rwEnCours = false;
 async function rwBouger(m) {
+  if (rwEnCours) { toast('Une vidéo est déjà en cours de création'); return; }
+  rwEnCours = true; try { await rwBouger2(m); } finally { rwEnCours = false; }
+}
+async function rwBouger2(m) {
   const iw = m.small.width, ih = m.small.height; if (iw / ih > 2.5 || iw / ih < .4) { toast('Photo trop étirée pour être animée'); return; }
   if (!(await rwAccord('video', 'Transformer cette photo en vraie vidéo de 5 secondes.'))) return;
   if (!m.name || S.media.filter(x => x.name === m.name).length > 1) m.name = (m.name || 'Photo') + ' #' + Date.now().toString(36);
@@ -1145,7 +1184,7 @@ $('#aGo').onclick = async () => {
       const added = await addImages(got, 'IA'); saveMedia();
       if (added.length && !SKIP.img) { mark('img'); await depthAll(added, t => set('img', '🖼️ ' + t)); }
       if (SKIP.img) { added.forEach(m => m.pending = false); renderReel(); $('#moveSeg button[data-v="in"]').click(); }
-      set('img', added.length ? `🖼️ ${added.length} images ajoutées ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
+      set('img', added.length ? `🖼️ ${added.length} image${added.length > 1 ? 's' : ''} ajoutée${added.length > 1 ? 's' : ''} ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
     }
     // 3. Style
     set('sty', '🎨 Choix du style…'); if (!S.styled) autoStyle(amb); set('sty', '🎨 Style, couleurs et effets choisis ✓', 'ok');
@@ -1176,6 +1215,7 @@ $('#wNext').onclick = () => { if (wstep + 1 <= maxStep()) goStep(wstep + 1); };
 document.querySelectorAll('#dots button').forEach(b => b.onclick = () => { const k = +b.dataset.s; if (k <= maxStep()) goStep(k); });
 function openSheet(id) { const sh = $('#' + id); sh.hidden = false; document.body.classList.add('sheet-open'); if (id === 'shImg') renderSel(); }
 function closeSheets() { document.querySelectorAll('.sheet').forEach(sh => { sh.hidden = true; }); document.body.classList.remove('sheet-open'); if (!au.paused && wstep === 1) stop(); }
+document.querySelectorAll('details.rub').forEach(d => d.addEventListener('toggle', () => { if (d.open) d.closest('.sh-in').querySelectorAll('details.rub[open]').forEach(o => { if (o !== d) o.open = false; }); }));
 document.querySelectorAll('[data-sheet]').forEach(b => b.onclick = () => openSheet(b.dataset.sheet));
 document.querySelectorAll('.sheet').forEach(sh => { sh.onclick = e => { if (e.target === sh || e.target.closest('.sh-x,[data-close]')) closeSheets(); }; });
 $('#listen').onclick = () => { if (au.paused) { try { au.currentTime = S.from; } catch {} play(); $('#listen').textContent = '❚❚ Pause'; } else { stop(); $('#listen').textContent = '▶ Écouter ce passage'; } };
@@ -1186,8 +1226,9 @@ $('#shStyle').addEventListener('click', e => { if (e.target.closest('.seg button
 const onTxt = id => { const b = document.querySelector(id + ' button.on'); return b ? b.textContent : ''; };
 function styleCard(nom, phrase) {
   const c = $('#styleCard'); if (!S.styled) { c.hidden = true; return; }
-  const fx = [...document.querySelectorAll('[data-fx]:checked')].map(x => x.parentElement.textContent.trim());
-  const chips = [onTxt('#gradeSeg'), 'Coupes ' + onTxt('#cutSeg').toLowerCase(), onTxt('#trSeg'), onTxt('#fontSeg'), ...fx].filter(Boolean);
+  const fx = [...document.querySelectorAll('[data-fx]:checked')].map(x => 'Effet ' + x.parentElement.textContent.trim().toLowerCase());
+  const coupes = { Lent: 'Coupes lentes', Normal: 'Coupes normales', Rapide: 'Coupes rapides' }[onTxt('#cutSeg')] || '';
+  const chips = ['Couleurs ' + onTxt('#gradeSeg').toLowerCase(), coupes, 'Transition ' + onTxt('#trSeg').toLowerCase(), 'Police ' + onTxt('#fontSeg').toLowerCase(), ...fx].filter(Boolean);
   if (nom) c.dataset.nom = nom; if (phrase !== undefined) c.dataset.phrase = phrase || '';
   c.innerHTML = `<b>🪄 ${esc(c.dataset.nom || 'Ton style')}</b>${c.dataset.phrase ? `<p>${esc(c.dataset.phrase)}</p>` : ''}<div class="chips">${chips.map(t => `<span>${esc(t)}</span>`).join('')}</div>`;
   c.hidden = false;
@@ -1270,7 +1311,7 @@ $('#voDel').onclick = () => { setVoix(null); etatPut({ id: 'voix', blob: null })
 /* ================= FABRICATION ================= */
 let rec = null, recInfo = null;
 const recWarn = t => { const w = $('#recWarn'); w.hidden = !t; w.textContent = t || ''; };
-function lockUI(on) { document.body.classList.toggle('recording', on); $('#rec').disabled = on; $('#rec').textContent = on ? 'Fabrication de la vidéo…' : '🔁 Refaire la vidéo avec mes retouches'; if (on) $('#rec').hidden = false; $('#recStop').hidden = !on; $('#rbar').hidden = !on; }
+function lockUI(on) { if (on) $('#recHint').hidden = false; document.body.classList.toggle('recording', on); $('#rec').disabled = on; $('#rec').textContent = on ? 'Fabrication de la vidéo…' : '🔁 Refaire la vidéo avec mes retouches'; if (on) $('#rec').hidden = false; $('#recStop').hidden = !on; $('#rbar').hidden = !on; }
 function finishRec(cancel) { if (!rec) return; recInfo.cancel = !!cancel; if (rec.state !== 'inactive') rec.stop(); }
 $('#recStop').onclick = () => { stop(); finishRec(true); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && rec) { stop(); finishRec(true); recWarn('La fabrication a été arrêtée car tu as quitté l\'appli. Reste sur cette page jusqu\'à la fin.'); } });
@@ -1294,6 +1335,8 @@ $('#rec').onclick = async () => {
     const sh = $('#shareNow'); if (sh) sh.onclick = () => partager(blob, name);
     const ok = await dbPut(clip); if (!ok) recWarn('Clip prêt, mais il n\'a pas pu être gardé dans « Mes clips » (mémoire pleine). Télécharge-le maintenant.');
     S.clips.unshift(clip); renderLib();
+    const af = $('#ap-fin'); if (af) { af.className = 'ok'; af.textContent = '🎬 Ton clip est prêt ✓ (juste en dessous)'; }
+    $('#recHint').hidden = true; $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   stop(); lockUI(true);
   try { au.currentTime = S.from; } catch {}
