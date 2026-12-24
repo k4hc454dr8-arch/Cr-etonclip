@@ -370,7 +370,7 @@ async function loadAudioFile(file) {
   try {
     const arr = await file.arrayBuffer(), tmp = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 16000, 16000); // 16 kHz : 3 fois moins de mémoire, suffisant pour le rythme et les paroles
     const buf = await new Promise((res, rej) => { const p = tmp.decodeAudioData(arr, res, rej); if (p && p.then) p.then(res, rej); });
-    analyse(buf); if ($('#lyrics').value.startsWith('Dans la nuit je brille')) $('#lyrics').value = ''; if ($('#aGo')) $('#aGo').textContent = '✨ Créer mon clip'; if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; S.userMusic = true; extentUI();
+    analyse(buf); if ($('#lyrics').value.startsWith('Dans la nuit je brille')) $('#lyrics').value = ''; if ($('#aGo')) $('#aGo').textContent = '✨ Créer mon clip'; if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; S.userMusic = true; S.musicName = file.name; extentUI();
     const nm = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40); if (nm && $('#title').value === 'Nuit blanche') { $('#title').value = nm; if ($('#artist').value === 'Mister Z') $('#artist').value = ''; }
     if (typeof autoMusicUI === 'function') autoMusicUI(file.name, buf.duration);
     if (!file._restored && typeof etatPut === 'function') etatPut({ id: 'musique', name: file.name, blob: file }).catch(() => {});
@@ -714,10 +714,14 @@ async function calerServeur(say) {
   const words = (j.mots || []).map(m => ({ w: String(m.w || '').trim(), s: (+m.s || 0) + from, e: (+m.e || +m.s || 0) + from })).filter(x => x.w && !/^\[.*\]$|^\(.*\)$|♪/.test(x.w));
   if (words.length < 3) return 'none';
   S.sync = lignes(words); $('#lyrics').value = S.sync.map(l => l.words.map(w => w.w).join(' ')).join('\n');
-  syncNote(); redraw(); return 'ok';
+  garderParoles(); syncNote(); redraw(); return 'ok';
 }
+const cleParoles = () => (S.musicName || '') + '|' + S.from + '|' + S.len;
+function garderParoles() { try { localStorage.setItem('melody_par', JSON.stringify({ k: cleParoles(), lyrics: $('#lyrics').value, sync: S.sync })); } catch {} }
+function retrouverParoles() { try { const p = JSON.parse(localStorage.getItem('melody_par') || 'null'); if (p && p.k === cleParoles() && p.sync && p.sync.length) { S.sync = p.sync; $('#lyrics').value = p.lyrics; syncNote(); return true; } } catch {} return false; }
 async function caler(say) {
   if (!S.buf) return 'none';
+  if (retrouverParoles()) return 'ok';
   if (ses.get()) { try { return await calerServeur(say); } catch (e) { if (MOBILE) throw e; } }
   if (MOBILE) return 'login';
   if (!asr) {
@@ -865,8 +869,8 @@ $('#aAmb').addEventListener('input', () => { try { localStorage.setItem('melody_
 try { $('#aAmb').value = localStorage.getItem('melody_amb') || ''; } catch {}
 stepsUI();
 // Si l'appli a redémarré pendant une création (mémoire du téléphone), on passe l'étape fautive la fois suivante
-const SKIP = {};
-try { const k = localStorage.getItem('melody_auto'); if (k) { SKIP[k] = true; localStorage.removeItem('melody_auto'); const pr = $('#aProg'); pr.hidden = false; pr.innerHTML = `<div class="on">⚠ L'appli a redémarré pendant « ${k === 'par' ? 'Paroles' : 'Images en 3D'} » : ton téléphone a manqué de mémoire. Touche « Créer mon clip » : cette fois, on passe ${k === 'par' ? 'les paroles automatiques' : 'la 3D'}.</div>`; } } catch {}
+const SKIP = { img: /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) };
+try { const k = localStorage.getItem('melody_auto'); if (k) { SKIP[k] = true; localStorage.removeItem('melody_auto'); const pr = $('#aProg'); pr.hidden = false; pr.innerHTML = `<div class="on">⚠ L'appli a redémarré pendant « ${k === 'par' ? 'Paroles' : 'Images'} » : ton téléphone a manqué de mémoire. Touche « Créer mon clip » : cette fois, on passe ${k === 'par' ? 'les paroles automatiques' : 'la 3D'}.</div>`; } } catch {}
 const mark = k => { try { k ? localStorage.setItem('melody_auto', k) : localStorage.removeItem('melody_auto'); } catch {} };
 $('#aMusic').onchange = e => { const f = e.target.files[0]; if (f) loadAudioFile(f); e.target.value = ''; };
 $('#aPhotos').onchange = e => { importMedia(e.target.files); e.target.value = ''; };
@@ -944,9 +948,9 @@ $('#aGo').onclick = async () => {
           try { const j = await melodie({ action: 'banque', q: mots.slice(0, n).join(' '), sens: fmtV === '169' ? 'paysage' : 'portrait' }); got = got.concat(j.photos.map(p => p.url).filter(u => !got.includes(u))).slice(0, need); } catch {}
         }
       }
-      const added = await addImages(got, 'IA');
+      const added = await addImages(got, 'IA'); saveMedia();
       if (added.length && !SKIP.img) { mark('img'); await depthAll(added, t => set('img', '🖼️ ' + t)); }
-      if (SKIP.img) $('#moveSeg button[data-v="in"]').click();
+      if (SKIP.img) { added.forEach(m => m.pending = false); renderReel(); $('#moveSeg button[data-v="in"]').click(); }
       set('img', added.length ? `🖼️ ${added.length} images ajoutées ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
     }
     // 3. Style
