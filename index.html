@@ -227,7 +227,9 @@ body.sheet-open{overflow:hidden}
 .sh-in{background:#141026;gap:10px;border-top:1px solid rgba(255,255,255,.08)}
 .sh-in::before{content:"";justify-self:center;width:42px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:6px}
 .sh-head{background:#141026}
-.sh-head b{font-size:22px}
+.sh-head b{font-size:22px;flex:1;text-align:center}
+.sh-head .sh-x{font-size:30px;line-height:1;padding-bottom:3px;font-weight:300}
+.sh-pad{width:40px;flex:none}
 .sh-x{background:rgba(255,255,255,.08)}
 .grp,.rub{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:20px}
 .grp{padding:14px}
@@ -353,7 +355,7 @@ body.sheet-open{overflow:hidden}
 
   <!-- PARAMÈTRES AVANCÉS : MUSIQUE -->
   <div class="sheet" id="shMusic" hidden><div class="sh-in" role="dialog" aria-label="Paramètres de la musique">
-    <div class="sh-head"><b>🎵 Musique</b><button class="sh-x" type="button" aria-label="Fermer">✕</button></div>
+    <div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>🎵 Musique</b><span class="sh-pad"></span></div>
     <div class="grp"><span class="lbl">Durée du clip</span><div class="seg" id="lenSeg"><button data-v="15">15 s</button><button data-v="30" class="on">30 s</button><button data-v="60">1 min</button><button data-v="0">Toute</button></div></div>
     <div class="grp"><span class="lbl">Passage choisi</span>
       <div class="sl" id="fromRow" hidden><input type="range" id="fromR" min="0" max="0" step=".5" value="0" aria-label="Début du passage"><output id="fromO">0:00</output></div>
@@ -366,7 +368,7 @@ body.sheet-open{overflow:hidden}
 
  <!-- CRÉER UNE MUSIQUE (ElevenLabs) -->
 <div class="sheet" hidden="" id="shGen"><div aria-label="Créer une musique" class="sh-in" role="dialog">
-<div class="sh-head"><b>🎹 Créer ta musique</b><button aria-label="Fermer" class="sh-x" type="button">✕</button></div>
+<div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>🎹 Créer ta musique</b><span class="sh-pad"></span></div>
 <div class="grp"><span class="lbl">Décris ta musique</span>
 <textarea class="field" id="gmTxt" maxlength="600" placeholder="Ex : rap trap sombre, 90 BPM, piano et grosses basses, voix grave en français"></textarea>
 <div class="seg" id="gmLen"><button class="on" data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button></div>
@@ -377,7 +379,7 @@ body.sheet-open{overflow:hidden}
 </div></div>
 <!-- PARAMÈTRES AVANCÉS : IMAGES -->
 <div class="sheet" hidden="" id="shImg"><div aria-label="Paramètres des images" class="sh-in" role="dialog">
-<div class="sh-head"><b>🖼️ Images</b><button aria-label="Fermer" class="sh-x" type="button">✕</button></div>
+<div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>🖼️ Images</b><span class="sh-pad"></span></div>
 <div class="grp" id="selPanel"></div>
 <div class="grp" id="iaLogin">
 <span class="lbl">🔑 Connexion IA</span>
@@ -420,7 +422,7 @@ body.sheet-open{overflow:hidden}
 </div></div>
 <!-- PARAMÈTRES AVANCÉS : STYLE -->
 <div class="sheet" hidden="" id="shStyle"><div aria-label="Paramètres du style" class="sh-in" role="dialog">
-<div class="sh-head"><b>🪄 Style</b><button aria-label="Fermer" class="sh-x" type="button">✕</button></div>
+<div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>🪄 Style</b><span class="sh-pad"></span></div>
 <details class="rub"><summary><i>🎨</i><span><b>Couleurs</b><small>Les couleurs du clip</small></span></summary><div class="rb"><div class="seg" id="gradeSeg"><button data-v="none">Naturel</button><button class="on" data-v="cine">Ciné</button><button data-v="bw">Noir et blanc</button><button data-v="warm">Chaud</button><button data-v="cold">Froid</button><button data-v="vivid">Vif</button></div></div></details>
 <details class="rub"><summary><i>⚡</i><span><b>Effets sur le beat</b><small>Ce qui bouge sur le rythme</small></span></summary><div class="rb"><div class="chk">
 <label><input checked="" data-fx="punch" type="checkbox"/>Zoom punch</label><label><input data-fx="flash" type="checkbox"/>Flash</label>
@@ -451,7 +453,7 @@ C'est notre moment</textarea>
 </div></div>
   <!-- MON COMPTE -->
   <div class="sheet" id="shCompte" hidden><div class="sh-in" role="dialog" aria-label="Mon compte">
-    <div class="sh-head"><b>⚙️ Mon compte</b><button class="sh-x" type="button" aria-label="Fermer">✕</button></div>
+    <div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>⚙️ Mon compte</b><span class="sh-pad"></span></div>
     <div id="cpLogin"></div>
     <div class="grp" id="cpMoi"></div>
     <div class="grp" id="cpCredBox"><span class="lbl">💳 Mes crédits IA</span><div id="cpCred" class="cred"></div></div>
@@ -477,7 +479,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261224165210';
+const APP_V = '20261224180143';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -1332,11 +1334,17 @@ async function supprimerProjet(p) {
 $('#wBack').onclick = () => goStep(wstep - 1);
 $('#wNext').onclick = () => { if (wstep + 1 <= maxStep()) goStep(wstep + 1); };
 document.querySelectorAll('#dots button').forEach(b => b.onclick = () => { const k = +b.dataset.s; if (k <= maxStep()) goStep(k); });
-function openSheet(id) { const sh = $('#' + id); sh.hidden = false; document.body.classList.add('sheet-open'); if (id === 'shImg') renderSel(); }
-function closeSheets() { document.querySelectorAll('.sheet').forEach(sh => { sh.hidden = true; }); document.body.classList.remove('sheet-open'); if (!au.paused && wstep === 1) stop(); }
+const pileFeuilles = [];
+function openSheet(id) { const sh = $('#' + id); if (!sh.hidden) return; sh.hidden = false; pileFeuilles.push(id); sh.parentNode.append(sh); document.body.classList.add('sheet-open'); if (id === 'shImg') renderSel(); }
+function retourFeuille() {
+  const id = pileFeuilles.pop(); if (id) $('#' + id).hidden = true;
+  if (pileFeuilles.length) { if (pileFeuilles[pileFeuilles.length - 1] === 'shImg') renderSel(); return; }
+  closeSheets();
+}
+function closeSheets() { pileFeuilles.length = 0; document.querySelectorAll('.sheet').forEach(sh => { sh.hidden = true; }); document.body.classList.remove('sheet-open'); if (!au.paused && wstep === 1) stop(); }
 document.querySelectorAll('details.rub').forEach(d => d.addEventListener('toggle', () => { if (d.open) d.closest('.sh-in').querySelectorAll('details.rub[open]').forEach(o => { if (o !== d) o.open = false; }); }));
 document.querySelectorAll('[data-sheet]').forEach(b => b.onclick = () => openSheet(b.dataset.sheet));
-document.querySelectorAll('.sheet').forEach(sh => { sh.onclick = e => { if (e.target === sh || e.target.closest('.sh-x,[data-close]')) closeSheets(); }; });
+document.querySelectorAll('.sheet').forEach(sh => { sh.onclick = e => { if (e.target === sh || e.target.closest('.sh-x,[data-close]')) retourFeuille(); }; });
 $('#listen').onclick = () => { if (au.paused) { try { au.currentTime = S.from; } catch {} play(); $('#listen').textContent = '❚❚ Pause'; } else { stop(); $('#listen').textContent = '▶ Écouter ce passage'; } };
 au.addEventListener('pause', () => { $('#listen').textContent = '▶ Écouter ce passage'; });
 // Une retouche manuelle du style compte comme un style choisi : l'IA ne l'écrase pas
