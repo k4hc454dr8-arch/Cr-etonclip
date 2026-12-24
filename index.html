@@ -258,6 +258,20 @@ body.sheet-open{overflow:hidden}
 .advb::after{content:"›";font-size:22px;color:var(--mute);line-height:1}
 .prog{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:18px}
 .lib .it{background:rgba(255,255,255,.05);border-radius:14px}
+.home{position:relative}
+.hcompte{position:absolute;top:2px;right:0;z-index:3;width:46px;height:46px;border-radius:15px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);font-size:20px}
+.projs{display:grid;gap:8px}
+.proj{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:10px 12px}
+.proj.cur{border-color:rgba(255,111,89,.5)}
+.proj .pi{flex:none;width:44px;height:44px;border-radius:13px;background:var(--grad);display:grid;place-items:center;font-size:20px}
+.proj .pt{flex:1;min-width:0;display:grid;text-align:left;background:none;border:0;color:var(--ink);padding:0;cursor:pointer;font:inherit}
+.proj .pt b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj .pt small{color:var(--mute)}
+.proj .px{flex:none;width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.06);font-size:17px}
+.cred{display:grid;gap:8px}
+.cred div{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(0,0,0,.2);border-radius:12px;padding:10px 12px}
+.cred a{color:var(--coral);font-weight:700;text-decoration:none}
+#cpMoi b{font-size:16px}
 </style>
 </head>
 <body>
@@ -265,12 +279,16 @@ body.sheet-open{overflow:hidden}
 
   <!-- ACCUEIL -->
   <section class="home" id="vHome">
+    <button class="hcompte" id="hCompte" type="button" data-sheet="shCompte" aria-label="Mon compte et réglages">⚙️</button>
     <div class="hero">
       <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <h1 class="brand">Melody<span>Studio</span></h1>
       <p class="tag">Ta musique. Tes images.<br>Un vrai clip, en 4 étapes.</p>
       <button class="go big" id="hStart" type="button">🎬 Créer un clip</button>
-      <button class="ghost" id="hResume" type="button" hidden>Reprendre mon clip en cours</button>
+    </div>
+    <div class="card" id="projBox" hidden>
+      <h2>Mes clips en cours</h2>
+      <div class="projs" id="projs"></div>
     </div>
     <div class="card">
       <h2>Mes clips</h2>
@@ -319,7 +337,7 @@ body.sheet-open{overflow:hidden}
     </div>
 
     <div class="step" id="w4" hidden>
-      <div id="autoLogin"><button class="link" type="button" data-sheet="shImg">🔑 Connecte-toi pour que l'IA crée les images et les paroles</button></div>
+      <div id="autoLogin"><button class="link" type="button" data-sheet="shCompte">🔑 Connecte-toi pour que l'IA crée les images et les paroles</button></div>
       <button class="go lockable" id="aGo" type="button">✨ Créer mon clip</button>
       <div class="prog" id="aProg" hidden></div>
       <button class="go" id="rec" hidden>🔁 Refaire la vidéo</button>
@@ -369,6 +387,7 @@ body.sheet-open{overflow:hidden}
 <button class="go small" hidden="" id="iaVerify" type="button">Valider</button>
 <div class="warn" hidden="" id="iaLoginMsg"></div>
 </div>
+<button class="link" id="imgLogin" type="button" data-sheet="shCompte">🔑 Connecte-toi pour utiliser l'IA (Mon compte)</button>
 <div hidden="" id="iaTools">
 <details class="rub" id="rtBox"><summary><i>✏️</i><span><b>Modifier une photo avec l'IA</b><small>Change le décor, la lumière, l'ambiance</small></span></summary><div class="rb">
 <div class="row"><label class="btn"><input accept="image/*" hidden="" id="rtFile" type="file"/>📷 Choisir</label><button class="btn" id="rtScene" type="button">Scène choisie</button></div>
@@ -430,14 +449,35 @@ C'est notre moment</textarea>
 <div class="info" hidden="" id="voMsg"></div></div></details>
 <button class="go" data-close="" type="button">OK</button>
 </div></div>
+  <!-- MON COMPTE -->
+  <div class="sheet" id="shCompte" hidden><div class="sh-in" role="dialog" aria-label="Mon compte">
+    <div class="sh-head"><b>⚙️ Mon compte</b><button class="sh-x" type="button" aria-label="Fermer">✕</button></div>
+    <div id="cpLogin"></div>
+    <div class="grp" id="cpMoi"></div>
+    <div class="grp" id="cpCredBox"><span class="lbl">💳 Mes crédits IA</span><div id="cpCred" class="cred"></div></div>
+    <div class="grp"><span class="lbl">🎬 Mes clips</span><p class="hint" id="cpClips"></p></div>
+    <p class="hint" id="cpVer"></p>
+    <button class="go" type="button" data-close>OK</button>
+  </div></div>
 </div>
 <audio id="vo" playsinline preload="auto"></audio>
 <audio id="au" playsinline preload="auto"></audio>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
+/* Projets : chaque clip en cours a ses propres musique, photos, paroles et réglages */
+const PJ = { list() { try { return JSON.parse(localStorage.getItem('melody_projets') || '[]'); } catch { return []; } }, save(l) { try { localStorage.setItem('melody_projets', JSON.stringify(l)); } catch {} } };
+let PROJ = 'p0'; try { PROJ = localStorage.getItem('melody_proj') || 'p0'; } catch {}
+const K = (n, id = PROJ) => id === 'p0' ? n : n + ':' + id;
+const LK = (n, id = PROJ) => id === 'p0' ? 'melody_' + n : 'melody_' + n + ':' + id;
+function projetMaj(nom, garderDate) {
+  const l = PJ.list(); let p = l.find(x => x.id === PROJ);
+  if (!p) { p = { id: PROJ, date: Date.now() }; l.unshift(p); }
+  if (nom) p.nom = nom; if (!garderDate) p.date = Date.now();
+  l.sort((a, b) => b.date - a.date); PJ.save(l);
+}
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261224143724';
+const APP_V = '20261224144620';
 (async () => {
   try {
     const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
@@ -534,7 +574,7 @@ async function loadAudioFile(file) {
     analyse(buf); if ($('#lyrics').value.startsWith('Dans la nuit je brille')) $('#lyrics').value = ''; if ($('#aGo')) $('#aGo').textContent = '✨ Créer mon clip'; if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; S.userMusic = true; S.musicName = file.name; extentUI();
     const nm = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40); if (nm && $('#title').value === 'Nuit blanche') { $('#title').value = nm; if ($('#artist').value === 'Mister Z') $('#artist').value = ''; }
     if (typeof autoMusicUI === 'function') autoMusicUI(file.name, buf.duration);
-    if (!file._restored && typeof etatPut === 'function') etatPut({ id: 'musique', name: file.name, blob: file }).catch(() => {});
+    if (!file._restored && typeof etatPut === 'function') { etatPut({ id: K('musique'), name: file.name, blob: file }).catch(() => {}); projetMaj(file.name.replace(/\.\w+$/, '')); }
     $('#mInfo').textContent = `${file.name} · ${fmt(buf.duration)} · ${S.beats.length} temps forts détectés`;
     stop(); draw(0);
   } catch { $('#mInfo').textContent = 'Impossible de lire ce fichier. Essaie un MP3 ou un M4A.'; }
@@ -788,8 +828,8 @@ function renderSel() {
   const sp = $('#spSeg'); if (sp) sp.onclick = e => { const b = e.target.closest('button'); if (!b) return; m.speed = +b.dataset.v; renderSel(); };
   const off = $('#offR'); if (off) off.oninput = e => { m.offset = +e.target.value; $('#offO').textContent = m.offset.toFixed(1) + ' s'; try { m.el.currentTime = m.offset; } catch {} setTimeout(redraw, 120); };
   const swap = d => { const j = S.sel + d; if (j < 0 || j >= S.media.length) return; [S.media[S.sel], S.media[j]] = [S.media[j], S.media[S.sel]]; S.sel = j; renderReel(); renderSel(); redraw(); saveMedia(); };
-  const mv = $('#rwMove'); if (mv) mv.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord (plus bas)'); $('#iaLogin').scrollIntoView({ behavior: 'smooth' }); return; } rwBouger(m); };
-  const sr = $('#scRt'); if (sr) sr.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord (plus bas)'); $('#iaLogin').scrollIntoView({ behavior: 'smooth' }); return; } $('#rtBox').open = true; $('#rtScene').click(); $('#rtBox').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#rtTxt').focus(), 400); };
+  const mv = $('#rwMove'); if (mv) mv.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord'); openSheet('shCompte'); return; } rwBouger(m); };
+  const sr = $('#scRt'); if (sr) sr.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord'); openSheet('shCompte'); return; } $('#rtBox').open = true; $('#rtScene').click(); $('#rtBox').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#rtTxt').focus(), 400); };
   $('#mvL').onclick = () => swap(-1); $('#mvR').onclick = () => swap(1);
   $('#del').onclick = () => { if (S.media.length <= 1) { $('#del').textContent = 'Il faut garder au moins une scène'; setTimeout(() => { const d = $('#del'); if (d) d.textContent = 'Supprimer'; }, 2200); return; } const gone = S.media.splice(S.sel, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } S.sel = Math.max(0, S.sel - 1); renderReel(); renderSel(); redraw(); };
 }
@@ -878,8 +918,8 @@ async function calerServeur(say, action = 'paroles') {
   garderParoles(); syncNote(); redraw(); return 'ok';
 }
 const cleParoles = () => (S.musicName || '') + '|' + S.from + '|' + S.len;
-function garderParoles() { try { localStorage.setItem('melody_par', JSON.stringify({ k: cleParoles(), lyrics: $('#lyrics').value, sync: S.sync })); } catch {} }
-function retrouverParoles() { try { const p = JSON.parse(localStorage.getItem('melody_par') || 'null'); if (p && p.k === cleParoles() && p.sync && p.sync.length) { S.sync = p.sync; $('#lyrics').value = p.lyrics; syncNote(); return true; } } catch {} return false; }
+function garderParoles() { try { localStorage.setItem(LK('par'), JSON.stringify({ k: cleParoles(), lyrics: $('#lyrics').value, sync: S.sync })); } catch {} }
+function retrouverParoles() { try { const p = JSON.parse(localStorage.getItem(LK('par')) || 'null'); if (p && p.k === cleParoles() && p.sync && p.sync.length) { S.sync = p.sync; $('#lyrics').value = p.lyrics; syncNote(); return true; } } catch {} return false; }
 async function caler(say) {
   if (!S.buf) return 'none';
   if (retrouverParoles()) return 'ok';
@@ -938,7 +978,8 @@ async function melodie(body) {
 }
 const msg = (id, t, warn) => { const e = $(id); e.hidden = !t; e.textContent = t || ''; };
 async function iaUI() {
-  const s = ses.get(); $('#iaLogin').hidden = !!s; $('#iaTools').hidden = !s; $('#autoLogin').hidden = !!s; if (s) { $('#iaWho').textContent = 'Connecté : ' + (s.email || ''); rwSolde(); }
+  const s = ses.get(); $('#iaLogin').hidden = !!s; $('#iaTools').hidden = !s; $('#autoLogin').hidden = !!s; $('#imgLogin').hidden = !!s; $('#iaOut').hidden = !s; $('#cpCredBox').hidden = !s;
+  $('#cpMoi').hidden = !s; if (s) $('#cpMoi').innerHTML = `<span class="lbl">👤 Connecté</span><b>${esc(s.email || '')}</b>`; if (s) { $('#iaWho').textContent = 'Connecté : ' + (s.email || ''); rwSolde(); }
 }
 $('#iaSend').onclick = async () => {
   const email = $('#iaMail').value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(email)) { msg('#iaLoginMsg', 'Écris une adresse e-mail valide.'); return; }
@@ -1111,8 +1152,8 @@ function stepsUI() {
   const n = $('#wNext'); if (n) { n.disabled = wstep >= 1 && wstep + 1 > mx; n.textContent = wstep === 1 && !S.userMusic ? 'Choisis d\'abord ta musique' : wstep === 3 && mx < 4 ? 'Écris 2 ou 3 mots' : 'Suivant →'; }
   document.querySelectorAll('#dots button').forEach(b => { const k = +b.dataset.s; b.classList.toggle('cur', k === wstep); b.classList.toggle('done', k < wstep || (k <= mx && k !== wstep && k < mx)); b.disabled = k > mx; });
 }
-$('#aAmb').addEventListener('input', () => { try { localStorage.setItem('melody_amb', $('#aAmb').value); } catch {} S.styled = false; S.ambIA = null; $('#styleCard').hidden = true; stepsUI(); });
-try { $('#aAmb').value = localStorage.getItem('melody_amb') || ''; } catch {}
+$('#aAmb').addEventListener('input', () => { try { localStorage.setItem(LK('amb'), $('#aAmb').value); } catch {} S.styled = false; S.ambIA = null; $('#styleCard').hidden = true; stepsUI(); });
+try { $('#aAmb').value = localStorage.getItem(LK('amb')) || ''; } catch {}
 stepsUI();
 // Si l'appli a redémarré pendant une création (mémoire du téléphone), on passe l'étape fautive la fois suivante
 const SKIP = { img: /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) };
@@ -1209,26 +1250,61 @@ $('#aGo').onclick = async () => {
   finally { mark(null); go.disabled = false; go.textContent = '✨ Recréer mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); }
 };
 
+/* ================= MON COMPTE ================= */
+$('#cpLogin').append($('#iaLogin')); $('#cpMoi').after($('#iaOut')); $('#iaWho').style.display = 'none';
+async function compte() {
+  const n = S.clips ? S.clips.length : 0;
+  $('#cpClips').textContent = n ? `${n} clip${n > 1 ? 's' : ''} fabriqué${n > 1 ? 's' : ''}, gardé${n > 1 ? 's' : ''} sur ce téléphone.` : 'Aucun clip fabriqué pour l\'instant.';
+  $('#cpVer').textContent = 'Version du ' + APP_V.slice(0, 8).replace(/(\d{4})(\d\d)(\d\d)/, '$3/$2/$1') + ' · mise à jour automatique';
+  if (!ses.get()) return;
+  const c = $('#cpCred'); c.innerHTML = '<p class="hint">Lecture des crédits…</p>';
+  const [rw, el] = await Promise.all([melodie({ action: 'rw_solde' }).catch(() => null), melodie({ action: 'el_solde' }).catch(() => null)]);
+  const ligne = (nom, r, lien) => `<div><span><b>${nom}</b><br><small class="hint">${r && r.cle ? r.solde.toLocaleString('fr-FR') + ' crédits' : 'non disponible'}</small></span><a href="${lien}" target="_blank" rel="noopener">Recharger</a></div>`;
+  c.innerHTML = ligne('🎬 Runway (vidéos, images ChatGPT)', rw, 'https://dev.runwayml.com/') + ligne('🎹 ElevenLabs (musique, voix, paroles)', el, 'https://elevenlabs.io/app/subscription');
+}
+$('#hCompte').addEventListener('click', compte);
+
 /* ================= ACCUEIL, ÉTAPES ET PARAMÈTRES AVANCÉS ================= */
 function goStep(n) {
   wstep = n; $('#vHome').hidden = n !== 0; $('#vWiz').hidden = n === 0;
   [1, 2, 3, 4].forEach(k => { $('#w' + k).hidden = k !== n; });
   $('#stage').hidden = n === 1 || n === 0; $('.wnav').hidden = n === 4 || n === 0;
-  if (n !== 0) { try { localStorage.setItem('melody_step', n); } catch {} }
+  if (n !== 0) { try { localStorage.setItem(LK('step'), n); } catch {} }
   stepsUI(); window.scrollTo(0, 0); if (n > 1) { renderReel(); redraw(); }
-  if (n === 0) { stop(); $('#hResume').hidden = !S.userMusic; }
+  if (n === 0) { stop(); renderProjs(); }
 }
-// « Créer un clip » = un projet tout neuf. L'ancien projet reste accessible par « Reprendre mon clip en cours » tant qu'on n'en crée pas un nouveau.
+// « Créer un clip » ouvre un projet tout neuf ; les anciens restent dans « Mes clips en cours »
 $('#hStart').onclick = async () => {
-  // La musique gardée peut encore être en train de se recharger : on regarde aussi ce qui est enregistré
   let garde = S.userMusic;
-  if (!garde) { try { const [mu, me] = await Promise.all([etatGet('musique'), etatGet('medias')]); garde = !!((mu && mu.blob) || (me && me.l && me.l.length)); } catch {} }
+  if (!garde) { try { const [mu, me] = await Promise.all([etatGet(K('musique')), etatGet(K('medias'))]); garde = !!((mu && mu.blob) || (me && me.l && me.l.length)); } catch {} }
   if (!garde) { goStep(1); return; }
-  try { await Promise.all(['musique', 'medias', 'voix'].map(id => etatPut({ id }))); } catch {}
-  try { ['melody_amb', 'melody_par', 'melody_step', 'melody_auto'].forEach(k => localStorage.removeItem(k)); sessionStorage.setItem('melody_new', '1'); } catch {}
+  try { localStorage.setItem('melody_proj', 'p' + Date.now()); localStorage.removeItem('melody_auto'); sessionStorage.setItem('melody_new', '1'); } catch {}
   location.reload();
 };
-$('#hResume').onclick = () => { let k = 1; try { k = +localStorage.getItem('melody_step') || 1; } catch {} goStep(Math.min(k, maxStep())); };
+function quand(t) { const d = new Date(t), j = new Date(); const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === j.toDateString() ? 'Aujourd\'hui ' + h : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + h; }
+function renderProjs() {
+  const l = PJ.list().filter(p => p.nom), box = $('#projs'); $('#projBox').hidden = !l.length; box.innerHTML = '';
+  l.forEach(p => {
+    const d = document.createElement('div'); d.className = 'proj' + (p.id === PROJ ? ' cur' : '');
+    d.innerHTML = `<span class="pi">🎵</span><button class="pt" type="button"><b>${esc(p.nom)}</b><small>${p.id === PROJ ? 'Dernier ouvert · ' : ''}${quand(p.date)}</small></button><button class="px" type="button" aria-label="Supprimer ce projet">🗑️</button>`;
+    d.querySelector('.pt').onclick = () => ouvrirProjet(p.id);
+    d.querySelector('.px').onclick = () => supprimerProjet(p);
+    box.append(d);
+  });
+}
+function ouvrirProjet(id) {
+  if (id === PROJ && S.userMusic) { let k = 1; try { k = +localStorage.getItem(LK('step')) || 1; } catch {} goStep(Math.min(k, maxStep())); return; }
+  try { localStorage.setItem('melody_proj', id); localStorage.removeItem('melody_auto'); sessionStorage.setItem('melody_open', '1'); } catch {}
+  location.reload();
+}
+async function supprimerProjet(p) {
+  if (!confirm(`Supprimer le projet « ${p.nom} » ?\nSa musique et ses photos seront effacées. Les clips déjà fabriqués restent.`)) return;
+  try { await Promise.all(['musique', 'medias', 'voix'].map(n => etatPut({ id: K(n, p.id) }))); } catch {}
+  try { ['amb', 'par', 'step'].forEach(n => localStorage.removeItem(LK(n, p.id))); } catch {}
+  PJ.save(PJ.list().filter(x => x.id !== p.id));
+  if (p.id === PROJ) { try { localStorage.setItem('melody_proj', 'p' + Date.now()); } catch {} location.reload(); return; }
+  renderProjs(); toast('Projet supprimé');
+}
 $('#wBack').onclick = () => goStep(wstep - 1);
 $('#wNext').onclick = () => { if (wstep + 1 <= maxStep()) goStep(wstep + 1); };
 document.querySelectorAll('#dots button').forEach(b => b.onclick = () => { const k = +b.dataset.s; if (k <= maxStep()) goStep(k); });
@@ -1278,7 +1354,7 @@ async function elAccord(cout, quoi) {
   if (r.solde < cout) { toast(`Plus assez de crédit ElevenLabs (${r.solde} restants, il en faut ${cout})`); return false; }
   return confirm(`${quoi}\n\nCoût : environ ${cout} crédits ElevenLabs.\nIl te reste ${r.solde} crédits.\n\nOn y va ?`);
 }
-function besoinConnexion() { if (ses.get()) return false; toast('Connecte-toi d\'abord'); closeSheets(); openSheet('shImg'); setTimeout(() => $('#iaLogin').scrollIntoView({ behavior: 'smooth' }), 300); return true; }
+function besoinConnexion() { if (ses.get()) return false; toast('Connecte-toi d\'abord'); openSheet('shCompte'); return true; }
 let gmLen = 30; seg('#gmLen', v => { gmLen = +v; });
 $('#gmGo').onclick = async () => {
   if (besoinConnexion()) return;
@@ -1321,11 +1397,11 @@ $('#voGo').onclick = async () => {
   try {
     const j = await melodie({ action: 'el_voix', texte: t, voix: v });
     const blob = await (await fetch(j.url)).blob(); setVoix(blob, t);
-    etatPut({ id: 'voix', blob, txt: t }).catch(() => {}); msg('#voMsg', '✅ Voix off ajoutée : elle démarre avec le clip.');
+    etatPut({ id: K('voix'), blob, txt: t }).catch(() => {}); msg('#voMsg', '✅ Voix off ajoutée : elle démarre avec le clip.');
   } catch (e) { msg('#voMsg', e.message); }
   finally { b.disabled = false; }
 };
-$('#voDel').onclick = () => { setVoix(null); etatPut({ id: 'voix', blob: null }).catch(() => {}); msg('#voMsg', 'Voix off retirée.'); };
+$('#voDel').onclick = () => { setVoix(null); etatPut({ id: K('voix'), blob: null }).catch(() => {}); msg('#voMsg', 'Voix off retirée.'); };
 
 /* ================= FABRICATION ================= */
 let rec = null, recInfo = null;
@@ -1396,10 +1472,10 @@ function saveMedia() { clearTimeout(saveT); saveT = setTimeout(async () => {
     if (m.type === 'video') { if (m.file && m.file.size < 80e6) l.push({ type: 'video', name: m.name, file: m.file, speed: m.speed, offset: m.offset }); }
     else l.push({ type: 'img', name: m.name, img: m._jpg || (m._jpg = await enBlob(m.small, 'image/jpeg', .9)), depth: m.depth ? (m._dep || (m._dep = await enBlob(m.depth, 'image/png'))) : null });
   }
-  etatPut({ id: 'medias', l }).catch(() => {});
+  etatPut({ id: K('medias'), l }).catch(() => {}); projetMaj();
 }, 800); }
 async function restoreMedia() {
-  const e = await etatGet('medias'); if (!e || !e.l || !e.l.length) return;
+  const e = await etatGet(K('medias')); if (!e || !e.l || !e.l.length) return;
   const img = b => new Promise(r => { const u = URL.createObjectURL(b), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); r(im); }; im.onerror = () => r(null); im.src = u; });
   const out = [];
   for (const x of e.l) {
@@ -1426,12 +1502,14 @@ $('#lib').onclick = async e => { const sh = e.target.closest('[data-share]'); if
   const all = await dbAll(); if (all && all.length) { S.clips = all.sort((a, b) => b.date - a.date); renderLib(); }
   await restoreMedia();
   if (ses.get()) rwReprendre();
-  let neuf = false; try { neuf = sessionStorage.getItem('melody_new') === '1'; sessionStorage.removeItem('melody_new'); } catch {}
+  let neuf = false, ouvre = false; try { neuf = sessionStorage.getItem('melody_new') === '1'; ouvre = sessionStorage.getItem('melody_open') === '1'; sessionStorage.removeItem('melody_new'); sessionStorage.removeItem('melody_open'); } catch {}
   goStep(neuf ? 1 : 0);
-  const mu = await etatGet('musique'); if (mu && mu.blob) { const f = new File([mu.blob], mu.name, { type: mu.blob.type }); f._restored = true; await loadAudioFile(f); }
-  try { const v = await etatGet('voix'); if (v && v.blob) { setVoix(v.blob, v.txt); $('#voTxt').value = v.txt || ''; } } catch {}
+  const mu = await etatGet(K('musique')); if (mu && mu.blob) { projetMaj(mu.name.replace(/\.\w+$/, ''), true); const f = new File([mu.blob], mu.name, { type: mu.blob.type }); f._restored = true; await loadAudioFile(f); }
+  try { const v = await etatGet(K('voix')); if (v && v.blob) { setVoix(v.blob, v.txt); $('#voTxt').value = v.txt || ''; } } catch {}
   let crash = false; try { crash = !$('#aProg').hidden; } catch {}
-  if (crash && S.userMusic) goStep(4); else if (wstep === 0) $('#hResume').hidden = !S.userMusic;
+  if (crash && S.userMusic) goStep(4);
+  else if (ouvre) { let k = 1; try { k = +localStorage.getItem(LK('step')) || 1; } catch {} goStep(Math.min(k, maxStep())); }
+  else if (wstep === 0) renderProjs();
 })();
 }
 </script>
