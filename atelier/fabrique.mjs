@@ -8,7 +8,12 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const ID = process.argv[2];
+// Le numéro de commande arrive par le fichier d'événement de GitHub : il ne s'affiche pas dans le journal
+const evenement = () => { try { const e = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')); return e.client_payload?.id || e.inputs?.id; } catch { return null; } };
+const ID = process.argv[2] || evenement();
+// ⚠️ Le journal de l'atelier est PUBLIC. Tout passe par ici : aucune adresse ni numéro de client ne doit y apparaître.
+const cacher = t => String(t).replace(/(https?|blob|data):[^\s'"<>]+/gi, '[adresse cachée]').replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, '[numéro caché]').slice(0, 600);
+const journal = (...l) => console.log(...l.map(cacher));
 const API = 'https://ojvtvkfuhqxzgktinoli.supabase.co/functions/v1/melodie';
 const CLE_PUBLIQUE = 'sb_publishable_QK7Xh8EgtnUyjiJqwzS9jw_XnE5MDIl';
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,12 +41,18 @@ async function telecharger(url, fichier) {
 }
 // Petit serveur local qui sert les fichiers de Mélodie au Chrome invisible
 function serveur() {
-  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.mp4': 'video/mp4', '.wav': 'audio/wav' };
   return new Promise(ok => {
     const s = http.createServer((req, res) => {
-      const p = path.join(RACINE, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-      if (!p.startsWith(RACINE) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(res);
+      const u = decodeURIComponent(new URL(req.url, 'http://x').pathname), prep = u.startsWith('/_prep/'), base = prep ? TMP : RACINE;
+      const p = path.join(base, prep ? u.slice(7) : u);
+      if (!p.startsWith(base) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); res.end(); return; }
+      const type = types[path.extname(p)] || 'application/octet-stream', taille = fs.statSync(p).size, m = /bytes=(\d+)-(\d*)/.exec(req.headers.range || '');
+      if (m) { // Chrome demande les vidéos par morceaux
+        const a = +m[1], z = Math.min(taille - 1, m[2] ? +m[2] : taille - 1); if (a >= taille) { res.writeHead(416, { 'content-range': `bytes */${taille}` }); res.end(); return; }
+        res.writeHead(206, { 'content-type': type, 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${z}/${taille}`, 'content-length': z - a + 1 }); fs.createReadStream(p, { start: a, end: z }).pipe(res); return;
+      }
+      res.writeHead(200, { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': taille }); fs.createReadStream(p).pipe(res);
     });
     s.listen(0, '127.0.0.1', () => ok(s));
   });
@@ -53,23 +64,41 @@ function ffmpeg(args) {
   return { f, fin };
 }
 
+// Musique et vidéos remises dans un format que Chrome lit à coup sûr (M4A, MOV et HEVC de l'iPhone…).
+// Dans les vidéos, chaque image est complète : aller à un instant précis devient presque immédiat.
+async function preparer(R, base) {
+  let k = 0;
+  const convertir = async (url, ext, options) => {
+    const n = ++k, brut = await telecharger(url, path.join(TMP, `brut-${n}`)), nom = `prep-${n}.${ext}`;
+    const { f, fin } = ffmpeg(['-y', '-i', brut, ...options, path.join(TMP, nom)]); f.stdin.on('error', () => {}); f.stdin.end(); await fin; fs.rmSync(brut);
+    return `${base}/_prep/${nom}`;
+  };
+  const cote = R.hd ? 1920 : 960;
+  const video = url => convertir(url, 'mp4', ['-an', '-vf', `scale='if(gt(iw,ih),-2,min(iw,${cote}))':'if(gt(iw,ih),min(ih,${cote}),-2)',fps=${IPS}`, '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '1', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']);
+  if (R.musique?.url && !/\.(mp3|wav)(\?|$)/i.test(R.musique.url)) { R.musique.url = await convertir(R.musique.url, 'wav', ['-vn', '-ar', '44100', '-ac', '2']); R.musique.nom = 'musique.wav'; }
+  for (const m of R.medias || []) if (m.type === 'video') m.url = await video(m.url);
+  for (const c of R.chants || []) c.url = await video(c.url);
+}
+
 async function principal() {
   if (!ID) throw new Error('Numéro de commande manquant');
   fs.mkdirSync(TMP, { recursive: true });
-  console.log('Commande', ID);
+  journal('Commande reçue');
   const { recette: R } = await api('atelier_lire');
 
   const srv = await serveur(), port = srv.address().port;
+  await preparer(R, `http://127.0.0.1:${port}`);
+  await api('atelier_etat', { progres: 3 });
   const nav = await puppeteer.launch({ headless: true, protocolTimeout: 900000, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await nav.newPage();
-  page.on('console', m => { if (m.type() === 'error') console.log('page:', m.text()); });
-  page.on('pageerror', e => console.log('page erreur:', e.message));
+  page.on('console', m => { if (m.type() === 'error') journal('page:', m.text()); });
+  page.on('pageerror', e => journal('page erreur:', e.message));
   // La page peut demander à l'IA (style, images, paroles, musique) en prouvant qu'elle est l'atelier
   await page.exposeFunction('atelierJeton', jeton);
   await page.goto(`http://127.0.0.1:${port}/index.html?atelier=1`, { waitUntil: 'load', timeout: 120000 });
   await page.waitForFunction('window.atelierPret && window.atelier', { timeout: 120000 });
   const info = await page.evaluate(r => window.atelier.charger(r), R);
-  console.log('Clip prêt à dessiner :', info);
+  journal(`Clip prêt à dessiner : ${info.scenes} scènes, ${(info.fin - info.debut).toFixed(1)} s, ${info.largeur}x${info.hauteur}`);
   await api('atelier_etat', { progres: 5 });
 
   const duree = Math.max(1, info.fin - info.debut), n = Math.ceil(duree * IPS);
@@ -93,23 +122,23 @@ async function principal() {
     const data = await page.evaluate(t => window.atelier.image(t), info.debut + k / IPS);
     const buf = Buffer.from(data.slice(data.indexOf(',') + 1), 'base64');
     if (!f.stdin.write(buf)) await new Promise(ok => f.stdin.once('drain', ok));
-    if (Date.now() - dernier > 5000) { dernier = Date.now(); const p = 5 + Math.round(k / n * 88); console.log(`Image ${k}/${n} (${p} %)`); api('atelier_etat', { progres: p }).catch(() => {}); }
+    if (Date.now() - dernier > 5000) { dernier = Date.now(); const p = 5 + Math.round(k / n * 88); journal(`Image ${k}/${n} (${p} %)`); api('atelier_etat', { progres: p }).catch(() => {}); }
   }
   f.stdin.end(); await fin;
   await nav.close(); srv.close();
-  const taille = fs.statSync(sortie).size; console.log('Vidéo :', (taille / 1e6).toFixed(1), 'Mo');
+  const taille = fs.statSync(sortie).size; journal('Vidéo :', (taille / 1e6).toFixed(1), 'Mo');
   await api('atelier_etat', { progres: 96 });
 
-  if (process.env.ATELIER_API_TEST) { console.log('Test terminé :', sortie); return; }
+  if (process.env.ATELIER_API_TEST) { journal('Test terminé'); return; }
   const { url } = await api('atelier_depot');
   const up = await fetch(url, { method: 'PUT', headers: { 'content-type': 'video/mp4', 'x-upsert': 'true' }, body: fs.readFileSync(sortie) });
   if (!up.ok) throw new Error('Envoi de la vidéo refusé (' + up.status + ') ' + (await up.text()).slice(0, 200));
-  const j = await api('atelier_fini');
-  console.log('Clip rangé :', j.url);
+  await api('atelier_fini');
+  journal('Clip rangé ✓');
 }
 
 principal().catch(async e => {
-  console.error('ÉCHEC :', e);
-  try { await api('atelier_fini', { erreur: 'Fabrication impossible : ' + (e.message || e) }); } catch {}
+  journal('ÉCHEC :', e.message || e);
+  try { await api('atelier_fini', { erreur: 'Fabrication impossible : ' + cacher(e.message || e) }); } catch {}
   process.exit(1);
 });

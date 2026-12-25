@@ -1,0 +1,30 @@
+name: Tests Mélodie
+
+# À chaque changement, on vérifie qu'aucune erreur déjà corrigée n'est revenue. Rien n'est dépensé : tout est faux ici.
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Outils
+        run: |
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          pip install -q playwright && playwright install --with-deps chromium
+          cd atelier && npm install --no-audit --no-fund
+      - name: Appli (une ligne par erreur)
+        run: python3 tests/appli.py
+      - name: Atelier (une ligne par erreur)
+        if: always()
+        run: node tests/atelier.mjs

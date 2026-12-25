@@ -1,2 +1,4 @@
 atelier/node_modules/
 atelier/package-lock.json
+atelier/.test-*.mjs
+__pycache__/

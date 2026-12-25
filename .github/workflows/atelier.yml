@@ -29,6 +29,5 @@ jobs:
         working-directory: atelier
         run: npm install --no-audit --no-fund
       - name: Fabrication du clip
-        env:
-          COMMANDE: ${{ github.event.client_payload.id || inputs.id }}
-        run: node atelier/fabrique.mjs "$COMMANDE"
+        # Le numéro de commande n'est ni affiché ni passé ici : ce journal est public
+        run: node atelier/fabrique.mjs

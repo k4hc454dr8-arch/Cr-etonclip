@@ -1,0 +1,204 @@
+"""Tests de l'appli Mélodie : un test par erreur déjà trouvée (A et B : numéros du document « corrections à faire » ; C : erreurs corrigées juste avant).
+Tout est faux ici (serveur, IA, paiement) : rien n'est dépensé.
+Lancer :  python3 tests/appli.py            (toute la liste)
+          python3 tests/appli.py B1 B4      (seulement ces erreurs)
+          APPLI=/autre/dossier python3 tests/appli.py   (tester une autre version)"""
+import http.server, json, math, os, struct, subprocess, sys, tempfile, threading, traceback, wave
+from playwright.sync_api import sync_playwright
+
+ICI = os.path.dirname(os.path.abspath(__file__)); APPLI = os.environ.get('APPLI') or os.path.dirname(ICI); TMP = tempfile.mkdtemp()
+F = lambda n: os.path.join(TMP, n)
+H = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'}
+PRIX = {'rw_image': 4, 'rw_video': 12, 'musique_min': 60, 'paroles_min': 0, 'voix_100': 1, 'chant_5s': 3}
+ACCEPTES = {'image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v', 'audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/ogg', 'audio/flac'}
+
+def fichiers():
+    def son(nom, duree, pas):  # un « boum » toutes les `pas` secondes
+        w = wave.open(F(nom), 'wb'); w.setparams((1, 2, 8000, 0, 'NONE', '')); b = bytearray()
+        for i in range(int(8000 * duree)):
+            t = (i / 8000) % pas; b += struct.pack('<h', int(28000 * math.sin(i * .5) * math.exp(-t * 25)))
+        w.writeframes(bytes(b)); w.close()
+    son('son.wav', 12, .5); son('long.wav', 90, .5); son('rapide.wav', 12, .3)
+    ff = lambda *a: subprocess.run(['ffmpeg', '-v', 'error', '-y', *a], check=True)
+    for n, c in {'rouge': 'red', 'vert': 'lime', 'bleu': 'blue', 'noir': 'black'}.items(): ff('-f', 'lavfi', '-i', f'color={c}:s=270x480', '-frames:v', '1', F(n + '.jpg'))
+    ff('-f', 'lavfi', '-i', 'testsrc2=s=270x480:r=30:d=6', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', F('petite.mp4'))
+    with open(F('petite.mp4'), 'rb') as a, open(F('grosse.mp4'), 'wb') as b: b.write(a.read()); b.write(bytes(85_000_000))
+    for n in ('cassee.jpg', 'cassee.mp4'): open(F(n), 'wb').write(os.urandom(6000))
+
+class Appli:
+    """Une page neuve, un téléphone neuf, et un faux serveur dont on choisit les réponses."""
+    def __init__(s, nav, port):
+        s.base = f'http://localhost:{port}/index.html'; s.vus = []; s.rep = {}; s.envois = []; s.reponses = []; s.dit = []; s.coupe = False; s.erreurs = []
+        s.cx = nav.new_context(viewport={'width': 390, 'height': 844}); s.cx.route('**/*', s.route); s.pg = s.cx.new_page()
+        s.pg.on('pageerror', lambda e: s.erreurs.append(str(e))); s.pg.on('dialog', s.question)
+        s.compte = {'credits': 500, 'admin': False, 'formule': 'essai', 'abonne': False, 'avatar': False, 'prix': PRIX, 'formules': [], 'mouvements': []}
+        s.ouvrir(); s.js("localStorage.setItem('melody_session',JSON.stringify({access_token:'a.b.c',refresh_token:'r',email:'a@x.fr',expires_at:Date.now()/1000+9999}));localStorage.setItem('melody_proj','p1')"); s.ouvrir()
+    def question(s, d):  # réponses prévues dans l'ordre, sinon OK
+        s.dit.append(d.message); (d.accept() if (s.reponses.pop(0) if s.reponses else True) else d.dismiss())
+    def route(s, rt):
+        q = rt.request; u = q.url
+        if u.startswith('http://localhost'): return rt.continue_()
+        if q.method == 'OPTIONS': return rt.fulfill(status=200, headers=H)
+        if u.endswith('/functions/v1/melodie'):
+            b = json.loads(q.post_data or '{}'); a = b.get('action'); s.vus.append(b); r = s.rep.get(a)
+            if callable(r): r = r(b)
+            if r is None: r = {'compte': s.compte, 'atelier_branche': {'branche': False}}.get(a, {'ok': True, 'cle': False})
+            return rt.fulfill(status=400 if r.get('erreur') and not r.get('fini') else 200, headers=H, content_type='application/json', body=json.dumps(r))
+        if 'f.test/envoi' in u:
+            t = q.headers.get('content-type', ''); s.envois.append(t); return rt.fulfill(status=200 if t in ACCEPTES else 400, headers=H, body='')
+        if 'f.test/' in u:
+            if s.coupe: return rt.abort()
+            n = u.split('/')[-1].split('?')[0]; t = {'mp4': 'video/mp4', 'jpg': 'image/jpeg', 'wav': 'audio/wav'}[n.split('.')[-1]]
+            return rt.fulfill(status=200, headers=H, content_type=t, body=open(F(n), 'rb').read())
+        return rt.abort()
+    def js(s, code, *a): return s.pg.evaluate(code, *a)
+    def pause(s, ms): s.pg.wait_for_timeout(ms)
+    def ouvrir(s, suite=''): s.pg.goto(s.base + suite); s.pause(5200 if not suite else 1500)
+    def clic(s, q): s.js("q=>document.querySelector(q).click()", q)
+    def val(s, q): return s.js("q=>document.querySelector(q).value", q)
+    def texte(s, q): return s.js("q=>{const e=document.querySelector(q);return e&&!e.hidden?e.textContent:''}", q)
+    def ecrire(s, q, t): s.js("([q,t])=>{const e=document.querySelector(q);e.value=t;e.dispatchEvent(new Event('input',{bubbles:true}))}", [q, t])
+    def musique(s, n='son.wav'): s.pg.set_input_files('#aMusic', F(n)); s.pause(1800)
+    def photos(s, *n): s.pg.set_input_files('#aPhotos', [F(x) for x in n]); s.pause(1600 + 250 * len(n))
+    def scenes(s): return s.js("__m.S.media.map(m=>[m.type,m.name])")
+    def attendre(s, cond, ms=15000):
+        for _ in range(ms // 250):
+            if s.js(cond): return True
+            s.pause(250)
+        return False
+    def commander(s):
+        """Prépare un faux atelier et garde la recette reçue"""
+        s.recette = None
+        def cmd(b): s.recette = b['recette']; return {'id': 'c1'}
+        s.rep.update({'atelier_branche': {'branche': True}, 'commander': cmd, 'commande': {'statut': 'fini', 'video_url': 'https://f.test/petite.mp4'},
+                      'depots': lambda b: {'depots': [{'envoi': f'https://f.test/envoi{i}', 'url': f'https://f.test/s{i}'} for i in range(len(b['fichiers']))]}, 'dessin': {'erreur': 'Limite'}, 'banque': {'photos': []}})
+    def creer(s):
+        if not s.val('#aAmb'): s.ecrire('#aAmb', 'nuit pluie')
+        s.recette = None; s.js("document.querySelector('#result').innerHTML=''"); s.clic('#aGo'); s.attendre("!!document.querySelector('#result a[download]')", 25000)
+
+def verifier(c, m):
+    if not c: raise AssertionError(m)
+
+# ---------------------------------------------------------------- les erreurs
+def A2(a):
+    "Un projet rouvert garde titre, artiste, durée, passage, style et paroles"
+    a.musique('long.wav'); a.ecrire('#title', 'Été à Montréal'); a.ecrire('#artist', 'Naya'); a.clic('#lenSeg button[data-v="15"]'); a.ecrire('#fromR', '20'); a.clic('#gradeSeg button[data-v="bw"]'); a.clic('#fontSeg button[data-v="Bebas Neue"]'); a.ecrire('#lyrics', 'mes mots à moi'); a.pause(1500)
+    lire = lambda: a.js("(()=>{const S=__m.S,v=q=>document.querySelector(q).value;return [v('#title'),v('#artist'),S.len,S.from,S.grade,S.font,v('#lyrics')]})()")
+    av = lire(); a.ouvrir(); ap = lire(); verifier(av == ap and ap[0] == 'Été à Montréal', f'avant {av} / après {ap}')
+def A3(a):
+    "Les fichiers de l'iPhone partent avec un format accepté par le stockage"
+    a.commander(); a.pg.set_input_files('#aMusic', {'name': 'Note.wav', 'mimeType': 'application/x-inconnu', 'buffer': open(F('son.wav'), 'rb').read()}); a.pause(1800)
+    a.pg.set_input_files('#aPhotos', [{'name': 'IMG_1.MOV', 'mimeType': 'video/quicktime', 'buffer': open(F('petite.mp4'), 'rb').read()}]); a.pause(3500); a.ecrire('#lyrics', 'x'); a.creer()
+    verifier(len(a.envois) == 2 and set(a.envois) <= ACCEPTES, f'formats envoyés : {a.envois}')
+def A5(a):
+    "Une animation payée survit à une coupure pendant son téléchargement"
+    a.musique(); a.photos('rouge.jpg'); a.rep.update({'rw_video': {'tache': 't1'}, 'rw_suivi': {'fini': True, 'url': 'https://f.test/petite.mp4'}}); a.coupe = True
+    a.js("document.querySelector('#toutBox').open=true"); a.pause(600); a.clic('#rwTout'); a.pause(13000); t = a.texte('#toutMsg')
+    verifier('rendus' not in t, 'annonce à tort des crédits rendus : ' + t)
+    a.coupe = False; a.ouvrir(); a.attendre("__m.S.media.some(m=>m.type==='video')", 12000)
+    verifier(any(x[0] == 'video' for x in a.scenes()), f'animation perdue : {a.scenes()}'); verifier(a.js("localStorage.getItem('melody_rw')") == '[]', 'reste en attente après réception')
+def A6(a):
+    "Refuser une musique IA payée ne la fait pas disparaître"
+    a.musique(); a.js("localStorage.setItem('melody_rw',JSON.stringify([{id:'m1',t:'musique',nom:'Musique IA',p:'p1'}]))"); a.rep['rw_suivi'] = {'fini': True, 'url': 'https://f.test/rapide.wav'}; a.reponses = [False]; a.ouvrir(); a.pause(6000)
+    verifier(a.js("(()=>{const b=document.querySelector('#musGarde');return !!b&&!b.hidden})()"), 'aucun moyen de la reprendre'); a.clic('#musGarde'); a.pause(2500)
+    verifier(a.js("__m.S.musicName").startswith('Musique IA'), 'la musique gardée ne revient pas')
+def A7(a):
+    "Les accents restent dans le nom du clip"
+    a.commander(); a.musique(); a.photos('rouge.jpg'); a.ecrire('#title', 'Été à Montréal'); a.creer(); n = a.js("document.querySelector('#result a[download]')?.getAttribute('download')"); verifier(n == 'Été à Montréal.mp4', f'nom : {n}')
+def B1(a):
+    "Les paroles écrites ou corrigées par le client ne sont jamais remplacées"
+    a.commander(); a.musique(); a.photos('rouge.jpg'); mots = lambda t: {'mots': [{'w': w, 's': 1 + k * .4, 'e': 1.3 + k * .4} for k, w in enumerate(t.split())]}
+    a.rep['paroles'] = {'mots': []}; a.ecrire('#lyrics', 'Mes vraies paroles\nà la main'); a.creer(); verifier(a.recette and a.recette['paroles'] == 'Mes vraies paroles\nà la main', f'sans voix détectée : {a.recette and a.recette["paroles"]!r}')
+    a.rep['paroles'] = mots('ce que la machine entend ici'); a.creer(); verifier(a.recette['paroles'] == 'Mes vraies paroles\nà la main', f'avec voix détectée : {a.recette["paroles"]!r}')
+    verifier(a.recette.get('paroles_auto') is False, "l'atelier pourrait encore les remplacer")
+    a.ecrire('#lyrics', ''); a.creer(); verifier('machine' in a.recette['paroles'], 'le calage automatique ne marche plus'); c = a.val('#lyrics').replace('machine', 'MISTER'); a.ecrire('#lyrics', c); a.creer(); verifier(a.recette['paroles'] == c, f'correction annulée : {a.recette["paroles"]!r}'); verifier(a.recette['sync'], 'calage perdu après correction')
+def B3(a):
+    "Une grosse vidéo prévient dès l'ajout et reste dans le projet"
+    a.musique(); a.photos('grosse.mp4'); a.pause(2500); verifier('45 Mo' in a.texte('#scAlerte') if a.js("!!document.querySelector('#scAlerte')") else False, 'aucun avertissement'); a.pause(3000); a.ouvrir(); a.pause(2500); verifier(a.scenes() == [['video', 'grosse.mp4']], f'après réouverture : {a.scenes()}')
+def B4(a):
+    "Jamais plus de 2 éclairs par seconde, et jamais activés tout seuls"
+    a.rep['style'] = {'style': {'mots': 'rap', 'nom': 'N', 'ambiance': 'x', 'trans': 'flash', 'cut': '1', 'fx': {'flash': True}}}; a.musique('rapide.wav'); a.clic('#aWand'); a.pause(1500)
+    verifier(not a.js("__m.S.fx.flash") and a.js("__m.S.trans") != 'flash', "l'IA active les éclairs toute seule")
+    a.pg.goto(a.base + '?atelier=1'); a.attendre("!!window.atelierPret")
+    for trans, flash in (('fade', True), ('flash', True)):
+        l = a.js("""async ([trans,flash])=>{ await window.atelier.charger({titre:'',artiste:'',paroles:'',paroles_auto:false,musique:{url:'https://f.test/rapide.wav',from:0,len:12},medias:[{type:'img',url:'https://f.test/noir.jpg'},{type:'img',url:'https://f.test/noir.jpg'}],style:{grade:'none',cut:'1',trans,move:'in',fx:{punch:false,flash,shake:false,glitch:false},force:100,grain:false,vign:false}});
+          const out=[],c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d',{willReadFrequently:true}); for(let k=0;k<180;k++){const im=new Image();im.src=await window.atelier.image(2+k/30);await im.decode();x.drawImage(im,0,0,8,8);out.push(x.getImageData(4,1,1,1).data[0])} return out}""", [trans, flash])
+        ecl = [k / 30 for k in range(1, len(l)) if l[k] - l[k - 1] > 25]; pire = max((sum(1 for y in ecl if x <= y < x + 1) for x in ecl), default=0)
+        verifier(ecl, 'les éclairs choisis par le client ne marchent plus'); verifier(pire <= 2, f'{pire} éclairs dans la même seconde (transition {trans})')
+def B5(a):
+    "Un fichier illisible n'est pas annoncé comme ajouté et ne crée pas de scène vide"
+    a.photos('rouge.jpg', 'cassee.jpg', 'cassee.mp4'); a.pause(1500); verifier(a.scenes() == [['img', 'rouge.jpg']], f'scènes : {a.scenes()}'); t = a.js("document.querySelector('#toast').textContent"); verifier('1 photo' in t, f'message : {t}'); verifier('cassee.jpg' in a.texte('#scAlerte') and 'cassee.mp4' in a.texte('#scAlerte'), 'ne dit pas quels fichiers ont échoué')
+def B6(a):
+    "Le clip commence par la scène 1, même au milieu de la chanson"
+    a.pg.goto(a.base + '?atelier=1'); a.attendre("!!window.atelierPret")
+    for debut in (0, 40, 41, 42.3):
+        c = a.js("""async d=>{ await window.atelier.charger({titre:'',artiste:'',paroles:'',paroles_auto:false,musique:{url:'https://f.test/long.wav',from:d,len:15},medias:['rouge','vert','bleu'].map(n=>({type:'img',url:`https://f.test/${n}.jpg`})),style:{grade:'none',cut:'2',trans:'cut',move:'in',fx:{},grain:false,vign:false}});
+          const im=new Image();im.src=await window.atelier.image(d);await im.decode();const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(im,0,0,8,8);return [...x.getImageData(4,1,1,1).data]}""", debut)
+        verifier(c[0] > 200 and c[1] < 60 and c[2] < 60, f'passage à {debut} s : première couleur {c[:3]} au lieu du rouge')
+def B7(a):
+    "Si des scènes ne tiennent pas dans le clip, l'appli le dit"
+    a.musique('long.wav'); a.clic('#lenSeg button[data-v="15"]'); a.photos(*(['rouge.jpg'] * 30)); a.ecrire('#aAmb', 'nuit pluie'); a.js("localStorage.setItem('melody_step:p1','4')")
+    a.pause(1200); a.ouvrir(); a.js("[...document.querySelectorAll('#projs .pt')][0].click()"); a.pause(2500); verifier('trop court' in a.texte('#recap'), 'aucun avertissement au récapitulatif')
+def B8(a):
+    "Baguette magique sans mot : la description de l'IA arrive aux images"
+    a.commander(); a.rep['style'] = {'style': {'mots': 'nuit néon', 'nom': 'N', 'ambiance': 'UNE BELLE DESCRIPTION', 'grade': 'cine', 'cut': '2'}}; a.musique(); a.clic('#aWand'); a.pause(1500); a.clic('#aGo'); a.pause(5000)
+    d = [b['idee'] for b in a.vus if b['action'] == 'dessin']; verifier(d and all('UNE BELLE DESCRIPTION' in x for x in d), f'phrases envoyées : {d[:1]}')
+def B9(a):
+    "On peut revenir à la photo d'origine après l'IA, même après réouverture"
+    a.photos('rouge.jpg'); a.rep['retouche'] = {'url': 'https://f.test/bleu.jpg'}; rouge = "(()=>{const s=__m.S.media[0].small,d=s.getContext('2d').getImageData(9,9,1,1).data;return d[0]>200&&d[2]<60})()"
+    a.js("document.querySelector('#reel .th').click()"); a.pause(500); a.clic('#scRt'); a.ecrire('#scRtTxt', 'mets la nuit'); a.clic('#scRtGo'); a.pause(2500); verifier(not a.js(rouge), 'la retouche ne marche plus')
+    a.ouvrir(); a.pause(1000); a.js("document.querySelector('#reel .th').click()"); a.pause(500); verifier(a.js("!!document.querySelector('#scOrig')"), 'aucun bouton pour revenir'); a.clic('#scOrig'); a.pause(800); verifier(a.js(rouge), "la photo d'origine n'est pas revenue")
+def B10(a):
+    "La vitesse et le départ d'une vidéo sont gardés"
+    a.photos('petite.mp4'); a.pause(1500); a.js("document.querySelector('#reel .th').click()"); a.pause(500); a.clic('#spSeg button[data-v="2"]'); a.ecrire('#offR', '1.5'); a.pause(1800); a.ouvrir(); a.pause(1500); r = a.js("__m.S.media.map(m=>[m.speed,m.offset])"); verifier(r == [[2, 1.5]], f'après réouverture : {r}')
+def B11(a):
+    "On peut supprimer son compte, et supprimer un projet efface aussi le serveur"
+    a.musique(); a.photos('rouge.jpg'); a.pause(1200); a.js("[...document.querySelectorAll('#hCompte')].forEach(b=>b.click())"); a.pause(1200)
+    verifier(a.js("!!document.querySelector('#cpSuppr')"), 'aucun bouton pour supprimer le compte'); a.reponses = [True, False]; a.clic('#cpSuppr'); a.pause(600); verifier(not [1 for b in a.vus if b['action'] == 'supprimer_compte'], 'supprimé malgré « Annuler »')
+    a.ouvrir(); a.js("document.querySelector('#projs .px').click()"); a.pause(2500); verifier([b for b in a.vus if b['action'] == 'supprimer_projet' and b.get('projet') == 'p1'], 'le serveur garde les fichiers du projet')
+    a.ouvrir(); a.js("document.querySelector('#hCompte').click()"); a.pause(1200); a.clic('#cpSuppr'); a.pause(5000); verifier([b for b in a.vus if b['action'] == 'supprimer_compte' and b.get('confirme') is True], 'demande pas envoyée'); verifier(a.js("localStorage.getItem('melody_session')") is None, 'encore connecté')
+def B12(a):
+    "À la déconnexion, on peut effacer les projets du téléphone, ou les garder"
+    a.musique(); a.photos('rouge.jpg'); a.pause(1500); a.reponses = [False]; a.clic('#iaOut'); a.pause(800); verifier(a.dit, 'aucune question posée'); a.ouvrir(); verifier(a.scenes(), 'effacé alors que le client voulait garder')
+    a.js("localStorage.setItem('melody_session',JSON.stringify({access_token:'a.b.c',refresh_token:'r',email:'a@x.fr',expires_at:Date.now()/1000+9999}))"); a.ouvrir(); a.clic('#iaOut'); a.pause(6000)
+    verifier(not a.scenes() and not a.js("(localStorage.getItem('melody_projets')||'[]').length>2"), 'les projets restent visibles')
+
+def C1(a):
+    "Une coupure de réseau ne déconnecte pas, un vrai refus déconnecte"
+    exp = "localStorage.setItem('melody_session',JSON.stringify({access_token:'a.b.c',refresh_token:'r',email:'a@x.fr',expires_at:1}))"; a.js(exp); a.ouvrir(); verifier(a.js("localStorage.getItem('melody_session')"), 'déconnecté par une simple coupure')
+    a.cx.route('**/auth/v1/token**', lambda r: r.fulfill(status=400, headers=H, content_type='application/json', body='{"msg":"invalid"}') if r.request.method != 'OPTIONS' else r.fulfill(status=200, headers=H)); a.ouvrir(); verifier(a.js("localStorage.getItem('melody_session')") is None, 'reste connecté avec un accès refusé')
+def C2(a):
+    "Serveur en panne : le bouton payant le dit"
+    a.rep['compte'] = {'erreur': 'panne'}; a.ecrire('#gmTxt', 'rap doux'); a.clic('#gmGo'); a.pause(900); verifier('répond pas' in a.texte('#toast'), 'aucun message')
+def C3(a):
+    "Une musique IA payée attend dans son projet et ne se mélange pas"
+    a.rep.update({'el_musique': {'tache': 'm1'}, 'rw_suivi': {'fini': False}}); a.ecrire('#gmTxt', 'rap doux'); a.clic('#gmGo'); a.pause(2000); a.rep['rw_suivi'] = {'fini': True, 'url': 'https://f.test/son.wav'}
+    a.js("localStorage.setItem('melody_proj','p2')"); a.ouvrir(); a.pause(6000); verifier(not a.js("__m.S.userMusic"), 'arrivée dans le mauvais projet'); a.js("localStorage.setItem('melody_proj','p1')"); a.ouvrir(); a.attendre("!!__m.S.userMusic"); verifier(a.js("(__m.S.musicName||'').startsWith('Musique IA')"), 'musique perdue')
+def C4(a):
+    "Un clip commandé depuis un autre projet arrive dans « Mes clips »"
+    a.commander(); a.js("localStorage.setItem('melody_cmd:p1','c1');localStorage.setItem('melody_proj','p2')"); a.ouvrir(); a.attendre("__m.S.clips.length>0"); verifier(a.js("__m.S.clips.length") == 1 and a.js("localStorage.getItem('melody_cmd:p1')") is None, 'clip pas récupéré')
+def C5(a):
+    "Un abonné peut arrêter son abonnement"
+    a.compte['abonne'] = True; a.rep['resilier'] = {'ok': True, 'fin': '2027-01-20T10:00:00Z'}; a.js("document.querySelector('#hCompte').click()"); a.pause(1500); verifier(a.pg.is_visible('#cpStop'), 'bouton absent'); a.clic('#cpStop'); a.pause(800); verifier('20/01/2027' in a.texte('#cpPayMsg'), a.texte('#cpPayMsg'))
+
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5]
+if __name__ == '__main__':
+    fichiers(); veut = sys.argv[1:]
+    class Muet(http.server.SimpleHTTPRequestHandler):
+        def __init__(s, *x, **k): super().__init__(*x, directory=APPLI, **k)
+        def log_message(s, *x): pass
+    srv = http.server.ThreadingHTTPServer(('localhost', 0), Muet); threading.Thread(target=srv.serve_forever, daemon=True).start(); rate = []
+    with sync_playwright() as p:
+        nav = p.chromium.launch(channel=os.environ.get('NAVIGATEUR') or None)
+        for t in TESTS:
+            if veut and t.__name__ not in veut: continue
+            a = None
+            try:
+                a = Appli(nav, srv.server_port); t(a); verifier(not a.erreurs, f'erreur dans la page : {a.erreurs[:2]}'); print(f'✅ {t.__name__}  {t.__doc__}', flush=True)
+            except Exception as e:
+                rate.append(t.__name__); print(f'❌ {t.__name__}  {t.__doc__}\n      → {str(e).splitlines()[0][:300]}', flush=True)
+                if os.environ.get('DETAIL'): traceback.print_exc()
+            finally:
+                if a: a.cx.close()
+        nav.close()
+    print('\nAppli : TOUT EST BON' if not rate else f'\nAppli : {len(rate)} erreur(s) revenue(s) : ' + ', '.join(rate)); sys.exit(bool(rate))
