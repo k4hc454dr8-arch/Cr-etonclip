@@ -75,8 +75,8 @@ async function principal() {
   const duree = Math.max(1, info.fin - info.debut), n = Math.ceil(duree * IPS);
   const musique = await telecharger(info.musique || R.musique.url, path.join(TMP, 'musique'));
   const voix = R.voix && R.voix.url ? await telecharger(R.voix.url, path.join(TMP, 'voix')) : null;
-  // Débit vidéo calculé pour rester sous la limite de taille du stockage
-  const kbps = Math.max(1200, Math.min(info.largeur > 600 ? 9000 : 4500, Math.floor(MAX_OCTETS * 8 / duree / 1000) - 220));
+  // Débit vidéo calculé pour rester sous la limite de taille du stockage (jusqu'à 7 minutes de clip)
+  const kbps = Math.max(600, Math.min(info.largeur > 600 ? 9000 : 4500, Math.floor(MAX_OCTETS * 8 / duree / 1000) - 220));
   const fondu = Math.min(1.5, duree / 4);
   const filtre = voix
     ? `[1:a]afade=t=out:st=${(duree - fondu).toFixed(2)}:d=${fondu.toFixed(2)}[m];[2:a]volume=1.4,asplit=2[v1][v2];[m][v1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[mc];[mc][v2]amix=inputs=2:duration=first:normalize=0[a]`

@@ -1,10 +1,11 @@
-# MelodyStudioAI
+# Mélodie Studio
 
-Crée des clips musicaux directement sur ton téléphone : importe ta musique, tes photos et vidéos, l'IA met les photos en 3D, les effets se calent sur le beat, et tu ajoutes titre et paroles.
+Crée des clips musicaux depuis ton téléphone : ta musique (ou une musique créée par l'IA), tes photos et vidéos (ou des images créées par l'IA), un style, puis un clip vertical prêt à partager.
 
-- Tout se passe sur le téléphone : aucune musique ni photo n'est envoyée sur internet.
-- Formats TikTok (9:16), YouTube (16:9), Instagram (1:1), en standard ou HD.
-- Choix d'un extrait (15 s, 30 s, 1 min ou toute la musique).
-- Les clips sont gardés dans « Mes clips » sur le téléphone.
+## Où vont tes fichiers
+
+- Tes projets et tes clips sont gardés sur ton téléphone.
+- Pour fabriquer un clip en étant connecté, ta musique, tes photos et tes vidéos sont envoyées sur le serveur de Mélodie (Supabase). Elles y restent, à des adresses longues et impossibles à deviner, mais ouvertes à toute personne qui a le lien.
+- Quand tu utilises une fonction IA, ce qu'elle doit traiter (photo, extrait de musique ou texte) est envoyé au service qui fait le travail : Runway, ElevenLabs, Cloudflare, OpenAI ou Claude.
 
 En ligne : https://k4hc454dr8-arch.github.io/Cr-etonclip/

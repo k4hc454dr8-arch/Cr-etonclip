@@ -617,6 +617,7 @@ C'est notre moment</textarea>
       <p class="hint">1 crédit = 1 seconde de clip</p>
       <button class="go" id="cpRecharge" type="button">➕ Recharger mes crédits</button>
       <span class="lbl" style="margin-top:14px">⭐ Les abonnements</span><div id="cpFormules" class="formules"></div>
+      <button class="btn" id="cpStop" type="button" style="width:100%;margin-top:8px" hidden>Arrêter mon abonnement</button>
       <div class="info" id="cpPayMsg" hidden></div>
       <details class="hist"><summary>Historique</summary><div id="cpHist"></div></details></div>
     <div class="grp"><span class="lbl">🎬 Mes clips</span><p class="hint" id="cpClips"></p></div>
@@ -641,7 +642,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261225225018';
+const APP_V = '20261225234500';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -1223,10 +1224,13 @@ $('#syncBtn').onclick = async () => {
 /* ================= IMAGES IA ET PIXABAY (serveur Imagine, réservé à l'admin) ================= */
 const SB = 'https://ojvtvkfuhqxzgktinoli.supabase.co', SBK = 'sb_publishable_QK7Xh8EgtnUyjiJqwzS9jw_XnE5MDIl'; // clé publique, faite pour être visible
 const ses = { get() { try { return JSON.parse(localStorage.getItem('melody_session') || 'null'); } catch { return null; } }, set(v) { try { v ? localStorage.setItem('melody_session', JSON.stringify(v)) : localStorage.removeItem('melody_session'); } catch {} } };
-async function authCall(path, body) { const r = await fetch(SB + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SBK, 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error_description || j.message || 'Erreur'); return j; }
-async function jeton() {
+async function authCall(path, body) { const r = await fetch(SB + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SBK, 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.msg || j.error_description || j.message || 'Erreur'), { statut: r.status }); return j; }
+let jetonEnCours = null; // une seule demande à la fois, même si plusieurs créations tournent
+function jeton() { return jetonEnCours || (jetonEnCours = lireJeton().finally(() => { jetonEnCours = null; })); }
+async function lireJeton() {
   let s = ses.get(); if (!s) return null;
-  if (Date.now() / 1000 > s.expires_at - 60) { try { const j = await authCall('token?grant_type=refresh_token', { refresh_token: s.refresh_token }); s = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + j.expires_in, email: s.email }; ses.set(s); } catch { ses.set(null); return null; } }
+  if (Date.now() / 1000 > s.expires_at - 60) { try { const j = await authCall('token?grant_type=refresh_token', { refresh_token: s.refresh_token }); s = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + j.expires_in, email: s.email }; ses.set(s); }
+    catch (e) { if (e.statut >= 400 && e.statut < 500 && e.statut !== 408 && e.statut !== 429) { ses.set(null); return null; } throw new Error('Pas de connexion au serveur. Vérifie ton réseau et réessaie.'); } }
   return s.access_token;
 }
 async function melodie(body) {
@@ -1335,7 +1339,7 @@ async function retoucherScene(i, consigne, force) {
     let url = null;
     if ($('#rwOn').checked && await rwAccord('image', 'Modifier cette photo avec la qualité ChatGPT.')) {
       const d = await melodie({ action: 'rw_image', texte: consigne, image: m.small.toDataURL('image/jpeg', .9), sens: sensFmt() });
-      rwTaches.set([...rwTaches.get(), { id: d.tache, t: 'image', nom: m.name }]);
+      rwTaches.ajoute({ id: d.tache, t: 'image', nom: m.name });
       url = await rwAttendre(d.tache, p => msg('#scRtMsg', `Qualité ChatGPT : l'IA modifie ta photo… ${p ? p + ' %' : ''}`));
     } else {
       msg('#scRtMsg', 'L\'IA modifie ta photo… (20 à 60 secondes)');
@@ -1363,7 +1367,7 @@ var COMPTE = null;
 const P = () => (COMPTE && COMPTE.prix) || { rw_image: 4, rw_video: 12, musique_min: 60, paroles_min: 0, voix_100: 1, chant_5s: 3 };
 async function chargerCompte() { try { COMPTE = await melodie({ action: 'compte' }); } catch { COMPTE = null; } majCompte(); return COMPTE; }
 async function accord(credits, quoi) {
-  const c = await chargerCompte(); if (!c) return false;
+  const c = await chargerCompte(); if (!c) { toast(ses.get() ? 'Le serveur ne répond pas. Rien n\'a été dépensé, réessaie.' : 'Connecte-toi d\'abord'); return false; }
   if (credits <= 0) return true; // compris dans l'abonnement
   if (c.admin) return confirm(`${quoi}\n\nCompte administrateur : rien n'est retiré.\n(Pour un client : ${credits} crédits Mélodie)\n\nOn y va ?`);
   if (c.credits < credits) { toast(`Il te faut ${credits} crédits Mélodie (tu en as ${c.credits})`); openSheet('shCompte'); compte(); return false; }
@@ -1376,21 +1380,22 @@ async function rwAccordAncien(type, quoi) {
   if (r.solde < c) { toast(`Plus assez de crédit Runway (${r.solde} restants, il en faut ${c})`); return false; }
   return confirm(`${quoi}\n\nCoût : ${c} crédits Runway (environ ${(c / 100).toFixed(2).replace('.', ',')} $).\nIl te reste ${r.solde} crédits, il en restera ${r.solde - c}.\n\nOn y va ?`);
 }
-const rwTaches = { get() { try { return JSON.parse(localStorage.getItem('melody_rw') || '[]'); } catch { return []; } }, set(l) { try { localStorage.setItem('melody_rw', JSON.stringify(l)); } catch {} } };
+const rwTaches = { get() { try { return JSON.parse(localStorage.getItem('melody_rw') || '[]'); } catch { return []; } }, set(l) { try { localStorage.setItem('melody_rw', JSON.stringify(l)); } catch {} },
+  ajoute(t) { this.set([...this.get().filter(x => x.id !== t.id), { p: PROJ, ...t }]); }, retire(id) { this.set(this.get().filter(x => x.id !== id)); } };
 async function rwAttendre(id, info) {
   for (let k = 0; k < 120; k++) {
     await new Promise(r => setTimeout(r, k ? 6000 : 4000));
-    let j; try { j = await melodie({ action: 'rw_suivi', id }); } catch (e) { if (k > 5 && /Tâche inconnue/.test(e.message)) break; continue; }
+    let j; try { j = await melodie({ action: 'rw_suivi', id }); } catch (e) { if (k > 5 && /Tâche inconnue/.test(e.message)) { rwTaches.retire(id); throw e; } continue; }
     if (j.fini) { rwTaches.set(rwTaches.get().filter(t => t.id !== id)); rwSolde(); if (j.erreur) throw new Error(j.erreur); return j.url; }
     if (info) info(j.progres || 0);
   }
-  throw new Error('Runway met trop de temps. La création continue : rouvre l\'appli plus tard, elle sera récupérée.');
+  throw Object.assign(new Error('C\'est plus long que prévu. La création continue : rouvre ce projet plus tard, elle sera récupérée.'), { attend: true });
 }
 async function rwImage(texte, image, zone, outId, nom) {
   const ok = await rwAccord('image', image ? 'Modifier ta photo avec la qualité ChatGPT.' : 'Créer une image avec la qualité ChatGPT.');
   if (!ok) return false;
   const d = await melodie({ action: 'rw_image', texte, image: image || undefined, sens: sensFmt() });
-  rwTaches.set([...rwTaches.get(), { id: d.tache, t: 'image', nom }]);
+  rwTaches.ajoute({ id: d.tache, t: 'image', nom });
   msg(zone, 'Qualité ChatGPT : création en cours… (30 secondes à 2 minutes)');
   const url = await rwAttendre(d.tache, p => msg(zone, `Qualité ChatGPT : création en cours… ${p ? p + ' %' : ''}`));
   rwMontrer(url, nom, outId); msg(zone, 'Image prête et ajoutée au clip ✓'); return true;
@@ -1458,7 +1463,7 @@ async function chanterMoment(m, debut, dur) {
   try {
     msg('#chMsg2', '🎤 L\'artiste apprend le passage… (1 à 3 minutes, tu peux continuer)');
     const d = await melodie({ action: 'chant', audio: b64(wav16(await resample16k(S.buf, debut, debut + dur))) });
-    rwTaches.set([...rwTaches.get(), { id: d.tache, t: 'chant', nom: 'chant:' + debut.toFixed(2) + ':' + dur }]);
+    rwTaches.ajoute({ id: d.tache, t: 'chant', nom: 'chant:' + debut.toFixed(2) + ':' + dur });
     const url = await rwAttendre(d.tache, p => msg('#chMsg2', `🎤 L'artiste chante… ${p ? p + ' %' : ''}`));
     await poserChant(url, debut, dur);
     msg('#chMsg2', `✅ L'artiste chante de ${fmt(debut)} à ${fmt(debut + dur)}. Lance la lecture pour voir.`);
@@ -1501,7 +1506,7 @@ async function chanterScene(m, i) {
   busy('🎤 L\'artiste apprend le passage… (1 à 3 minutes, tu peux continuer)');
   try {
     const d = await melodie({ action: 'chant', audio: b64(wav16(await resample16k(S.buf, debut, debut + dur))) });
-    m.name = nom; rwTaches.set([...rwTaches.get(), { id: d.tache, t: 'video', nom }]);
+    m.name = nom; rwTaches.ajoute({ id: d.tache, t: 'video', nom });
     const url = await rwAttendre(d.tache, p => busy(`🎤 L'artiste chante… ${p ? p + ' %' : ''}`));
     busy(''); await rwVideoDans(url, nom);
   } catch (e) { busy(''); toast(e.message); }
@@ -1546,7 +1551,7 @@ async function animerPhotos(l, malin) {
       try {
         if (!m.name || S.media.filter(x => x.name === m.name).length > 1) m.name = (m.name || 'Photo') + ' #' + Math.random().toString(36).slice(2, 7);
         const d = await melodie({ action: 'rw_video', image: m.small.toDataURL('image/jpeg', .9), texte: $('#aAmb').value.trim() ? 'cinematic music video, ' + $('#aAmb').value.trim() : '' });
-        rwTaches.set([...rwTaches.get(), { id: d.tache, t: 'video', nom: m.name }]);
+        rwTaches.ajoute({ id: d.tache, t: 'video', nom: m.name });
         const url = await rwAttendre(d.tache); await rwVideoDans(url, m.name);
       } catch (e) { rate++; console.error(e); if (/crédits Mélodie/.test(e.message)) throw e; }
       fait++; say();
@@ -1566,7 +1571,7 @@ async function rwBouger2(m) {
   const bt = $('#rwMove'); if (bt) bt.disabled = true;
   try {
     const d = await melodie({ action: 'rw_video', image: m.small.toDataURL('image/jpeg', .9), texte: $('#aAmb').value.trim() ? 'cinematic music video, ' + $('#aAmb').value.trim() : '' });
-    rwTaches.set([...rwTaches.get(), { id: d.tache, t: 'video', nom: m.name }]);
+    rwTaches.ajoute({ id: d.tache, t: 'video', nom: m.name });
     busy('🎬 Runway fait bouger ta photo… (1 à 3 minutes, tu peux continuer)');
     const url = await rwAttendre(d.tache, p => busy(`🎬 Runway fait bouger ta photo… ${p ? p + ' %' : ''}`));
     busy(''); await rwVideoDans(url, m.name);
@@ -1575,9 +1580,17 @@ async function rwBouger2(m) {
 }
 // Reprend les créations payées si l'appli a été fermée entre-temps (rien n'est perdu)
 async function rwReprendre() {
-  for (const t of rwTaches.get()) {
-    try { const url = await rwAttendre(t.id); if (t.t === 'chant') { const [, a0, d0] = String(t.nom).split(':'); if (!S.chants.some(c => Math.abs(c.t - +a0) < .05)) await poserChant(url, +a0, +d0); } else if (t.t === 'video') await rwVideoDans(url, t.nom); else rwMontrer(url, t.nom, '#iaDrawn'); }
-    catch (e) { rwTaches.set(rwTaches.get().filter(x => x.id !== t.id)); }
+  const l = rwTaches.get(), ailleurs = l.find(t => t.p && t.p !== PROJ), pa = ailleurs && PJ.list().find(x => x.id === ailleurs.p);
+  if (pa && pa.nom) toast(`Une création t'attend dans le projet « ${pa.nom} »`);
+  for (const t of l) {
+    if (t.p && t.p !== PROJ) continue; // elle attend que son projet soit ouvert
+    let url = null;
+    try {
+      url = await rwAttendre(t.id);
+      if (t.t === 'musique') await poserMusiqueIA(url);
+      else if (t.t === 'chant') { const [, a0, d0] = String(t.nom).split(':'); if (!S.chants.some(c => Math.abs(c.t - +a0) < .05)) await poserChant(url, +a0, +d0); }
+      else if (t.t === 'video') await rwVideoDans(url, t.nom); else rwMontrer(url, t.nom, '#iaDrawn');
+    } catch (e) { if (url) rwTaches.ajoute(t); else if (!e.attend) rwTaches.retire(t.id); } // payée mais pas téléchargée : on réessaiera
   }
 }
 $('#iaQ').addEventListener('keydown', e => { if (e.key === 'Enter') $('#iaSearch').click(); });
@@ -1706,6 +1719,7 @@ function majCompte() {
   $('#cpSolde').textContent = c.admin ? '∞' : c.credits.toLocaleString('fr-FR');
   const f = (c.formules || []).find(x => x.id === c.formule);
   $('#cpFormule').textContent = c.admin ? 'crédits (administrateur : illimité)' : `crédits${f ? ' · abonnement ' + f.nom : ''}`;
+  $('#cpStop').hidden = !c.abonne;
   const rc = (c.formules || []).find(x => x.unique); $('#cpRecharge').hidden = !rc; if (rc) $('#cpRecharge').textContent = `➕ Recharger mes crédits · ${rc.credits} pour ${(rc.prix / 100).toFixed(2).replace('.', ',')} €`;
   $('#cpFormules').innerHTML = (c.formules || []).filter(x => !x.unique).map(x => `<button type="button" data-f="${x.id}" class="${x.id === c.formule ? 'cur' : ''}"><span><b>${esc(x.nom)}</b><br>${x.credits.toLocaleString('fr-FR')} crédits par semaine</span><b>${(x.prix / 100).toFixed(2).replace('.', ',')} €${x.unique ? '' : '/mois'}</b></button>`).join('');
   $('#cpHist').innerHTML = (c.mouvements || []).map(m => `<div><span>${esc(m.raison)}</span><b>${m.delta > 0 ? '+' : ''}${m.delta}</b></div>`).join('') || '<p class="hint">Rien pour l\'instant.</p>';
@@ -1718,6 +1732,13 @@ async function payerFormule(id, bouton) {
   catch (err) { m.textContent = '⚠️ ' + err.message; }
   finally { bouton.disabled = false; bouton.style.opacity = ''; bouton.innerHTML = txt0; }
 }
+$('#cpStop').onclick = async () => {
+  if (!confirm('Arrêter ton abonnement ?\nIl reste actif jusqu\'à la fin du mois déjà payé, puis plus rien n\'est prélevé. Tu gardes tous tes crédits.')) return;
+  const b = $('#cpStop'), m = $('#cpPayMsg'); b.disabled = true; m.hidden = false; m.textContent = 'Un instant…';
+  try { const j = await melodie({ action: 'resilier' }); m.textContent = `✅ Abonnement arrêté${j.fin ? ' : il se termine le ' + new Date(j.fin).toLocaleDateString('fr-FR') : ''}. Tes crédits restent à toi.`; }
+  catch (e) { m.textContent = '⚠️ ' + e.message; }
+  finally { b.disabled = false; }
+};
 $('#cpFormules').onclick = e => { const b = e.target.closest('[data-f]'); if (b) payerFormule(b.dataset.f, b); };
 $('#cpRecharge').onclick = () => { const rc = COMPTE && (COMPTE.formules || []).find(x => x.unique); if (rc) payerFormule(rc.id, $('#cpRecharge')); };
 async function compte() {
@@ -1781,8 +1802,9 @@ function ouvrirProjet(id) {
 }
 async function supprimerProjet(p) {
   if (!confirm(`Supprimer le projet « ${p.nom} » ?\nSa musique et ses photos seront effacées. Les clips déjà fabriqués restent.`)) return;
-  try { await Promise.all(['musique', 'medias', 'voix'].map(n => etatPut({ id: K(n, p.id) }))); } catch {}
+  try { await Promise.all(['musique', 'medias', 'voix', 'chants'].map(n => etatPut({ id: K(n, p.id) }))); } catch {}
   try { ['amb', 'par', 'step'].forEach(n => localStorage.removeItem(LK(n, p.id))); } catch {}
+  rwTaches.set(rwTaches.get().filter(t => t.p !== p.id));
   PJ.save(PJ.list().filter(x => x.id !== p.id));
   if (p.id === PROJ) { try { localStorage.setItem('melody_proj', 'p' + Date.now()); } catch {} location.reload(); return; }
   renderProjs(); toast('Projet supprimé');
@@ -1865,6 +1887,12 @@ async function elAccordAncien(cout, quoi) {
   return confirm(`${quoi}\n\nCoût : environ ${cout} crédits ElevenLabs.\nIl te reste ${r.solde} crédits.\n\nOn y va ?`);
 }
 function besoinConnexion() { if (ses.get()) return false; toast('Connecte-toi d\'abord'); openSheet('shCompte'); return true; }
+async function poserMusiqueIA(url, direct) {
+  const r = await fetch(url); if (!r.ok) throw new Error('Musique illisible');
+  const f = new File([await r.blob()], 'Musique IA ' + new Date().toLocaleDateString('fr-FR').replace(/\//g, '-') + '.mp3', { type: 'audio/mpeg' });
+  if (!direct && S.userMusic && !confirm('Ta musique IA est prête. La mettre dans ce projet à la place de la musique actuelle ?')) return;
+  await loadAudioFile(f); if (!direct) toast('🎹 Ta musique IA est arrivée');
+}
 let gmLen = 30; seg('#gmLen', v => { gmLen = +v; });
 $('#gmGo').onclick = async () => {
   if (besoinConnexion()) return;
@@ -1875,11 +1903,11 @@ $('#gmGo').onclick = async () => {
   b.disabled = true; msg('#gmMsg', gmLen > 120 ? '🎹 L\'IA compose ta musique… (plusieurs minutes pour un morceau long)' : '🎹 L\'IA compose ta musique… (30 secondes à 2 minutes)');
   try {
     const j = await melodie({ action: 'el_musique', texte: t, secondes: gmLen, instrumental: $('#gmInstr').checked });
-    const url = j.url || await rwAttendre(j.tache, p => msg('#gmMsg', `🎹 L'IA compose ta musique… ${p ? p + ' %' : ''} (garde la page ouverte)`));
+    if (j.tache) rwTaches.ajoute({ id: j.tache, t: 'musique', nom: 'Musique IA' });
+    const url = j.url || await rwAttendre(j.tache, p => msg('#gmMsg', `🎹 L'IA compose ta musique… ${p ? p + ' %' : ''} (si tu fermes l'appli, elle t'attendra dans ce projet)`));
     msg('#gmMsg', 'Téléchargement de ta musique…');
-    const r = await fetch(url); if (!r.ok) throw new Error('Musique illisible');
-    const f = new File([await r.blob()], 'Musique IA ' + new Date().toLocaleDateString('fr-FR').replace(/\//g, '-') + '.mp3', { type: 'audio/mpeg' });
-    await loadAudioFile(f); msg('#gmMsg', '✅ Ta musique est prête !'); closeSheets(); toast('🎹 Ta musique est prête');
+    try { await poserMusiqueIA(url, true); } catch (e) { if (j.tache) rwTaches.ajoute({ id: j.tache, t: 'musique', nom: 'Musique IA' }); throw new Error('Musique créée mais pas téléchargée. Rouvre l\'appli : elle sera récupérée.'); }
+    msg('#gmMsg', '✅ Ta musique est prête !'); closeSheets(); toast('🎹 Ta musique est prête');
   } catch (e) { msg('#gmMsg', e.message); }
   finally { b.disabled = false; }
 };
@@ -2067,15 +2095,15 @@ async function recetteClip(say) {
   };
 }
 function barre(p) { $('#rbar').hidden = p == null; if (p != null) $('#rfill').style.width = Math.max(2, Math.min(100, p)) + '%'; }
-async function suivreCommande(id, say) {
+async function suivreCommande(id, say, discret) {
   const t0 = Date.now();
   while (Date.now() - t0 < 40 * 60000) {
     await new Promise(r => setTimeout(r, 4000));
-    let c; try { c = await melodie({ action: 'commande', id }); } catch (e) { if (/inconnue/i.test(e.message)) throw e; continue; }
+    let c; try { c = await melodie({ action: 'commande', id }); } catch (e) { if (/inconnue/i.test(e.message)) throw Object.assign(e, { fini: true }); continue; }
     if (c.statut === 'fini' && c.video_url) return c;
-    if (c.statut === 'erreur') throw new Error(c.erreur || 'La fabrication a échoué');
+    if (c.statut === 'erreur') throw Object.assign(new Error(c.erreur || 'La fabrication a échoué'), { fini: true });
     const p = c.statut === 'attente' ? 0 : c.progres || 0;
-    barre(Math.max(3, p)); say && say(c.statut === 'attente' ? '🏭 L\'atelier démarre… (environ 1 minute)' : `🏭 L'atelier fabrique ton clip… ${p} %`);
+    if (!discret) barre(Math.max(3, p)); say && say(c.statut === 'attente' ? '🏭 L\'atelier démarre… (environ 1 minute)' : `🏭 L'atelier fabrique ton clip… ${p} %`);
   }
   throw new Error('L\'atelier met trop de temps');
 }
@@ -2109,8 +2137,25 @@ async function reprendreCommande() {
   let id = null; try { id = localStorage.getItem(LK('cmd')); } catch {} if (!id || !ses.get()) return;
   toast('🏭 Ton clip est encore à l\'atelier, je le récupère…');
   try { serveurEnCours = true; const c = await suivreCommande(id); await recupererClip(c); toast('🎬 Ton clip est prêt ! Il est dans « Mes clips »'); }
-  catch (e) { try { localStorage.removeItem(LK('cmd')); } catch {} toast('Le clip commandé n\'a pas pu être fabriqué : ' + e.message); }
+  catch (e) { if (e.fini) { try { localStorage.removeItem(LK('cmd')); } catch {} toast('Le clip commandé n\'a pas pu être fabriqué : ' + e.message); } else toast('Ton clip n\'a pas pu être récupéré. Rouvre l\'appli : on réessaiera.'); }
   finally { serveurEnCours = false; barre(null); }
+}
+// Clips commandés depuis d'autres projets : rangés dans « Mes clips » sans toucher au projet ouvert
+async function reprendreAutres() {
+  let cles = []; try { cles = Object.keys(localStorage).filter(k => (k === 'melody_cmd' || k.startsWith('melody_cmd:')) && k !== LK('cmd')); } catch {}
+  await Promise.all(cles.map(async k => {
+    const oublie = () => { try { localStorage.removeItem(k); } catch {} };
+    const p = PJ.list().find(x => LK('cmd', x.id) === k), nom = (p && p.nom) || 'clip';
+    try {
+      const c = await suivreCommande(localStorage.getItem(k), null, true);
+      const r = await fetch(c.video_url); if (!r.ok) throw new Error('Clip introuvable');
+      const blob = await r.blob(), v = document.createElement('video'), u = URL.createObjectURL(blob);
+      const dur = await new Promise(ok => { v.onloadedmetadata = () => ok(v.duration || 0); v.onerror = () => ok(0); v.src = u; setTimeout(() => ok(0), 8000); }); URL.revokeObjectURL(u);
+      const clip = { id: k + Date.now(), name: (nom.replace(/[^\p{L}\p{N}\- ]+/gu, '').trim().slice(0, 40) || 'clip') + '.mp4', dur, blob, date: Date.now() };
+      if (!(await dbPut(clip))) { toast('Mémoire du téléphone pleine : le clip « ' + nom + ' » n\'a pas pu être gardé.'); return; }
+      oublie(); S.clips.unshift(clip); renderLib(); toast(`🎬 Le clip « ${nom} » est prêt, dans « Mes clips »`);
+    } catch (e) { if (e.fini) { oublie(); toast(`Le clip « ${nom} » n'a pas pu être fabriqué : ${e.message}`); } }
+  }));
 }
 
 /* ================= ATELIER : fabrication sans écran =================
@@ -2199,7 +2244,6 @@ if (location.hostname === 'localhost') window.__m = { S, vidPos }; // pour les t
   const all = await dbAll(); if (all && all.length) { S.clips = all.sort((a, b) => b.date - a.date); renderLib(); }
   await restoreMedia(); await restoreChants();
   memoireOk().then(okm => { if (!okm) toast('⚠️ Navigation privée : tes projets et tes clips ne seront pas gardés après fermeture. Télécharge tes clips.'); });
-  if (ses.get()) { rwReprendre(); setTimeout(reprendreCommande, 1500); }
   const pay = new URLSearchParams(location.search).get('paiement');
   if (pay) {
     history.replaceState(null, '', location.pathname);
@@ -2214,6 +2258,7 @@ if (location.hostname === 'localhost') window.__m = { S, vidPos }; // pour les t
   if (crash && S.userMusic) goStep(4);
   else if (ouvre) { let k = 1; try { k = +localStorage.getItem(LK('step')) || 1; } catch {} goStep(Math.min(k, maxStep())); }
   else if (wstep === 0) renderProjs();
+  if (ses.get()) { rwReprendre(); setTimeout(reprendreCommande, 1500); setTimeout(reprendreAutres, 2500); }
 })();
 }
 </script>
