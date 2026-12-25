@@ -395,7 +395,8 @@ input[type=range]{accent-color:var(--acc)}
 /* Écran de chargement : 3,5 secondes, pourcentage */
 (() => {
   const el = document.getElementById('splash');
-  if (/[?&]atelier=1/.test(location.search) || navigator.webdriver) { el.remove(); return; }
+  let vu = false; try { vu = sessionStorage.getItem('melody_splash') === '1'; sessionStorage.setItem('melody_splash', '1'); } catch {}
+  if (/[?&]atelier=1/.test(location.search) || /[?&](v|paiement)=/.test(location.search) || vu || navigator.webdriver) { el.remove(); return; }
   const DUREE = 3500, t0 = performance.now(), pc = document.getElementById('spPc'), bar = document.getElementById('spBar');
   function pas(t) {
     const x = Math.min(1, (t - t0) / DUREE), v = Math.round((1 - Math.pow(1 - x, 2.2)) * 100);
@@ -640,7 +641,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261225185942';
+const APP_V = '20261225225018';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -738,7 +739,7 @@ async function loadAudioFile(file) {
   try {
     const arr = await file.arrayBuffer(), tmp = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 16000, 16000); // 16 kHz : 3 fois moins de mémoire, suffisant pour le rythme et les paroles
     const buf = await new Promise((res, rej) => { const p = tmp.decodeAudioData(arr, res, rej); if (p && p.then) p.then(res, rej); });
-    analyse(buf); if ($('#lyrics').value.startsWith('Dans la nuit je brille')) $('#lyrics').value = ''; if ($('#aGo')) $('#aGo').textContent = '✨ Créer mon clip'; if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; S.userMusic = true; S.musicName = file.name; extentUI();
+    analyse(buf); if ($('#lyrics').value.startsWith('Dans la nuit je brille')) $('#lyrics').value = ''; if ($('#aGo')) $('#aGo').textContent = '✨ Créer mon clip'; if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; S.userMusic = true; S.musicName = file.name; if (S.chants.length && !file._restored) { stopChants(); S.chants.forEach(c => { if (c.el.src.startsWith('blob:')) URL.revokeObjectURL(c.el.src); }); S.chants = []; saveChants(); toast('Nouvelle musique : l\'artiste ne chante plus sur l\'ancienne'); } extentUI();
     const nm = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40); if (nm && $('#title').value === 'Nuit blanche') { $('#title').value = nm; if ($('#artist').value === 'Mister Z') $('#artist').value = ''; }
     if (typeof autoMusicUI === 'function') autoMusicUI(file.name, buf.duration);
     if (!file._restored && typeof etatPut === 'function') { etatPut({ id: K('musique'), name: file.name, blob: file }).catch(() => {}); projetMaj(file.name.replace(/\.\w+$/, '')); }
@@ -1651,7 +1652,7 @@ $('#aGo').onclick = async () => {
       catch { $('#lyrics').value = ''; S.sync = null; set('par', '🎤 Paroles impossibles sur ce téléphone : clip sans paroles', 'ok'); }
     } else set('par', '🎤 Musique de démo : paroles d\'exemple', 'ok');
     // 2. Images
-    const own = S.media.filter(m => !m.demo).length, want = Math.max(3, Math.min(40, Math.round((endT() - S.from) / 6))), need = Math.max(0, want - own);
+    const own = S.media.filter(m => !m.demo).length, want = Math.max(3, Math.min(12, Math.round((endT() - S.from) / 6))), need = Math.max(0, want - own);
     if (!need) set('img', `🖼️ Tes ${own} photos sont utilisées ✓`, 'ok');
     else if (!ses.get()) set('img', own ? `🖼️ Tes ${own} photos sont utilisées (connecte-toi pour ajouter des images IA)` : '🖼️ Connecte-toi pour les images IA : images de démo utilisées', 'ok');
     else {
@@ -1663,6 +1664,7 @@ $('#aGo').onclick = async () => {
         const line = lines.length ? lines[Math.floor(k * lines.length / need)] : '';
         try { const j = await melodie({ action: 'dessin', idee: `${base}. ${SHOTS[k % SHOTS.length]}${line ? `. Mood of the lyric: "${line}"` : ''}`, sens: sensFmt(), graine: Date.now() + k }); urls[k] = j.url; }
         catch (e) { if (/Limite|limite/.test(e.message)) refuse = true; }
+        if (refuse && !urls[k]) return;
         set('img', `🖼️ L'IA crée ${need} images… ${++done}/${need}`);
       });
       let got = urls.filter(Boolean);
@@ -2142,7 +2144,7 @@ async function atelierCharger(R) {
   if (!S.sync && R.paroles_auto !== false) { try { await calerServeur(() => {}); } catch (e) { console.error('paroles', e.message); } }
   // Images : créées par l'IA si la recette n'en donne pas
   if (!R.medias || !R.medias.length) {
-    const want = Math.max(3, Math.min(40, Math.round((endT() - S.from) / 6)));
+    const want = Math.max(3, Math.min(12, Math.round((endT() - S.from) / 6)));
     const lines = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean), base = ambiance || R.mots || R.titre || 'music video, night city';
     const urls = new Array(want).fill(null);
     await pool([...Array(want).keys()], 3, async k => {
