@@ -598,7 +598,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261224233024';
+const APP_V = '20261225152828';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -2151,6 +2151,31 @@ if (location.hostname === 'localhost') window.__m = { S, vidPos }; // pour les t
   else if (wstep === 0) renderProjs();
 })();
 }
+</script>
+<canvas id="neige" aria-hidden="true"></canvas>
+<style>#neige{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}</style>
+<script>
+/* Petite pluie de flocons bleutés sur toutes les pages (décoratif, ne gêne aucun bouton) */
+(() => {
+  if (/[?&]atelier=1/.test(location.search)) { document.getElementById('neige').remove(); return; }
+  const c = document.getElementById('neige'), g = c.getContext('2d'), R = Math.min(2, window.devicePixelRatio || 1);
+  let W = 0, H = 0, fl = [], last = 0;
+  const lent = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const neuf = (haut) => ({ x: Math.random() * W, y: haut ? -10 : Math.random() * H, r: 1.1 + Math.random() * 1.6, e: 1.2 + Math.random() * .9, a: Math.random() * Math.PI, v: (lent ? .12 : .25) + Math.random() * (lent ? .2 : .45), d: (Math.random() - .5) * .25, o: .55 + Math.random() * .4, p: Math.random() * 6.28 });
+  function taille() { W = innerWidth; H = innerHeight; c.width = W * R; c.height = H * R; g.setTransform(R, 0, 0, R, 0, 0); const n = Math.round(Math.min(90, W * H / 9000)); while (fl.length < n) fl.push(neuf(false)); fl.length = n; }
+  function pas(t) {
+    requestAnimationFrame(pas);
+    if (document.hidden || t - last < 33) return; const k = Math.min(3, (t - last) / 16.7); last = t;
+    g.clearRect(0, 0, W, H);
+    for (const f of fl) {
+      f.y += f.v * k; f.p += .01 * k; f.x += (f.d + Math.sin(f.p) * .15) * k;
+      if (f.y > H + 10 || f.x < -10 || f.x > W + 10) Object.assign(f, neuf(true));
+      g.globalAlpha = f.o; g.fillStyle = '#a9bde4';
+      g.beginPath(); g.ellipse(f.x, f.y, f.r, f.r * f.e, f.a, 0, Math.PI * 2); g.fill();
+    }
+  }
+  addEventListener('resize', taille); taille(); requestAnimationFrame(pas);
+})();
 </script>
 </body>
 </html>
