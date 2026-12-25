@@ -369,6 +369,62 @@ input[type=range]{accent-color:var(--acc)}
 </style>
 </head>
 <body>
+<div id="splash" aria-label="Chargement de MelodyStudio" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+<style>
+#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(70% 45% at 50% 46%,rgba(46,232,138,.16),transparent 70%),#060807;transition:opacity .45s ease,transform .45s ease}
+#splash.fin{opacity:0;transform:scale(1.04);pointer-events:none}
+#splash .sp{display:grid;justify-items:center;gap:22px}
+#splash .bars{display:flex;gap:9px;align-items:flex-end;height:110px}
+#splash .bars i{width:16px;border-radius:9px;background:linear-gradient(#8cffc7,#2ee88a 50%,#16d3a8);box-shadow:0 0 18px rgba(46,232,138,.55);animation:spb 1.05s ease-in-out infinite alternate}
+#splash .bars i:nth-child(1){height:34%;animation-delay:-.2s}#splash .bars i:nth-child(2){height:58%;animation-delay:-.7s}#splash .bars i:nth-child(3){height:86%;animation-delay:-.4s}#splash .bars i:nth-child(4){height:62%;animation-delay:-.9s}#splash .bars i:nth-child(5){height:98%;animation-delay:-.1s}#splash .bars i:nth-child(6){height:70%;animation-delay:-.6s}#splash .bars i:nth-child(7){height:44%;animation-delay:-.3s}
+@keyframes spb{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
+#splash .bars i{transform-origin:bottom}
+#splash .nom{font:800 34px "Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.03em;color:#eef4f1}
+#splash .nom span{background:linear-gradient(135deg,#46f5a0,#16d3a8);-webkit-background-clip:text;background-clip:text;color:transparent}
+#splash .pc{font:800 22px "Inter Tight",Inter,system-ui,sans-serif;color:#2ee88a;font-variant-numeric:tabular-nums;min-width:70px;text-align:center}
+#splash .pb{width:190px;height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
+#splash .pb b{display:block;height:100%;width:0;background:linear-gradient(90deg,#46f5a0,#16d3a8);box-shadow:0 0 10px rgba(46,232,138,.7)}
+#splash .son{font:500 13px Inter,system-ui,sans-serif;color:#8a9a93;min-height:18px}
+@media (prefers-reduced-motion:reduce){#splash .bars i{animation:none}}
+</style>
+<div class="sp"><div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="nom">Melody<span>Studio</span></div>
+<div class="pc" id="spPc">0 %</div><div class="pb"><b id="spBar"></b></div><div class="son" id="spSon"></div></div>
+</div>
+<script>
+/* Écran de chargement : 3,5 secondes, pourcentage, petite musique */
+(() => {
+  const el = document.getElementById('splash');
+  if (/[?&]atelier=1/.test(location.search) || navigator.webdriver) { el.remove(); return; }
+  const DUREE = 3500, t0 = performance.now(), pc = document.getElementById('spPc'), bar = document.getElementById('spBar');
+  let ac = null, joue = false;
+  function musique() {
+    if (joue) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      if (ac.state !== 'running') return;
+      joue = true; document.getElementById('spSon').textContent = '';
+      const now = ac.currentTime, reste = Math.max(.8, (DUREE - (performance.now() - t0)) / 1000 + .4), sortie = ac.createGain();
+      sortie.gain.setValueAtTime(0, now); sortie.gain.linearRampToValueAtTime(.32, now + .25); sortie.gain.setValueAtTime(.32, now + reste - .5); sortie.gain.linearRampToValueAtTime(0, now + reste);
+      const filtre = ac.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.setValueAtTime(600, now); filtre.frequency.exponentialRampToValueAtTime(5000, now + reste * .8);
+      filtre.connect(sortie); sortie.connect(ac.destination);
+      [220, 277.18, 329.63, 440].forEach(f => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = (Math.random() - .5) * 14; const g = ac.createGain(); g.gain.value = .07; o.connect(g); g.connect(filtre); o.start(now); o.stop(now + reste); });
+      const notes = [440, 554.37, 659.25, 880, 659.25, 880, 1108.73, 1318.5];
+      notes.forEach((f, i) => { const t = now + .15 + i * Math.min(.38, (reste - .8) / notes.length); if (t > now + reste - .3) return; const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = f; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .45); o.connect(g); g.connect(sortie); o.start(t); o.stop(t + .5); });
+      const k = ac.createOscillator(), kg = ac.createGain(); k.frequency.setValueAtTime(140, now); k.frequency.exponentialRampToValueAtTime(40, now + .3); kg.gain.setValueAtTime(.5, now); kg.gain.exponentialRampToValueAtTime(.001, now + .35); k.connect(kg); kg.connect(sortie); k.start(now); k.stop(now + .4);
+    } catch {}
+  }
+  musique();
+  if (!joue) { document.getElementById('spSon').textContent = '🔊 Touche l\'écran pour le son'; el.addEventListener('pointerdown', musique, { once: true }); }
+  function pas(t) {
+    const x = Math.min(1, (t - t0) / DUREE), v = Math.round((1 - Math.pow(1 - x, 2.2)) * 100);
+    pc.textContent = v + ' %'; bar.style.width = v + '%'; el.setAttribute('aria-valuenow', v);
+    if (x < 1) requestAnimationFrame(pas); else { el.classList.add('fin'); setTimeout(() => { el.remove(); if (ac) setTimeout(() => ac.close().catch(() => {}), 800); }, 500); }
+  }
+  requestAnimationFrame(pas);
+})();
+</script>
 <div class="app" id="app">
 
   <!-- ACCUEIL -->
@@ -604,7 +660,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261225174103';
+const APP_V = '20261225175725';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
