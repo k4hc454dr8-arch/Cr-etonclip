@@ -1481,7 +1481,7 @@ function rwMontrer(url, nom, outId) {
 async function rwVideoDans(url, nom) {
   const f = new File([await telecharger(url)], 'bouge.mp4', { type: 'video/mp4' });
   const v = document.createElement('video'); v.src = URL.createObjectURL(f); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
-  await new Promise(ok => { v.onloadeddata = ok; v.onerror = ok; });
+  await videoPrete(v);
   const m = { type: 'video', el: v, name: nom + ' 🎬', speed: 1, offset: 0, file: f, anim: true };
   const i = S.media.findIndex(x => x.name === nom);
   if (i >= 0) { const av = S.media[i]; if (av.type === 'img') { m.orig = av.orig || av.small; m._orig = av._orig; } S.media[i] = m; } else { if (S.media.every(x => x.demo)) S.media = []; S.media.push(m); }
@@ -1543,10 +1543,12 @@ async function chanterMoment(m, debut, dur) {
   } catch (e) { msg('#chMsg2', e.message); }
   finally { const g2 = $('#chGo'); if (g2) g2.disabled = false; }
 }
+// Attend une vidéo, mais jamais pour toujours (économie d'énergie de l'iPhone, fichier abîmé)
+const videoPrete = v => new Promise(ok => { if (v.readyState >= 2) return ok(); v.addEventListener('loadeddata', ok, { once: true }); v.addEventListener('error', ok, { once: true }); v.addEventListener('loadedmetadata', () => setTimeout(ok, 2500), { once: true }); setTimeout(ok, 8000); });
 async function poserChant(url, t, d, fichier) {
   let f = fichier; if (!f) { f = new File([await telecharger(url)], 'chant.mp4', { type: 'video/mp4' }); }
   const v = document.createElement('video'); v.src = URL.createObjectURL(f); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
-  await new Promise(ok => { v.onloadeddata = ok; v.onerror = ok; });
+  await videoPrete(v);
   S.chants = S.chants.filter(c => c.t + c.d <= t || c.t >= t + d); S.chants.push({ el: v, t, d, file: f }); S.chants.sort((a, b) => a.t - b.t);
   saveChants(); redraw();
 }
@@ -1566,7 +1568,8 @@ function dessinerChant(t) {
   cover(c.el, 1.02, 0, 0, a);
 }
 let saveCT = 0;
-function saveChants() { clearTimeout(saveCT); saveCT = setTimeout(() => { etatPut({ id: K('chants'), l: S.chants.map(c => ({ file: c.file, t: c.t, d: c.d })) }).catch(() => {}); }, 500); }
+function saveChants() { chantsASauver = true; clearTimeout(saveCT); saveCT = setTimeout(sauverChants, 500); }
+async function sauverChants() { clearTimeout(saveCT); chantsASauver = false; return etatPut({ id: K('chants'), l: S.chants.map(c => ({ file: c.file, t: c.t, d: c.d })) }).catch(() => {}); }
 async function restoreChants() { try { const e = await etatGet(K('chants')); if (e && e.l) for (const x of e.l) if (x.file) await poserChant('', x.t, x.d, x.file); } catch {} }
 async function chanterScene(m, i) {
   if (besoinConnexion()) return;
@@ -1777,7 +1780,7 @@ $('#aGo').onclick = async () => {
     let raison = '';
     if (ses.get()) {
       try { await fabriquerServeur(t => set('fin', t, 'on')); set('fin', '🎬 Ton clip est prêt ✓ (juste en dessous)', 'ok'); return; }
-      catch (e) { if (e.message !== 'ATELIER_DEBRANCHE') raison = e.message; if (raison) set('fin', '⚠️ ' + e.message + ' : fabrication sur le téléphone à la place…', 'on'); }
+      catch (e) { if (e.message !== 'ATELIER_DEBRANCHE') raison = e.message; if (/déjà en fabrication/.test(raison)) { set('fin', '🏭 Ton clip précédent est encore à l\'atelier. Attends qu\'il arrive, puis réessaie.', 'ok'); return; } if (raison) set('fin', '⚠️ ' + e.message + ' : fabrication sur le téléphone à la place…', 'on'); }
     }
     await recLocal();
     // Si le téléphone n'a pas pu enregistrer, on le dit clairement au lieu de faire attendre
@@ -1849,6 +1852,7 @@ $('#hStart').onclick = async () => {
   let garde = S.userMusic;
   if (!garde) { try { const [mu, me] = await Promise.all([etatGet(K('musique')), etatGet(K('medias'))]); garde = !!((mu && mu.blob) || (me && me.l && me.l.length)); } catch {} }
   if (!garde) { goStep(1); return; }
+  await toutSauver();
   try { localStorage.setItem('melody_proj', 'p' + Date.now()); localStorage.removeItem('melody_auto'); sessionStorage.setItem('melody_new', '1'); } catch {}
   location.reload();
 };
@@ -1871,8 +1875,9 @@ function renderProjs() {
     box.append(d);
   });
 }
-function ouvrirProjet(id) {
+async function ouvrirProjet(id) {
   if (id === PROJ && S.userMusic) { let k = 1; try { k = +localStorage.getItem(LK('step')) || 1; } catch {} goStep(Math.min(k, maxStep())); return; }
+  await toutSauver();
   try { localStorage.setItem('melody_proj', id); localStorage.removeItem('melody_auto'); sessionStorage.setItem('melody_open', '1'); } catch {}
   location.reload();
 }
@@ -2138,7 +2143,10 @@ const etatGet = id => dbDo('readonly', st => st.get(id), 'etat');
 const enBlob = (c, type, q) => new Promise(r => { try { c.toBlob(b => r(b), type, q); } catch { r(null); } });
 const origBlob = async m => !m.orig ? null : (m._orig || (m._orig = await enBlob(m.orig, 'image/jpeg', .92)));
 let saveT = 0;
-function saveMedia() { clearTimeout(saveT); saveT = setTimeout(async () => {
+let mediaASauver = false, chantsASauver = false;
+function saveMedia() { mediaASauver = true; clearTimeout(saveT); saveT = setTimeout(sauverMedia, 800); }
+async function sauverMedia() {
+  clearTimeout(saveT); mediaASauver = false;
   const l = [];
   for (const m of S.media) {
     if (m.demo) continue;
@@ -2146,14 +2154,16 @@ function saveMedia() { clearTimeout(saveT); saveT = setTimeout(async () => {
     else l.push({ url: m._url || null, depUrl: m._depUrl || null, orig: await origBlob(m), type: 'img', name: m.name, img: m._jpg || (m._jpg = await enBlob(m.small, 'image/jpeg', .9)), depth: m.depth ? (m._dep || (m._dep = await enBlob(m.depth, 'image/png'))) : null });
   }
   if (await etatPut({ id: K('medias'), l }) === null) toast('⚠️ Mémoire du téléphone pleine : tes scènes ne sont pas toutes gardées.'); projetMaj();
-}, 800); }
+}
+async function toutSauver() { reglGarder(); try { if (mediaASauver) await sauverMedia(); if (chantsASauver) await sauverChants(); } catch {} } // avant de quitter un projet
+document.addEventListener('visibilitychange', () => { if (document.hidden) toutSauver(); });
 async function restoreMedia() {
   const e = await etatGet(K('medias')); if (!e || !e.l || !e.l.length) return;
   const img = b => new Promise(r => { const u = URL.createObjectURL(b), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); r(im); }; im.onerror = () => r(null); im.src = u; });
   const lireOrig = async x => { const o = x.orig && await img(x.orig); return o ? { orig: shrink(o), _orig: x.orig } : {}; };
   const out = [];
   for (const x of e.l) {
-    if (x.type === 'video') { const v = document.createElement('video'); v.src = URL.createObjectURL(x.file); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; await new Promise(r => { v.onloadeddata = r; v.onerror = r; }); out.push({ type: 'video', el: v, name: x.name, speed: x.speed || 1, offset: x.offset || 0, file: x.file, anim: !!x.anim, _url: x.url || null, ...(await lireOrig(x)) }); }
+    if (x.type === 'video') { const v = document.createElement('video'); v.src = URL.createObjectURL(x.file); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; await videoPrete(v); out.push({ type: 'video', el: v, name: x.name, speed: x.speed || 1, offset: x.offset || 0, file: x.file, anim: !!x.anim, _url: x.url || null, ...(await lireOrig(x)) }); }
     else { const im = x.img && await img(x.img); if (!im) continue; const m = { type: 'img', el: null, small: shrink(im), name: x.name, url: '', demo: false, speed: 1, offset: 0, depth: null, tex: null, _jpg: x.img, _dep: x.depth, _url: x.url || null, _depUrl: x.depUrl || null, ...(await lireOrig(x)) };
       if (x.depth) { const d = await img(x.depth); if (d) { const c = document.createElement('canvas'); c.width = d.naturalWidth; c.height = d.naturalHeight; c.getContext('2d').drawImage(d, 0, 0); m.depth = c; } } out.push(m); }
   }

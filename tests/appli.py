@@ -237,8 +237,19 @@ def F7(a):
 def F8(a):
     "Une animation ratée est annoncée comme remboursée, sans rester en attente"
     a.musique(); a.photos('rouge.jpg'); a.rep.update({'rw_video': {'tache': 't1'}, 'rw_suivi': {'fini': True, 'erreur': 'Runway a refusé'}}); a.js("document.querySelector('#toutBox').open=true"); a.pause(400); a.clic('#rwTout'); verifier(a.attendre("/crédits rendus/.test(document.querySelector('#toutMsg').textContent)&&!/en attente/.test(document.querySelector('#toutMsg').textContent)", 15000), a.texte('#toutMsg')); a.pause(1500); verifier(a.js("localStorage.getItem('melody_rw')") == '[]', 'reste en attente pour toujours')
+def H1(a):
+    "Changer de projet juste après un ajout ne perd rien"
+    a.musique(); a.photos('rouge.jpg'); a.pause(1500); a.ouvrir(); a.js("document.querySelector('#projs .pt').click()"); a.pause(800); a.pg.set_input_files('#aPhotos', [F('vert.jpg')]); a.attendre("__m.S.media.length===2", 5000); a.js("document.querySelector('#title').value='Dernier mot';document.querySelector('#hStart').click()"); a.pause(6500); verifier(a.js("localStorage.getItem('melody_proj')") != 'p1', 'pas changé de projet'); a.js("localStorage.setItem('melody_proj','p1')"); a.ouvrir(); verifier(len(a.scenes()) == 2 and a.val('#title') == 'Dernier mot', f"{a.scenes()} {a.val('#title')}")
+def H2(a):
+    "Une vidéo qui ne se charge pas ne bloque pas l'ouverture du projet"
+    a.musique(); a.photos('petite.mp4'); a.ecrire('#title', 'Mon titre'); a.pause(2500)
+    a.pg.add_init_script("const o=EventTarget.prototype.addEventListener;HTMLMediaElement.prototype.addEventListener=function(t,...r){if(this.tagName==='VIDEO'&&/^(loadeddata|error|loadedmetadata)$/.test(t))return;return o.call(this,t,...r)};for(const k of ['onloadeddata','onerror','onloadedmetadata'])Object.defineProperty(HTMLVideoElement.prototype,k,{set(){},get(){return null}});Object.defineProperty(HTMLVideoElement.prototype,'readyState',{get(){return 0}})")
+    a.ouvrir(); a.pause(7000); verifier(a.val('#title') == 'Mon titre', f"l'appli reste bloquée ({a.val('#title')})")
+def H3(a):
+    "Un clip déjà à l'atelier n'en lance pas un deuxième sur le téléphone"
+    a.commander(); a.rep['commande'] = {'statut': 'fabrication', 'progres': 20}; a.musique(); a.photos('rouge.jpg'); a.ecrire('#aAmb', 'nuit pluie'); a.ecrire('#lyrics', 'x'); a.js("localStorage.setItem('melody_cmd:p1','c1')"); a.pause(1500); a.ouvrir(); a.pause(1500); a.clic('#aGo'); a.pause(6000); verifier('encore à l' in a.texte('#aProg'), a.texte('#aProg')[-200:]); verifier(not a.js("document.body.classList.contains('recording')"), 'fabrication en double')
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8]
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, H3]
 if __name__ == '__main__':
     fichiers(); veut = sys.argv[1:]
     class Muet(http.server.SimpleHTTPRequestHandler):
