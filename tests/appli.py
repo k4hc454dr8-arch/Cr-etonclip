@@ -27,9 +27,11 @@ def fichiers():
 
 class Appli:
     """Une page neuve, un téléphone neuf, et un faux serveur dont on choisit les réponses."""
-    def __init__(s, nav, port):
+    def __init__(s, nav, port, tel=None):
         s.base = f'http://localhost:{port}/index.html'; s.vus = []; s.rep = {}; s.envois = []; s.reponses = []; s.dit = []; s.coupe = False; s.erreurs = []
-        s.cx = nav.new_context(viewport={'width': 390, 'height': 844}); s.cx.route('**/*', s.route); s.pg = s.cx.new_page()
+        s.ia = []; s.faux = None; s.cx = nav.new_context(viewport={'width': 390, 'height': 844}, **(dict(user_agent=tel[0], has_touch=True, is_mobile=True) if tel else {}))
+        if tel: s.cx.add_init_script(f"Object.defineProperty(navigator, 'maxTouchPoints', {{ get: () => {tel[1]} }})")
+        s.cx.route('**/*', s.route); s.pg = s.cx.new_page()
         s.pg.on('pageerror', lambda e: s.erreurs.append(str(e))); s.pg.on('dialog', s.question)
         s.compte = {'credits': 500, 'admin': False, 'formule': 'essai', 'abonne': False, 'avatar': False, 'prix': PRIX, 'formules': [], 'mouvements': []}
         s.ouvrir(); s.js("localStorage.setItem('melody_session',JSON.stringify({access_token:'a.b.c',refresh_token:'r',email:'a@x.fr',expires_at:Date.now()/1000+9999}));localStorage.setItem('melody_proj','p1')"); s.ouvrir()
@@ -38,6 +40,9 @@ class Appli:
     def route(s, rt):
         q = rt.request; u = q.url
         if u.startswith('http://localhost'): return rt.continue_()
+        if 'huggingface' in u or 'jsdelivr' in u or '.onnx' in u or '.wasm' in u:
+            s.ia.append(u)
+            return rt.fulfill(status=200, headers=H, content_type='text/javascript', body=s.faux) if s.faux else rt.abort()
         if q.method == 'OPTIONS': return rt.fulfill(status=200, headers=H)
         if u.endswith('/functions/v1/melodie'):
             b = json.loads(q.post_data or '{}'); a = b.get('action'); s.vus.append(b); r = s.rep.get(a)
@@ -268,8 +273,32 @@ def M2(a):
             a.pause(1500)
         a.pause(h.choice([20, 120, 300])); verifier(not a.erreurs, f'{a.erreurs[:1]} après {faits[-5:]}')
     verifier(a.js("__m.S.media.every(m=>!!m)"), 'scène fantôme')
+MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15'
+def I1(a):
+    "iPhone qui se présente comme un Mac, sans compte : aucune IA téléchargée, le clip se termine"
+    a.js("localStorage.removeItem('melody_session')"); a.ouvrir(); a.musique(); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.js("document.querySelector('#moveSeg button[data-v=\"3d\"]').click()"); verifier(a.js("__m.S.move") == 'in', 'la 3D reste possible')
+    a.ecrire('#aAmb', 'rap nuit'); a.clic('#aGo'); verifier(a.attendre("!!document.querySelector('#result a[download]')", 60000), a.texte('#aProg')[-200:]); a.clic('#syncBtn'); a.pause(1500); verifier(not a.ia, f'IA téléchargée : {a.ia[:2]}'); verifier(a.js("__m.S.move") == 'in', 'mouvement 3D'); verifier(a.js("localStorage.getItem('melody_tache')") is None, 'encore noté en cours')
+def I2(a):
+    "iPhone connecté : paroles écoutées par le serveur, un ancien projet en 3D ne charge rien"
+    a.commander(); a.rep['paroles'] = {'mots': [{'w': w, 's': i, 'e': i + .5} for i, w in enumerate('un deux trois quatre cinq'.split())]}; a.musique(); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.pause(1000)
+    a.js("(()=>{const k=Object.keys(localStorage).find(k=>k.startsWith('melody_regl'))||'melody_regl:p1',v=JSON.parse(localStorage.getItem(k));v.st.move='3d';window.__r=[k,JSON.stringify(v)];addEventListener('pagehide',()=>localStorage.setItem(...window.__r))})()"); a.ouvrir(); verifier(a.js("__m.S.userMusic&&__m.S.media.length") == 3, 'projet pas rouvert'); verifier(a.js("__m.S.move") == 'in', 'la 3D revient')
+    a.ecrire('#aAmb', 'rap nuit'); a.clic('#aGo'); verifier(a.attendre("(document.querySelector('#lyrics').value||'').includes('quatre')"), 'paroles du serveur absentes'); a.pause(4000); verifier(a.recette and a.recette['style']['move'] == 'in', 'clip pas commandé'); verifier([b for b in a.vus if b['action'] == 'paroles'], 'serveur pas appelé'); verifier(not a.ia, f'IA téléchargée : {a.ia[:2]}')
+def I3(a):
+    "Page plantée en pleine création : réouverte en mode léger, musique et photos là, rien ne se relance"
+    a.js("localStorage.removeItem('melody_session')"); a.ouvrir(); a.musique(); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.pause(1000); a.ecrire('#aAmb', 'nuit'); a.clic('#aGo'); a.pause(2500); verifier(a.js("localStorage.getItem('melody_tache')"), 'travail pas noté')
+    try: a.pg.goto('chrome://crash', timeout=4000)
+    except Exception: pass
+    a.pg = a.cx.new_page(); a.pg.on('pageerror', lambda e: a.erreurs.append(str(e))); a.pg.on('dialog', a.question); a.ouvrir()
+    verifier(a.js("document.documentElement.classList.contains('leger')"), 'pas en mode léger'); verifier(a.js("__m.S.userMusic&&__m.S.media.filter(m=>!m.demo).length") == 3, 'musique ou photos perdues'); verifier('mode léger' in a.texte('#aProg'), a.texte('#aProg')); verifier(not a.js("document.querySelector('#aGo').disabled||document.body.classList.contains('recording')"), 'création relancée toute seule')
+    a.clic('#aGo'); verifier(a.attendre("!!document.querySelector('#result a[download]')", 60000), 'clip impossible en mode léger'); verifier(not a.ia, 'IA téléchargée'); a.ouvrir(); verifier(not a.js("document.documentElement.classList.contains('leger')"), 'mode léger sans plantage')
+def I4(a):
+    "Ordinateur : jamais deux IA en mémoire en même temps"
+    a.faux = "const M=globalThis.__ia=globalThis.__ia||{n:0,max:0,vus:[]};const z=t=>new Promise(r=>setTimeout(r,t));export const env={};export async function pipeline(q){M.n++;M.max=Math.max(M.max,M.n);M.vus.push(q);await z(900);const f=async()=>{await z(400);return q[0]==='d'?{depth:{width:2,height:2,channels:1,data:new Uint8Array(4)}}:{chunks:'un deux trois quatre'.split(' ').map((t,i)=>({text:t,timestamp:[i,i+.5]}))}};f.dispose=async()=>{await z(300);M.n--};return f}"
+    a.js("localStorage.removeItem('melody_session')"); a.ouvrir(); verifier(a.js("__m.S.move") == '3d', 'la 3D doit rester sur ordinateur'); a.musique(); a.pg.set_input_files('#aPhotos', [F('rouge.jpg'), F('vert.jpg'), F('bleu.jpg')]); a.pause(700); a.ecrire('#aAmb', 'nuit'); a.clic('#aGo'); verifier(a.attendre("(document.querySelector('#lyrics').value||'').includes('quatre')", 25000), 'paroles absentes : ' + a.texte('#aProg')[-200:])
+    m = a.js("__ia"); verifier({'depth-estimation', 'automatic-speech-recognition'} <= set(m['vus']), m); verifier(m['max'] == 1, f"{m['max']} IA en même temps"); a.pause(500); verifier(a.js("__ia.n") == 0, 'IA pas libérée')
+I1.tel = I2.tel = I3.tel = (MAC, 5)
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E11, F2, F4, F7, F8, H1, H2, M1]
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [E4, E5, E6, E7, E8, E9, E10, H3, M2]
 if __name__ == '__main__':
@@ -284,7 +313,7 @@ if __name__ == '__main__':
             if veut and t.__name__ not in veut: continue
             a = None
             try:
-                a = Appli(nav, srv.server_port); t(a); verifier(not a.erreurs, f'erreur dans la page : {a.erreurs[:2]}'); print(f'✅ {t.__name__}  {t.__doc__}', flush=True)
+                a = Appli(nav, srv.server_port, getattr(t, 'tel', None)); t(a); verifier(not a.erreurs, f'erreur dans la page : {a.erreurs[:2]}'); print(f'✅ {t.__name__}  {t.__doc__}', flush=True)
             except Exception as e:
                 rate.append(t.__name__); print(f'❌ {t.__name__}  {t.__doc__}\n      → {str(e).splitlines()[0][:300]}', flush=True)
                 if os.environ.get('DETAIL'): traceback.print_exc()

@@ -645,7 +645,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261226130000';
+const APP_V = '20261226180000';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -669,6 +669,21 @@ const S = {
 
 // Mode atelier : la page tourne sur un serveur, sans écran ni boutons, et fabrique le clip image par image
 const ATELIER = /[?&]atelier\b/.test(location.search);
+// Téléphone ou tablette : une seule détection, utilisée partout. Safari peut se présenter comme un Mac : l'écran tactile le trahit (aucun Mac n'en a).
+const MOBILE = !ATELIER && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse) and (hover: none)').matches));
+// Travail lourd en cours : noté sur le téléphone. S'il est encore noté à l'ouverture, c'est que la page a planté : mode léger.
+let marque = null;
+const noter = k => { try { k ? localStorage.setItem('melody_tache', k) : localStorage.removeItem('melody_tache'); } catch {} };
+const mark = k => { marque = k; noter(k); };
+const LEGER = (() => { if (ATELIER) return false; let k = null; try { k = localStorage.getItem('melody_tache') || localStorage.getItem('melody_auto'); localStorage.removeItem('melody_tache'); localStorage.removeItem('melody_auto'); } catch {} return !!k; })();
+if (LEGER) document.documentElement.classList.add('leger');
+addEventListener('pagehide', () => noter(null)); // fermée normalement : pas un plantage
+document.addEventListener('visibilitychange', () => noter(document.hidden ? null : marque));
+const SANS_IA = MOBILE || LEGER; // aucune IA chargée dans la page
+// Ordinateur : une seule IA en mémoire à la fois, les autres attendent leur tour
+let iaPrise = null;
+async function iaPrendre(nom, partage) { for (let n = 0; iaPrise && !(partage && iaPrise === nom); n++) { if (n > 1500) throw new Error('Une autre IA est encore au travail'); await new Promise(ok => setTimeout(ok, 200)); } iaPrise = nom; }
+function iaRendre(nom) { if (iaPrise === nom) iaPrise = null; }
 
 /* ================= AUDIO ================= */
 let AC = null, analyser = null, dest = null, freq = null;
@@ -767,23 +782,25 @@ let depthPipe = null, depthLoading = null, depthFailed = false;
 let toastT = 0; const toast = t => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 3200); };
 const busy = t => { $('#busy').hidden = !t; if (t) $('#busy').textContent = t; };
 async function getDepth() {
+  if (SANS_IA) return null;
   if (depthPipe || depthFailed) return depthPipe;
   if (!depthLoading) depthLoading = (async () => {
     try {
-      busy('Chargement de l\'IA 3D…');
+      await iaPrendre('3d', true); busy('Chargement de l\'IA 3D…');
       const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.3');
       T.env.allowLocalModels = false;
       const device = navigator.gpu ? 'webgpu' : 'wasm';
       const prog = p => { if (p.status === 'progress' && p.total) busy(`Téléchargement de l'IA 3D… ${Math.round(p.loaded / p.total * 100)} %`); };
       try { depthPipe = await T.pipeline('depth-estimation', 'onnx-community/depth-anything-v2-small', { device, dtype: device === 'webgpu' ? 'fp16' : 'q8', progress_callback: prog }); }
       catch { depthPipe = await T.pipeline('depth-estimation', 'onnx-community/depth-anything-v2-small', { progress_callback: prog }); }
-    } catch (e) { depthFailed = true; busy('IA 3D indisponible ici : mouvements classiques utilisés'); setTimeout(() => busy(''), 3500); }
+    } catch (e) { depthFailed = true; iaRendre('3d'); busy('IA 3D indisponible ici : mouvements classiques utilisés'); setTimeout(() => busy(''), 3500); }
     return depthPipe;
   })();
   return depthLoading;
 }
 function freeDepth() { // libère la mémoire de l'IA une fois les photos traitées
-  const p = depthPipe; depthPipe = null; depthLoading = null; if (p && p.dispose) p.dispose().catch(() => {});
+  const p = depthPipe; if (!p) return; depthPipe = null; depthLoading = null;
+  Promise.resolve(p.dispose && p.dispose()).catch(() => {}).then(() => { if (!depthPipe && !depthLoading) iaRendre('3d'); });
 }
 async function makeDepth(m) {
   const pipe = await getDepth(); if (!pipe) return;
@@ -1132,7 +1149,8 @@ async function importMedia(files) {
 /* ================= RÉGLAGES ================= */
 function seg(id, fn) { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; $(id).querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); fn(b.dataset.v); redraw(); }; $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.classList.contains('on'))); }
 seg('#cutSeg', v => { S.cutEvery = +v; makeCuts(); });
-seg('#moveSeg', v => { S.move = v; if (v === '3d') troisD(); });
+seg('#moveSeg', v => { if (v === '3d' && SANS_IA) { $('#moveSeg button[data-v="in"]').click(); return; } S.move = v; if (v === '3d') troisD(); });
+if (SANS_IA) { S.move = 'in'; $('#moveSeg button[data-v="3d"]').hidden = true; $('#depthAmt').parentElement.hidden = true; $('#moveSeg button[data-v="in"]').click(); }
 // Choisir la 3D calcule la profondeur des photos qui ne l'ont pas encore
 let troisDEnCours = false;
 async function troisD() {
@@ -1188,7 +1206,6 @@ function lignes(words) {
   }
   return lines;
 }
-const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 // Sur téléphone, les paroles sont écoutées par le serveur (l'IA dans le téléphone manque de mémoire sur iPhone)
 async function calerServeur(say, action = 'paroles') {
   // Musique longue : on l'écoute par morceaux de 2 minutes, puis on recolle les mots
@@ -1216,14 +1233,19 @@ async function caler(say, force) {
     const dur = endT() - S.from, c = Math.ceil(dur / 60 * P().paroles_min);
     if (await elAccord(c, `Caler les paroles avec ElevenLabs (${fmt(dur)} de musique).`)) { try { return await calerServeur(say, 'el_paroles'); } catch (e) { toast(e.message + ' : IA gratuite à la place'); } }
   }
-  if (ses.get()) { try { return await calerServeur(say); } catch (e) { if (MOBILE) throw e; } }
-  if (MOBILE) return 'login';
+  if (ses.get()) { try { return await calerServeur(say); } catch (e) { if (SANS_IA) throw e; } }
+  if (SANS_IA) return 'login';
+  say('L\'IA des paroles attend son tour…'); await iaPrendre('paroles');
+  try { return await calerIci(say); } finally { iaRendre('paroles'); }
+}
+// Ordinateur seulement : l'IA écoute la musique dans la page
+async function calerIci(say) {
   if (!asr) {
     say('Chargement de l\'IA des paroles…');
     const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.3'); T.env.allowLocalModels = false;
     for (let essai = 1; !asr; essai++) {
       try {
-        asr = await T.pipeline('automatic-speech-recognition', /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ? 'onnx-community/whisper-tiny_timestamped' : 'onnx-community/whisper-base_timestamped', { dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' }, device: 'wasm',
+        asr = await T.pipeline('automatic-speech-recognition', 'onnx-community/whisper-base_timestamped', { dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' }, device: 'wasm',
           progress_callback: p => { if (p.status === 'progress' && p.total > 5e6) say(`Téléchargement de l'IA des paroles… ${Math.round(p.loaded / p.total * 100)} %`); } });
       } catch (e) { if (essai >= 4) throw e; say('Le serveur de l\'IA est occupé, nouvel essai…'); await new Promise(r => setTimeout(r, 4000 * essai)); }
     }
@@ -1676,12 +1698,8 @@ function stepsUI() {
 $('#aAmb').addEventListener('input', () => { try { localStorage.setItem(LK('amb'), $('#aAmb').value); } catch {} S.styled = false; S.ambIA = null; $('#styleCard').hidden = true; stepsUI(); });
 try { $('#aAmb').value = localStorage.getItem(LK('amb')) || ''; } catch {}
 stepsUI();
-// Si l'appli a redémarré pendant une création (mémoire du téléphone), on passe l'étape fautive la fois suivante
-const SKIP = { img: /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) };
-try { const k = localStorage.getItem('melody_auto'); if (k) { SKIP[k] = true; localStorage.removeItem('melody_auto'); const pr = $('#aProg'); pr.hidden = false; pr.innerHTML = `<div class="on">⚠ L'appli a redémarré pendant « ${k === 'par' ? 'Paroles' : 'Images'} » : ton téléphone a manqué de mémoire. Touche « Créer mon clip » : cette fois, on passe ${k === 'par' ? 'les paroles automatiques' : 'la 3D'}.</div>`; } } catch {}
-const mark = k => { try { k ? localStorage.setItem('melody_auto', k) : localStorage.removeItem('melody_auto'); } catch {} };
-$('#aMusic').onchange = e => { const f = e.target.files[0]; if (f) loadAudioFile(f); e.target.value = ''; };
-$('#aPhotos').onchange = e => { importMedia(e.target.files); e.target.value = ''; };
+$('#aMusic').onchange = e => { const f = e.target.files[0]; if (f) { mark('musique'); loadAudioFile(f).finally(() => mark(null)); } e.target.value = ''; };
+$('#aPhotos').onchange = e => { mark('photos'); importMedia(e.target.files).finally(() => mark(null)); e.target.value = ''; };
 $('#lenSeg button[data-v="30"]').click();
 $('#aMic').onclick = () => {
   const R = window.SpeechRecognition || window.webkitSpeechRecognition, b = $('#aMic'), f = $('#aAmb');
@@ -1710,7 +1728,7 @@ function autoStyle(amb) {
   pick('#cutSeg', fast ? '1' : slow ? '4' : '2');
   pick('#trSeg', fast ? 'slide' : /amour|love|calme|doux|piano/.test(a) ? 'fade' : 'zoom');
   pick('#fontSeg', /amour|love|élégan|elegan|jazz|piano|classique/.test(a) ? 'Playfair Display' : /rap|trap|drill|street|urbain|rue|quartier/.test(a) ? 'Bebas Neue' : 'Inter Tight');
-  pick('#moveSeg', SKIP.img ? 'in' : '3d'); pick('#animSeg', 'words');
+  pick('#moveSeg', SANS_IA ? 'in' : '3d'); pick('#animSeg', 'words');
   const fx = { punch: true, flash: false, glitch: /trap|drill|électro|electro|glitch|futur/.test(a), shake: /drill|énerv|enerv|rage|hardcore/.test(a) };
   document.querySelectorAll('[data-fx]').forEach(c => { c.checked = fx[c.dataset.fx]; c.dispatchEvent(new Event('change')); });
 }
@@ -1724,9 +1742,8 @@ $('#aGo').onclick = async () => {
   go.disabled = true; stop(); document.body.classList.add('busy-auto');
   try {
     // 1. Paroles
-    if (SKIP.par) { set('par', '🎤 Paroles automatiques passées (mémoire du téléphone)', 'ok'); }
-    else if (S.userMusic) {
-      mark('par');
+    mark('clip');
+    if (S.userMusic) {
       try { const r = await caler(t => set('par', '🎤 ' + t)); if (r === 'client') set('par', '🎤 Tes paroles sont gardées ✓', 'ok'); else if (r === 'ok') set('par', `🎤 Paroles calées : ${S.sync.length} lignes ✓`, 'ok'); else if (r === 'login') { $('#lyrics').value = ''; S.sync = null; set('par', '🎤 Connecte-toi pour les paroles automatiques : clip sans paroles', 'ok'); } else { $('#lyrics').value = ''; S.sync = null; set('par', '🎤 Pas de voix détectée : clip sans paroles', 'ok'); } }
       catch { $('#lyrics').value = ''; S.sync = null; set('par', '🎤 Paroles impossibles sur ce téléphone : clip sans paroles', 'ok'); }
     } else set('par', '🎤 Musique de démo : paroles d\'exemple', 'ok');
@@ -1755,8 +1772,8 @@ $('#aGo').onclick = async () => {
         }
       }
       const added = await addImages(got, 'IA'); saveMedia();
-      if (added.length && !SKIP.img) { mark('img'); await depthAll(added, t => set('img', '🖼️ ' + t)); }
-      if (SKIP.img) { added.forEach(m => m.pending = false); renderReel(); if (!ses.get()) $('#moveSeg button[data-v="in"]').click(); }
+      if (added.length && !SANS_IA) { await depthAll(added, t => set('img', '🖼️ ' + t)); }
+      if (SANS_IA) { added.forEach(m => m.pending = false); renderReel(); if (!ses.get()) $('#moveSeg button[data-v="in"]').click(); }
       set('img', added.length ? `🖼️ ${added.length} image${added.length > 1 ? 's' : ''} ajoutée${added.length > 1 ? 's' : ''} ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
     }
     // 3. Style
@@ -1775,7 +1792,7 @@ $('#aGo').onclick = async () => {
     const pb = $('#recWarn').hidden ? '' : $('#recWarn').textContent;
     set('fin', pb ? '⚠️ ' + pb : '🎬 Vidéo en cours de fabrication : elle apparaîtra dans « Ton clip » ↓', 'ok');
   } catch (e) { console.error(e); set('fin', 'Un problème est survenu : ' + (e.message || 'réessaie'), 'ok'); }
-  finally { mark(null); go.disabled = false; go.textContent = '🔁 Refaire mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); }
+  finally { if (!rec) mark(null); go.disabled = false; go.textContent = '🔁 Refaire mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); }
 };
 
 /* ================= MON COMPTE ================= */
@@ -1918,7 +1935,7 @@ const sansFlash = st => ({ ...st, trans: st.trans === 'flash' ? 'zoom' : st.tran
 function applyStyle(st) {
   const pick = (id, v) => { const b = v != null && document.querySelector(`${id} button[data-v="${v}"]`); if (b) b.click(); };
   pick('#gradeSeg', st.grade); pick('#cutSeg', String(st.cut)); pick('#trSeg', st.trans); pick('#fontSeg', st.font); pick('#animSeg', st.anim); pick('#posSeg', st.pos);
-  pick('#moveSeg', SKIP.img && st.move === '3d' ? 'in' : st.move);
+  pick('#moveSeg', SANS_IA && st.move === '3d' ? 'in' : st.move);
   if (st.fx) document.querySelectorAll('[data-fx]').forEach(c => { c.checked = !!st.fx[c.dataset.fx]; c.dispatchEvent(new Event('change')); });
   if (st.force != null) { const r = $('#fxAmt'); r.value = Math.max(10, Math.min(100, +st.force || 50)); r.dispatchEvent(new Event('input')); }
   ['grain', 'vign', 'bars', 'viz'].forEach(k => { if (k in st) { const c = $('#' + k); c.checked = !!st[k]; c.dispatchEvent(new Event('change')); } });
@@ -2056,12 +2073,12 @@ $('#rec').onclick = async () => {
   rec = r; recInfo = { cancel: false, start: S.from, end: endT() };
   r.ondataavailable = e => e.data.size && chunks.push(e.data);
   r.onstop = async () => {
-    const info = recInfo; rec = null; recInfo = null; lockUI(false); keepAwake(false); $('#rfill').style.width = '0';
+    const info = recInfo; rec = null; recInfo = null; mark(null); lockUI(false); keepAwake(false); $('#rfill').style.width = '0';
     if (info.cancel || !chunks.length) { if (!$('#recWarn').textContent) recWarn('Fabrication arrêtée : aucun clip enregistré.'); return; }
     const blob = new Blob(chunks, { type: r.mimeType || type || 'video/webm' }), ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
     await montrerClip(blob, ext, info.end - info.start);
   };
-  stop(); lockUI(true);
+  stop(); lockUI(true); mark('video');
   try { au.currentTime = S.from; } catch {}
   r.start(500);
   const ok = await play(true);
@@ -2104,7 +2121,7 @@ function reglRemettre() {
   let r = null; try { r = JSON.parse(localStorage.getItem(LK('regl')) || 'null'); } catch {} if (!r) return;
   $('#title').value = r.titre; $('#artist').value = r.artiste;
   const clic = (id, v) => { const b = document.querySelector(`${id} button[data-v="${v}"]`); if (b && !b.classList.contains('on')) b.click(); };
-  applyStyle(r.st); clic('#moveSeg', r.st.move); clic('#qSeg', r.hd ? 'hd' : 'sd');
+  applyStyle(r.st); clic('#moveSeg', r.st.move); clic('#qSeg', r.hd && !LEGER ? 'hd' : 'sd');
   if (r.depth != null) { const d = $('#depthAmt'); d.value = Math.round(r.depth * 100); d.dispatchEvent(new Event('input')); }
   if (S.userMusic) { clic('#lenSeg', String(r.len)); S.from = Math.max(0, Math.min(r.from || 0, Math.max(0, S.dur - 1))); extentUI(); }
   $('#lyrics').value = r.paroles; S.parMain = r.parMain; S.sync = r.sync; syncNote();
@@ -2358,8 +2375,7 @@ if (location.hostname === 'localhost') window.__m = { S, vidPos, eclairs, autoSt
 /* ================= DÉMARRAGE ================= */
 (async () => {
   if (ATELIER) { document.body.classList.add('atelier'); window.atelierPret = true; return; }
-  // Téléphone : zoom par défaut (léger) ; la 3D reste disponible dans Images → Mouvement des photos
-  if (MOBILE) $('#moveSeg button[data-v="in"]').click();
+  mark('ouverture');
   renderReel(); renderSel(); draw(0);
   $('#mInfo').textContent = '';
   draw(.8); $('#time').textContent = `0:00 / ${fmt(S.dur)}`; extentUI();
@@ -2377,8 +2393,12 @@ if (location.hostname === 'localhost') window.__m = { S, vidPos, eclairs, autoSt
   const mu = await etatGet(K('musique')); if (mu && mu.blob) { projetMaj(mu.name.replace(/\.\w+$/, ''), true); const f = new File([mu.blob], mu.name, { type: mu.blob.type }); f._restored = true; await loadAudioFile(f); }
   try { const v = await etatGet(K('voix')); if (v && v.blob) { setVoix(v.blob, v.txt); $('#voTxt').value = v.txt || ''; } } catch {}
   reglRemettre(); reglPret = true;
-  let crash = false; try { crash = !$('#aProg').hidden; } catch {}
-  if (crash && S.userMusic) goStep(4);
+  mark(null);
+  if (LEGER) { // après un plantage : rien ne se relance tout seul
+    const n = S.media.filter(m => !m.demo).length, t = `⚠️ L'appli a redémarré : l'appareil a manqué de mémoire. Elle est maintenant en mode léger.${S.userMusic ? ` Ta musique${n ? ` et tes ${n} photos ou vidéos sont là` : ' est là'}. Touche « Créer mon clip » quand tu veux.` : ''}`;
+    if (S.userMusic) { const pr = $('#aProg'); pr.hidden = false; pr.innerHTML = `<div class="on">${t}</div>`; } else toast(t);
+  }
+  if (LEGER && S.userMusic) goStep(4);
   else if (ouvre) { let k = 1; try { k = +localStorage.getItem(LK('step')) || 1; } catch {} goStep(Math.min(k, maxStep())); }
   else if (wstep === 0) renderProjs();
   if (ses.get()) { rwReprendre(); setTimeout(reprendreCommande, 1500); setTimeout(reprendreAutres, 2500); }
@@ -2391,7 +2411,7 @@ if (location.hostname === 'localhost') window.__m = { S, vidPos, eclairs, autoSt
 <script>
 /* Petite pluie de flocons bleutés sur toutes les pages (décoratif, ne gêne aucun bouton) */
 (() => {
-  if (/[?&]atelier=1/.test(location.search)) { document.getElementById('neige').remove(); return; }
+  if (/[?&]atelier=1/.test(location.search) || document.documentElement.classList.contains('leger')) { document.getElementById('neige').remove(); return; }
   const c = document.getElementById('neige'), g = c.getContext('2d'), R = Math.min(2, window.devicePixelRatio || 1);
   let W = 0, H = 0, fl = [], last = 0;
   const lent = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
