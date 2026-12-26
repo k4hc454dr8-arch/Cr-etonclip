@@ -9,6 +9,8 @@ for (const n of [1, 2, 3]) video(`v${n}.mp4`, 'libx264', '1080x1920', 10);
 video('iphone.mov', 'libx265', '720x1280', 6);
 ff('-f', 'lavfi', '-i', 'sine=frequency=220:duration=30', '-c:a', 'aac', path.join(D, 'son.m4a')); ff('-f', 'lavfi', '-i', 'sine=frequency=220:duration=30', path.join(D, 'son.mp3'));
 ff('-f', 'lavfi', '-i', 'color=red:s=270x480', '-frames:v', '1', path.join(D, 'p.jpg'));
+// Rouge vif filmé en HDR (HLG), comme sur un iPhone récent
+ff('-f', 'lavfi', '-i', 'color=red:s=720x1280:r=30:d=6,format=gbrp', '-vf', 'zscale=pin=bt709:tin=iec61966-2-1:min=gbr:p=bt2020:t=arib-std-b67:m=bt2020nc:r=tv:npl=203,format=yuv420p10le', '-c:v', 'libx265', '-tag:v', 'hvc1', '-x265-params', 'log-level=error:colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc', '-color_primaries', 'bt2020', '-color_trc', 'arib-std-b67', '-colorspace', 'bt2020nc', path.join(D, 'hdr.mov'));
 let recette, fini, recu;
 const srv = http.createServer((q, r) => {
   if (q.method === 'POST') { let b = ''; q.on('data', x => b += x).on('end', () => { const j = JSON.parse(b); if (j.action === 'atelier_fini') fini = j;
@@ -42,6 +44,11 @@ const TESTS = {
   A3: ["Musique M4A et vidéo MOV de l'iPhone (HEVC) lues par l'atelier", async () => {
     const r = await fabriquer([{ type: 'video', url: base + 'iphone.mov', nom: 'v', speed: 1, offset: 0 }], 4, 'son.m4a'); verifier(r.fin === 0 && recu, 'fabrication impossible : ' + (fini?.erreur || r.fin)); const i = image(2); verifier(Math.max(...i) - Math.min(...i) > 60, 'la vidéo est vide dans le clip');
   }],
+  E3: ["Une vidéo HDR d'iPhone garde ses couleurs vives", async () => {
+    const r = await fabriquer([{ type: 'video', url: base + 'hdr.mov', nom: 'v', speed: 1, offset: 0 }], 3); verifier(r.fin === 0 && recu, 'fabrication impossible : ' + (fini?.erreur || r.fin)); const f = path.join(D, 'r.mp4'); fs.writeFileSync(f, recu);
+    const [R, V, B] = execFileSync('ffmpeg', ['-v', 'error', '-ss', '1.5', '-i', f, '-frames:v', '1', '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']); verifier(R > 225 && V < 60 && B < 60, `rouge terne : ${R},${V},${B}`);
+  }],
+  F6: ["Une scène introuvable arrête la fabrication au lieu d'être oubliée", async () => { const r = await fabriquer([{ type: 'img', url: base + 'p.jpg', nom: 'a' }, { type: 'img', url: base + 'absente.jpg', nom: 'b' }], 3); verifier(r.fin !== 0 && /Scène 2 introuvable/.test(fini?.erreur || ''), 'clip fabriqué sans la scène 2'); }],
   B2: ["Un clip de 5 minutes fait de vidéos tient dans les 30 minutes", async () => {
     const m = [1, 2, 3].map(n => ({ type: 'video', url: base + `v${n}.mp4`, nom: 'v' + n, speed: 1, offset: 0 })), a = await fabriquer(m, 5), b = await fabriquer(m, 15); verifier(a.fin === 0 && b.fin === 0, 'fabrication impossible : ' + (fini?.erreur || b.fin));
     const parSeconde = Math.max(.01, (b.sec - a.sec) / 10), total = (a.sec + parSeconde * 295) / 60; console.log(`      (${(30 / parSeconde).toFixed(0)} images par seconde, soit ${total.toFixed(1)} min pour un clip de 5 min)`); verifier(total < 20, `${total.toFixed(1)} minutes, trop près de la limite`);
