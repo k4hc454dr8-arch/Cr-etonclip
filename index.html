@@ -645,7 +645,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261226003000';
+const APP_V = '20261226130000';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -748,7 +748,7 @@ async function demoMusic() {
 }
 async function loadAudioFile(file) {
   if (file.size > 150e6) { $('#mInfo').textContent = 'Fichier trop lourd (plus de 150 Mo). Choisis une musique ou une vidéo plus courte.'; return; }
-  $('#mInfo').textContent = 'Analyse de la musique…'; S.musFile = file;
+  $('#mInfo').textContent = 'Analyse de la musique…'; S.musFile = file; if (!file._restored) S._mus = null; // F2 : même nom et même taille ne veulent pas dire même musique
   try {
     const arr = await file.arrayBuffer(), tmp = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 16000, 16000); // 16 kHz : 3 fois moins de mémoire, suffisant pour le rythme et les paroles
     const buf = await new Promise((res, rej) => { const p = tmp.decodeAudioData(arr, res, rej); if (p && p.then) p.then(res, rej); });
@@ -1036,7 +1036,7 @@ function renderReel() {
     const bd = document.createElement('span'); bd.className = 'bd'; bd.textContent = m.type === 'video' ? (m.anim ? 'animée' : 'vidéo') : 'photo';
     const n = document.createElement('div'); n.className = 'n'; n.textContent = 'Scène ' + (i + 1);
     const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Retirer la scène ' + (i + 1));
-    x.onclick = ev => { ev.stopPropagation(); if (!confirm('Retirer la scène ' + (i + 1) + ' du clip ?')) return; const gone = S.media.splice(i, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } S.sel = -1; renderReel(); redraw(); saveMedia(); };
+    x.onclick = ev => { ev.stopPropagation(); const k = S.media.indexOf(m); if (k < 0 || !confirm('Retirer la scène ' + (k + 1) + ' du clip ?')) return; const gone = S.media.splice(k, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } S.sel = -1; renderReel(); redraw(); saveMedia(); };
     const acts = document.createElement('div'); acts.className = 'acts';
     const ic = (t, lbl, k, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', lbl); b.dataset.act = f; b.onclick = ev => { ev.stopPropagation(); ouvrirScene(i, k, f); }; acts.append(b); };
     if (m.type === 'img') { ic('✏️', 'Modifier avec l\'IA', 1, 'modif'); ic('🎬', 'Animer la photo', 1, 'anim'); } else ic('✂️', 'Régler la vidéo', 1, '');
@@ -1088,7 +1088,7 @@ function renderSel() {
     <div class="row"><button class="btn" id="mvL">◀ Plus tôt</button><button class="btn" id="mvR">Plus tard ▶</button><button class="btn red" id="del">Supprimer</button></div>`;
   const sp = $('#spSeg'); if (sp) sp.onclick = e => { const b = e.target.closest('button'); if (!b) return; m.speed = +b.dataset.v; renderSel(); saveMedia(); };
   const off = $('#offR'); if (off) off.oninput = e => { m.offset = +e.target.value; $('#offO').textContent = m.offset.toFixed(1) + ' s'; saveMedia(); try { m.el.currentTime = m.offset; } catch {} setTimeout(redraw, 120); };
-  const swap = d => { const j = S.sel + d; if (j < 0 || j >= S.media.length) return; [S.media[S.sel], S.media[j]] = [S.media[j], S.media[S.sel]]; S.sel = j; renderReel(); majEtapeScene(); redraw(); saveMedia(); };
+  const swap = d => { const k = S.media.indexOf(m), j = k + d; if (k < 0 || j < 0 || j >= S.media.length) return; [S.media[k], S.media[j]] = [S.media[j], S.media[k]]; S.sel = j; renderReel(); majEtapeScene(); redraw(); saveMedia(); };
   const mv = $('#rwMove'); if (mv) mv.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord'); openSheet('shCompte'); return; } rwBouger(m); };
   const sr = $('#scRt'); if (sr) sr.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord'); openSheet('shCompte'); return; } $('#scRtBox').hidden = false; sr.classList.add('on'); setTimeout(() => $('#scRtTxt').focus(), 200); };
   let force = .6; const fs = $('#scRtForce'); if (fs) fs.onclick = e => { const b = e.target.closest('button'); if (!b) return; force = +b.dataset.v; fs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
@@ -1101,7 +1101,7 @@ function renderSel() {
   };
   brancherBaguettes(p);
   $('#mvL').onclick = () => swap(-1); $('#mvR').onclick = () => swap(1);
-  $('#del').onclick = () => { if (!confirm('Supprimer cette scène ?')) return; const gone = S.media.splice(S.sel, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } closeSheets(); renderReel(); redraw(); saveMedia(); };
+  $('#del').onclick = () => { const k = S.media.indexOf(m); if (k < 0 || !confirm('Supprimer cette scène ?')) return; const gone = S.media.splice(k, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } closeSheets(); renderReel(); redraw(); saveMedia(); };
 }
 async function importMedia(files) {
   files = [...files].slice(0, 40); if (!files.length) return;
@@ -1273,6 +1273,7 @@ async function melodie(body) {
   const r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers: { apikey: SBK, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (j.connexion) { ses.set(null); iaUI(); }
   if (j.credits === true) { setTimeout(() => { openSheet('shCompte'); compte(); }, 300); }
+  if (r.ok && (j.statut || j.fini)) return j; // F7 : l'état d'une création, même ratée, est une réponse normale : c'est l'appelant qui l'annonce
   if (!r.ok || j.erreur) throw new Error(j.erreur || 'Erreur, réessaie.'); return j;
 }
 const msg = (id, t, warn) => { const e = $(id); e.hidden = !t; e.textContent = t || ''; };
@@ -1286,8 +1287,8 @@ $('#iaSend').onclick = async () => {
   try {
     const r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers: { apikey: SBK, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'code_envoi', email }) });
     const j = await r.json().catch(() => ({}));
-    if (j.erreur) throw new Error(j.erreur);
-    msg('#iaLoginMsg', 'Code envoyé ! Regarde tes e-mails (et les indésirables), puis écris le code ici. Ne touche pas le bouton de l\'e-mail.'); $('#iaCode').hidden = false; $('#iaVerify').hidden = false; $('#iaCode').focus(); }
+    if (j.erreur && !j.code) throw new Error(j.erreur);
+    msg('#iaLoginMsg', j.erreur || 'Code envoyé ! Regarde tes e-mails (et les indésirables), puis écris le code ici. Ne touche pas le bouton de l\'e-mail.'); $('#iaCode').hidden = false; $('#iaVerify').hidden = false; $('#iaCode').focus(); }
   catch (e) { msg('#iaLoginMsg', /signups|not found|Signups/i.test(e.message) ? 'Cet e-mail n\'est pas reconnu.' : 'Envoi impossible : ' + e.message); }
   finally { $('#iaSend').disabled = false; }
 };
@@ -1418,7 +1419,12 @@ async function rwSolde() {
 var COMPTE = null;
 const P = () => (COMPTE && COMPTE.prix) || { rw_image: 4, rw_video: 12, musique_min: 60, paroles_min: 0, voix_100: 1, chant_5s: 3 };
 async function chargerCompte() { try { COMPTE = await melodie({ action: 'compte' }); } catch { COMPTE = null; } majCompte(); return COMPTE; }
+let accordOuvert = false; // une seule demande à la fois : un double appui ne paie jamais deux fois
 async function accord(credits, quoi) {
+  if (accordOuvert) return false;
+  accordOuvert = true; try { return await demanderAccord(credits, quoi); } finally { accordOuvert = false; }
+}
+async function demanderAccord(credits, quoi) {
   const c = await chargerCompte(); if (!c) { toast(ses.get() ? 'Le serveur ne répond pas. Rien n\'a été dépensé, réessaie.' : 'Connecte-toi d\'abord'); return false; }
   if (credits <= 0) return true; // compris dans l'abonnement
   if (c.admin) return confirm(`${quoi}\n\nCompte administrateur : rien n'est retiré.\n(Pour un client : ${credits} crédits Mélodie)\n\nOn y va ?`);
@@ -1464,7 +1470,7 @@ function rwMontrer(url, nom, outId) {
 async function rwVideoDans(url, nom) {
   const f = new File([await telecharger(url)], 'bouge.mp4', { type: 'video/mp4' });
   const v = document.createElement('video'); v.src = URL.createObjectURL(f); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
-  await new Promise(ok => { v.onloadeddata = ok; v.onerror = ok; });
+  await videoPrete(v);
   const m = { type: 'video', el: v, name: nom + ' 🎬', speed: 1, offset: 0, file: f, anim: true };
   const i = S.media.findIndex(x => x.name === nom);
   if (i >= 0) { const av = S.media[i]; if (av.type === 'img') { m.orig = av.orig || av.small; m._orig = av._orig; } S.media[i] = m; } else { if (S.media.every(x => x.demo)) S.media = []; S.media.push(m); }
@@ -1526,10 +1532,12 @@ async function chanterMoment(m, debut, dur) {
   } catch (e) { msg('#chMsg2', e.message); }
   finally { const g2 = $('#chGo'); if (g2) g2.disabled = false; }
 }
+// Attend une vidéo, mais jamais pour toujours (économie d'énergie de l'iPhone, fichier abîmé)
+const videoPrete = v => new Promise(ok => { if (v.readyState >= 2) return ok(); v.addEventListener('loadeddata', ok, { once: true }); v.addEventListener('error', ok, { once: true }); v.addEventListener('loadedmetadata', () => setTimeout(ok, 2500), { once: true }); setTimeout(ok, 8000); });
 async function poserChant(url, t, d, fichier) {
   let f = fichier; if (!f) { f = new File([await telecharger(url)], 'chant.mp4', { type: 'video/mp4' }); }
   const v = document.createElement('video'); v.src = URL.createObjectURL(f); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
-  await new Promise(ok => { v.onloadeddata = ok; v.onerror = ok; });
+  await videoPrete(v);
   S.chants = S.chants.filter(c => c.t + c.d <= t || c.t >= t + d); S.chants.push({ el: v, t, d, file: f }); S.chants.sort((a, b) => a.t - b.t);
   saveChants(); redraw();
 }
@@ -1549,7 +1557,8 @@ function dessinerChant(t) {
   cover(c.el, 1.02, 0, 0, a);
 }
 let saveCT = 0;
-function saveChants() { clearTimeout(saveCT); saveCT = setTimeout(() => { etatPut({ id: K('chants'), l: S.chants.map(c => ({ file: c.file, t: c.t, d: c.d })) }).catch(() => {}); }, 500); }
+function saveChants() { chantsASauver = true; clearTimeout(saveCT); saveCT = setTimeout(sauverChants, 500); }
+async function sauverChants() { clearTimeout(saveCT); chantsASauver = false; return etatPut({ id: K('chants'), l: S.chants.map(c => ({ file: c.file, t: c.t, d: c.d })) }).catch(() => {}); }
 async function restoreChants() { try { const e = await etatGet(K('chants')); if (e && e.l) for (const x of e.l) if (x.file) await poserChant('', x.t, x.d, x.file); } catch {} }
 async function chanterScene(m, i) {
   if (besoinConnexion()) return;
@@ -1642,8 +1651,8 @@ async function rwReprendre() {
     if (t.p && t.p !== PROJ) continue; // elle attend que son projet soit ouvert
     if (t.garde) continue; // musique mise de côté par le client
     try {
-      const url = await rwAttendre(t.id);
-      if (t.t === 'musique') { if (!(await poserMusiqueIA(url))) { rwTaches.ajoute({ ...t, garde: url }); musiqueGardee(); toast('Musique gardée : tu la retrouves à l\'étape Musique'); continue; } }
+      const url = t.url || await rwAttendre(t.id);
+      if (t.t === 'voix') { await poserVoix(url, t.nom); toast('🗣️ Ta voix off est arrivée'); } else if (t.t === 'musique') { if (!(await poserMusiqueIA(url))) { rwTaches.ajoute({ ...t, garde: url }); musiqueGardee(); toast('Musique gardée : tu la retrouves à l\'étape Musique'); continue; } }
       else if (t.t === 'chant') { const [, a0, d0] = String(t.nom).split(':'); if (!S.chants.some(c => Math.abs(c.t - +a0) < .05)) await poserChant(url, +a0, +d0); }
       else if (t.t === 'video') await rwVideoDans(url, t.nom); else if (!(await rwMontrer(url, t.nom, '#iaDrawn'))) continue;
       rwTaches.retire(t.id);
@@ -1853,7 +1862,7 @@ function renderProjs() {
     box.append(d);
   });
 }
-function ouvrirProjet(id) {
+async function ouvrirProjet(id) {
   if (id === PROJ && S.userMusic) { let k = 1; try { k = +localStorage.getItem(LK('step')) || 1; } catch {} goStep(Math.min(k, maxStep())); return; }
   try { localStorage.setItem('melody_proj', id); localStorage.removeItem('melody_auto'); sessionStorage.setItem('melody_open', '1'); } catch {}
   location.reload();
@@ -1861,6 +1870,8 @@ function ouvrirProjet(id) {
 async function supprimerProjet(p) {
   let enFabrication = null; try { enFabrication = localStorage.getItem(LK('cmd', p.id)); } catch {}
   if (enFabrication) { toast('Un clip de ce projet est en fabrication. Attends qu\'il soit fini.'); return; }
+  const enAttente = rwTaches.get().filter(t => t.p === p.id).length;
+  if (enAttente && !confirm(`⚠️ ${enAttente > 1 ? enAttente + ' créations payées ne sont pas encore arrivées' : 'Une création payée n\'est pas encore arrivée'} dans « ${p.nom} ».\nSi tu supprimes ce projet, tu la perds. Ouvre-le d'abord pour la récupérer.\n\nSupprimer quand même ?`)) return;
   if (!confirm(`Supprimer le projet « ${p.nom} » ?\nSa musique et ses photos seront effacées. Les clips déjà fabriqués restent dans « Mes clips ».`)) return;
   if (ses.get()) { try { await melodie({ action: 'supprimer_projet', projet: p.id }); } catch (e) { if (!confirm('Le serveur n\'a pas pu effacer ses copies : ' + e.message + '\n\nSupprimer quand même du téléphone ?')) return; } }
   try { await Promise.all(['musique', 'medias', 'voix', 'chants'].map(n => etatPut({ id: K(n, p.id) }))); } catch {}
@@ -1996,6 +2007,7 @@ function setVoix(blob, txt) {
   if (!blob) { S.voix = null; vo.removeAttribute('src'); pv.hidden = true; $('#voDel').hidden = true; return; }
   S.voix = { txt, blob }; const u = URL.createObjectURL(blob); vo.src = u; vo.load(); pv.src = u; pv.hidden = false; $('#voDel').hidden = false; vo._ok = false;
 }
+async function poserVoix(url, t) { const blob = await telecharger(url); setVoix(blob, t); etatPut({ id: K('voix'), blob, txt: t }).catch(() => {}); }
 $('#voGo').onclick = async () => {
   if (besoinConnexion()) return;
   const t = $('#voTxt').value.trim(), v = $('#voSel').value, b = $('#voGo');
@@ -2005,8 +2017,8 @@ $('#voGo').onclick = async () => {
   b.disabled = true; msg('#voMsg', '🗣️ Création de la voix…');
   try {
     const j = await melodie({ action: 'el_voix', texte: t, voix: v });
-    const blob = await (await fetch(j.url)).blob(); setVoix(blob, t);
-    etatPut({ id: K('voix'), blob, txt: t }).catch(() => {}); msg('#voMsg', '✅ Voix off ajoutée : elle démarre avec le clip.');
+    const tv = { id: 'voix-' + Date.now(), t: 'voix', nom: t, url: j.url }; rwTaches.ajoute(tv);
+    await poserVoix(j.url, t); rwTaches.retire(tv.id); msg('#voMsg', '✅ Voix off ajoutée : elle démarre avec le clip.');
   } catch (e) { msg('#voMsg', e.message); }
   finally { b.disabled = false; }
 };
@@ -2117,7 +2129,10 @@ const etatGet = id => dbDo('readonly', st => st.get(id), 'etat');
 const enBlob = (c, type, q) => new Promise(r => { try { c.toBlob(b => r(b), type, q); } catch { r(null); } });
 const origBlob = async m => !m.orig ? null : (m._orig || (m._orig = await enBlob(m.orig, 'image/jpeg', .92)));
 let saveT = 0;
-function saveMedia() { clearTimeout(saveT); saveT = setTimeout(async () => {
+let mediaASauver = false, chantsASauver = false;
+function saveMedia() { mediaASauver = true; clearTimeout(saveT); saveT = setTimeout(sauverMedia, 800); }
+async function sauverMedia() {
+  clearTimeout(saveT); mediaASauver = false;
   const l = [];
   for (const m of S.media) {
     if (m.demo) continue;
@@ -2125,14 +2140,16 @@ function saveMedia() { clearTimeout(saveT); saveT = setTimeout(async () => {
     else l.push({ orig: await origBlob(m), type: 'img', name: m.name, img: m._jpg || (m._jpg = await enBlob(m.small, 'image/jpeg', .9)), depth: m.depth ? (m._dep || (m._dep = await enBlob(m.depth, 'image/png'))) : null });
   }
   if (await etatPut({ id: K('medias'), l }) === null) toast('⚠️ Mémoire du téléphone pleine : tes scènes ne sont pas toutes gardées.'); projetMaj();
-}, 800); }
+}
+async function toutSauver() { reglGarder(); try { if (mediaASauver) await sauverMedia(); if (chantsASauver) await sauverChants(); } catch {} } // avant de quitter un projet
+document.addEventListener('visibilitychange', () => { if (document.hidden) toutSauver(); });
 async function restoreMedia() {
   const e = await etatGet(K('medias')); if (!e || !e.l || !e.l.length) return;
   const img = b => new Promise(r => { const u = URL.createObjectURL(b), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); r(im); }; im.onerror = () => r(null); im.src = u; });
   const lireOrig = async x => { const o = x.orig && await img(x.orig); return o ? { orig: shrink(o), _orig: x.orig } : {}; };
   const out = [];
   for (const x of e.l) {
-    if (x.type === 'video') { const v = document.createElement('video'); v.src = URL.createObjectURL(x.file); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; await new Promise(r => { v.onloadeddata = r; v.onerror = r; }); out.push({ type: 'video', el: v, name: x.name, speed: x.speed || 1, offset: x.offset || 0, file: x.file, anim: !!x.anim, ...(await lireOrig(x)) }); }
+    if (x.type === 'video') { const v = document.createElement('video'); v.src = URL.createObjectURL(x.file); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; await videoPrete(v); out.push({ type: 'video', el: v, name: x.name, speed: x.speed || 1, offset: x.offset || 0, file: x.file, anim: !!x.anim, ...(await lireOrig(x)) }); }
     else { const im = x.img && await img(x.img); if (!im) continue; const m = { type: 'img', el: null, small: shrink(im), name: x.name, url: '', demo: false, speed: 1, offset: 0, depth: null, tex: null, _jpg: x.img, _dep: x.depth, ...(await lireOrig(x)) };
       if (x.depth) { const d = await img(x.depth); if (d) { const c = document.createElement('canvas'); c.width = d.naturalWidth; c.height = d.naturalHeight; c.getContext('2d').drawImage(d, 0, 0); m.depth = c; } } out.push(m); }
   }
