@@ -2395,10 +2395,10 @@ if (location.hostname === 'localhost') window.__m = { S, vidPos, eclairs, autoSt
   reglRemettre(); reglPret = true;
   mark(null);
   if (LEGER) { // après un plantage : rien ne se relance tout seul
-    const n = S.media.filter(m => !m.demo).length, t = `⚠️ L'appli a redémarré : l'appareil a manqué de mémoire. Elle est maintenant en mode léger.${S.userMusic ? ` Ta musique${n ? ` et tes ${n} photos ou vidéos sont là` : ' est là'}. Touche « Créer mon clip » quand tu veux.` : ''}`;
-    if (S.userMusic) { const pr = $('#aProg'); pr.hidden = false; pr.innerHTML = `<div class="on">${t}</div>`; } else toast(t);
+    const n = S.media.filter(m => !m.demo).length, t = `⚠️ L'appli a redémarré : l'appareil a manqué de mémoire. Elle est maintenant en mode léger.${S.userMusic ? ` Ta musique${n ? ` et tes ${n} photos ou vidéos sont là` : ' est là'}. ${maxStep() === 4 ? 'Touche « Créer mon clip »' : 'Continue'} quand tu veux.` : ''}`;
+    if (S.userMusic && maxStep() === 4) { const pr = $('#aProg'); pr.hidden = false; pr.innerHTML = `<div class="on">${t}</div>`; } else toast(t);
   }
-  if (LEGER && S.userMusic) goStep(4);
+  if (LEGER && S.userMusic) goStep(maxStep());
   else if (ouvre) { let k = 1; try { k = +localStorage.getItem(LK('step')) || 1; } catch {} goStep(Math.min(k, maxStep())); }
   else if (wstep === 0) renderProjs();
   if (ses.get()) { rwReprendre(); setTimeout(reprendreCommande, 1500); setTimeout(reprendreAutres, 2500); }
