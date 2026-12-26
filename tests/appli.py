@@ -248,8 +248,28 @@ def H2(a):
 def H3(a):
     "Un clip déjà à l'atelier n'en lance pas un deuxième sur le téléphone"
     a.commander(); a.rep['commande'] = {'statut': 'fabrication', 'progres': 20}; a.musique(); a.photos('rouge.jpg'); a.ecrire('#aAmb', 'nuit pluie'); a.ecrire('#lyrics', 'x'); a.js("localStorage.setItem('melody_cmd:p1','c1')"); a.pause(1500); a.ouvrir(); a.pause(1500); a.clic('#aGo'); a.pause(6000); verifier('encore à l' in a.texte('#aProg'), a.texte('#aProg')[-200:]); verifier(not a.js("document.body.classList.contains('recording')"), 'fabrication en double')
+def M1(a):
+    "Appuis rapides sur Déplacer ou Supprimer : jamais de scène fantôme, jamais la mauvaise scène"
+    a.musique(); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.pause(1000); a.js("document.querySelectorAll('#reel .th')[2].click()"); a.pause(500)
+    a.js("(()=>{const l=document.querySelector('#mvL'),d=document.querySelector('#del');d.click();d.click();l.click();l.click()})()"); a.pause(1500); s = a.js("__m.S.media.map(m=>m?m.name:null)"); verifier(s == ['rouge.jpg', 'vert.jpg'], f'scènes : {s}')
+def M2(a):
+    "200 appuis au hasard partout dans l'appli : aucune erreur"
+    a.commander(); a.rep.update({'el_musique': {'tache': 'm1'}, 'rw_suivi': lambda b: {'fini': True, 'url': 'https://f.test/' + ('son.wav' if b.get('id') == 'm1' else 'petite.mp4')}, 'rw_video': {'tache': 't1'}, 'rw_image': {'tache': 't2'}, 'retouche': {'url': 'https://f.test/bleu.jpg'}, 'el_voix': {'url': 'https://f.test/son.wav'}, 'dessin': {'url': 'https://f.test/vert.jpg'}, 'style': {'style': {'mots': 'x y', 'cut': '1', 'fx': {}}}})
+    import random
+    h = random.Random(int(os.environ.get('GRAINE', 7))); a.musique(); a.photos('rouge.jpg', 'petite.mp4', 'vert.jpg'); faits = []
+    for k in range(200):
+        a.reponses = [h.random() < .75]
+        try:
+            if k % 31 == 7: a.pg.set_input_files('#aPhotos', F(h.choice(['vert.jpg', 'petite.mp4', 'cassee.jpg', 'cassee.mp4']))); continue
+            if k % 47 == 11: a.pg.set_input_files('#aMusic', F(h.choice(['son.wav', 'rapide.wav', 'cassee.mp4']))); continue
+            faits.append(a.js("""([r,v])=>{const l=[...document.querySelectorAll('button,summary,input,textarea')].filter(e=>e.offsetParent&&!e.disabled&&!['iaOut','cpSuppr'].includes(e.id)&&e.type!=='file');if(!l.length)return 'rien';const e=l[Math.floor(r*l.length)],ev=t=>e.dispatchEvent(new Event(t,{bubbles:true}));if(e.type==='range'){e.value=+e.min+v*(e.max-e.min);ev('input');ev('change')}else if(/textarea/i.test(e.tagName)||(e.tagName==='INPUT'&&e.type!=='checkbox')){e.value=['','été 🔥','a'.repeat(300),'واحد اثنان','x\\n\\ny'][Math.floor(v*5)];ev('input')}else e.click();return e.id||e.dataset.v||e.textContent.trim().slice(0,20)}""", [h.random(), h.random()]))
+        except Exception as e:
+            if not any(x in str(e) for x in ('context', 'navigat')): raise
+            a.pause(1500)
+        a.pause(h.choice([20, 120, 300])); verifier(not a.erreurs, f'{a.erreurs[:1]} après {faits[-5:]}')
+    verifier(a.js("__m.S.media.every(m=>!!m)"), 'scène fantôme')
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, H3]
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, H3, M1, M2]
 if __name__ == '__main__':
     fichiers(); veut = sys.argv[1:]
     class Muet(http.server.SimpleHTTPRequestHandler):
