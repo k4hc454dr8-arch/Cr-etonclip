@@ -297,8 +297,15 @@ def I4(a):
     a.js("localStorage.removeItem('melody_session')"); a.ouvrir(); verifier(a.js("__m.S.move") == '3d', 'la 3D doit rester sur ordinateur'); a.musique(); a.pg.set_input_files('#aPhotos', [F('rouge.jpg'), F('vert.jpg'), F('bleu.jpg')]); a.pause(700); a.ecrire('#aAmb', 'nuit'); a.clic('#aGo'); verifier(a.attendre("(document.querySelector('#lyrics').value||'').includes('quatre')", 25000), 'paroles absentes : ' + a.texte('#aProg')[-200:])
     m = a.js("__ia"); verifier({'depth-estimation', 'automatic-speech-recognition'} <= set(m['vus']), m); verifier(m['max'] == 1, f"{m['max']} IA en même temps"); a.pause(500); verifier(a.js("__ia.n") == 0, 'IA pas libérée')
 I1.tel = I2.tel = I3.tel = (MAC, 5)
+def J1(a):
+    "Passage choisi : le curseur marche, et disparaît avec une explication quand la musique est trop courte"
+    voir = "[document.querySelector('#fromRow').hidden, document.querySelector('#extInfo').textContent]"
+    for d, cache in (('30.05', True), ('60', False)):
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '30', '-i', F('son.wav'), '-t', d, F(f'm{d}.wav')], check=True); a.musique(f'm{d}.wav'); a.pause(1200); v = a.js(voir); verifier(v[0] == cache, f'{d} s : {v}')
+        if cache: verifier('en entier' in v[1], v[1]); a.clic('#lenSeg button[data-v="15"]'); verifier(not a.js(voir)[0], 'pas de curseur en 15 s'); a.clic('#lenSeg button[data-v="30"]')
+    a.js("(()=>{const r=document.querySelector('#fromR');r.value=12;r.dispatchEvent(new Event('input',{bubbles:true}))})()"); verifier(a.js("__m.S.from") == 12 and '0:12 à 0:42' in a.js(voir)[1], a.js(voir)[1])
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4]
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [E4, E5, E6, E7, E8, E9, E10, H3, M2]
 if __name__ == '__main__':

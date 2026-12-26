@@ -645,7 +645,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261226180000';
+const APP_V = '20261226190000';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -1166,6 +1166,7 @@ seg('#qSeg', v => { S.hd = v === 'hd'; setSize(); });
 function extentUI() {
   const len = S.len, row = $('#fromRow'), r = $('#fromR');
   if (!len || len >= S.dur) { S.from = 0; row.hidden = true; $('#extInfo').textContent = 'Le clip dure toute la musique (' + fmt(S.dur) + ').'; }
+  else if (S.dur - len < 1) { S.from = 0; row.hidden = true; $('#extInfo').textContent = `Ta musique dure ${fmt(S.dur)} : le clip la prend en entier. Pour choisir un passage, prends une durée plus courte${len > 15 ? ' (15 s par exemple)' : ''} ou une musique plus longue.`; } // rien à faire glisser
   else { row.hidden = false; r.max = Math.max(0, S.dur - len).toFixed(1); if (S.from > +r.max) S.from = +r.max; r.value = S.from; $('#fromO').textContent = fmt(S.from); $('#extInfo').textContent = 'Le clip va de ' + fmt(S.from) + ' à ' + fmt(endT()) + '. Glisse pour choisir le passage.'; }
 }
 seg('#lenSeg', v => { S.len = +v; extentUI(); stop(); try { au.currentTime = S.from; } catch {} });
