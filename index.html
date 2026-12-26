@@ -1840,6 +1840,7 @@ $('#hStart').onclick = async () => {
   let garde = S.userMusic;
   if (!garde) { try { const [mu, me] = await Promise.all([etatGet(K('musique')), etatGet(K('medias'))]); garde = !!((mu && mu.blob) || (me && me.l && me.l.length)); } catch {} }
   if (!garde) { goStep(1); return; }
+  await toutSauver();
   try { localStorage.setItem('melody_proj', 'p' + Date.now()); localStorage.removeItem('melody_auto'); sessionStorage.setItem('melody_new', '1'); } catch {}
   location.reload();
 };
@@ -1864,6 +1865,7 @@ function renderProjs() {
 }
 async function ouvrirProjet(id) {
   if (id === PROJ && S.userMusic) { let k = 1; try { k = +localStorage.getItem(LK('step')) || 1; } catch {} goStep(Math.min(k, maxStep())); return; }
+  await toutSauver();
   try { localStorage.setItem('melody_proj', id); localStorage.removeItem('melody_auto'); sessionStorage.setItem('melody_open', '1'); } catch {}
   location.reload();
 }
