@@ -389,7 +389,22 @@ def L5(a):
     a.pg.evaluate("scrollTo(0,0)"); a.pause(500); a.pg.locator('#aGo').tap(); a.pause(1500); verifier(not a.js("!!document.querySelector('#result .pret')"), "l'ancien clip est annoncé prêt pendant qu'on refait")
 L5.tel = (MAC, 5)
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5]
+
+def Z1(a):
+    "Comme une vraie appli : pas de zoom à deux doigts ni en touchant une case, le défilement marche"
+    a.musique(); a.pause(800); c = a.cx.new_cdp_session(a.pg); z = "visualViewport.scale"
+    P = lambda t, pts: c.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(pts)]})
+    P('touchStart', [(180, 400), (210, 400)])
+    for k in range(1, 12): P('touchMove', [(180 - k * 12, 400), (210 + k * 12, 400)]); a.pause(20)
+    P('touchEnd', []); a.pause(300); verifier(a.js(z) == 1, f'zoom {a.js(z)}'); a.pg.touchscreen.tap(200, 300); a.pg.touchscreen.tap(200, 300); a.pause(500); verifier(a.js(z) == 1, 'zoom au double appui')
+    verifier(a.js("(()=>{const e=new Event('gesturestart',{cancelable:true,bubbles:true});document.body.dispatchEvent(e);return e.defaultPrevented})()"), 'zoom iPhone pas bloqué')
+    petits = a.js("[...document.querySelectorAll('input,select,textarea')].filter(e=>!/range|checkbox|radio|color|file/.test(e.type)&&parseFloat(getComputedStyle(e).fontSize)<16).map(e=>e.id)"); verifier(not petits, f'cases qui font zoomer : {petits}')
+    a.js("document.body.insertAdjacentHTML('beforeend','<div style=height:1500px></div>');scrollTo(0,0)"); P('touchStart', [(200, 600)])
+    for k in range(1, 12): P('touchMove', [(200, 600 - k * 30)]); a.pause(20)
+    P('touchEnd', []); a.pause(400); verifier(a.js('scrollY') > 100, 'la page ne défile plus')
+Z1.tel = (MAC, 5)
+
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [M2]
 if __name__ == '__main__':

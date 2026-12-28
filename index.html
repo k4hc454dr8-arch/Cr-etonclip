@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#060807">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,6 +25,12 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0}
+/* Comme une vraie appli : pas de zoom, pas de rebond de page, pas de texte surligné en appuyant longtemps */
+html,body{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
+button,label{-webkit-touch-callout:none}
+@media (pointer:coarse){input:not([type=range]):not([type=checkbox]):not([type=color]):not([type=file]),select,textarea{font-size:16px!important}} /* en dessous de 16 px, l'iPhone zoome tout seul sur la case */
 body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.logo{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -646,7 +652,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261227200000';
+const APP_V = '20261228235900';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -670,6 +676,10 @@ const S = {
 
 // Mode atelier : la page tourne sur un serveur, sans écran ni boutons, et fabrique le clip image par image
 const ATELIER = /[?&]atelier\b/.test(location.search);
+// L'iPhone ignore « user-scalable=no » : on arrête nous-mêmes le zoom à deux doigts et le double appui
+for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 // Téléphone ou tablette : une seule détection, utilisée partout. Safari peut se présenter comme un Mac : l'écran tactile le trahit (aucun Mac n'en a).
 const MOBILE = !ATELIER && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse) and (hover: none)').matches));
 // Travail lourd en cours : noté sur le téléphone. S'il est encore noté à l'ouverture, c'est que la page a planté : mode léger.
