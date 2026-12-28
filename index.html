@@ -94,7 +94,8 @@ textarea.field{min-height:110px;resize:vertical}
 .go:disabled{opacity:.5}
 .bar{height:10px;background:var(--deep);border-radius:6px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--coral),var(--lime))}
-.result video{width:100%;max-height:60vh;border-radius:14px;background:#000}
+.result .pret{margin:0 0 10px;font-size:22px;color:var(--acc);text-align:center}
+.result video{width:100%;max-height:52vh;border-radius:14px;background:#000}
 .lib{display:grid;gap:8px}
 .lib .it{display:flex;align-items:center;gap:10px;background:var(--deep);border-radius:12px;padding:8px 10px;font-size:14px}
 .lib .it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1777,7 +1778,7 @@ $('#aGo').onclick = async () => {
   if (serveurEnCours || rec) { pr.hidden = false; pr.innerHTML = `<div class="ok">${rec ? '🎬 Ton clip est déjà en fabrication sur ton téléphone : garde l\'appli ouverte ↓' : '🏭 Ton clip est encore à l\'atelier : il arrivera dans « Mes clips » dès qu\'il sera prêt.'}</div>`; autoEnCours = false; go.disabled = false; return; }
   pr.hidden = false; pr.innerHTML = steps.map(([k, t]) => `<div id="ap-${k}">${t}</div>`).join('');
   const set = (k, t, st) => { const e = $('#ap-' + k); e.className = st || 'on'; e.textContent = t; };
-  go.disabled = true; stop(); document.body.classList.add('busy-auto');
+  go.disabled = true; go.textContent = '⏳ Création en cours…'; $('#result').innerHTML = ''; stop(); document.body.classList.add('busy-auto'); setTimeout(() => montrer($('#aGo')), 60);
   try {
     // 1. Paroles
     mark('clip');
@@ -1819,8 +1820,7 @@ $('#aGo').onclick = async () => {
     // 4. Aperçu
     S.sel = -1; renderReel(); try { au.currentTime = S.from; } catch {} draw(S.from + .3);
     set('fin', '🎬 Fabrication de la vidéo… reste sur la page jusqu\'à la fin', 'on');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    await new Promise(r => setTimeout(r, 600));
+    await new Promise(r => setTimeout(r, 300));
     let raison = '';
     if (ses.get()) {
       try { await fabriquerServeur(t => set('fin', t, 'on')); set('fin', '🎬 Ton clip est prêt ✓ (juste en dessous)', 'ok'); return; }
@@ -1828,6 +1828,7 @@ $('#aGo').onclick = async () => {
         if (e.atelier || /déjà en fabrication|est en fabrication/i.test(e.message)) { set('fin', '🏭 Ton clip est encore à l\'atelier : il arrivera dans « Mes clips » dès qu\'il sera prêt.', 'ok'); return; }
         if (e.message !== 'ATELIER_DEBRANCHE') raison = enFrancais(e.message); if (raison) set('fin', '⚠️ ' + raison + ' : fabrication sur le téléphone à la place…', 'on'); }
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' }); await new Promise(r => setTimeout(r, 600)); // sur le téléphone, on regarde le clip se dessiner
     await recLocal();
     // Si le téléphone n'a pas pu enregistrer, on le dit clairement au lieu de faire attendre
     const pb = $('#recWarn').hidden ? '' : $('#recWarn').textContent;
@@ -2091,16 +2092,24 @@ $('#voDel').onclick = () => { setVoix(null); etatPut({ id: K('voix'), blob: null
 let rec = null, recInfo = null;
 const recWarn = t => { const w = $('#recWarn'); w.hidden = !t; w.textContent = t || ''; };
 // Montre le clip terminé, le range dans « Mes clips » et propose de le partager
+// Amène un élément en haut de l'écran, sous les onglets. L'iPhone oublie parfois le défilement doux quand la page change : on vérifie, sauf si la personne a déjà bougé l'écran
+function montrer(e) {
+  let touche = false; const t = () => { touche = true; }; ['touchmove', 'wheel'].forEach(n => addEventListener(n, t, { passive: true, once: true }));
+  const bas = () => document.documentElement.scrollHeight - innerHeight - scrollY < 4, ecart = () => e.getBoundingClientRect().top - 76;
+  const va = doux => scrollTo({ top: Math.max(0, scrollY + ecart()), behavior: doux ? 'smooth' : 'auto' });
+  va(true); [900, 1800].forEach(ms => setTimeout(() => { if (!touche && Math.abs(ecart()) > 12 && !(ecart() > 0 && bas())) va(false); }, ms));
+  setTimeout(() => ['touchmove', 'wheel'].forEach(n => removeEventListener(n, t)), 2000);
+}
 async function montrerClip(blob, ext, dur) {
     const name = nomFichier($('#title').value) + '.' + ext;
     const clip = { id: Date.now() + '', name, dur, blob, date: Date.now() };
     const url = URL.createObjectURL(blob);
-    $('#result').innerHTML = `<video src="${url}" controls playsinline></video><p class="hint">Pour l'avoir dans tes Photos : touche « Enregistrer dans Photos / Partager », puis « Enregistrer la vidéo ».</p>${canShare(blob, name) ? '<button class="go dl" type="button" id="shareNow">📲 Enregistrer dans Photos / Partager</button>' : ''}<a class="go dl" href="${url}" download="${esc(name)}">⬇ Télécharger le clip</a>`;
+    $('#result').innerHTML = `<h2 class="pret">🎬 Ton clip est prêt !</h2><video src="${url}" controls playsinline></video><p class="hint">Pour l'avoir dans tes Photos : touche « Enregistrer dans Photos / Partager », puis « Enregistrer la vidéo ».</p>${canShare(blob, name) ? '<button class="go dl" type="button" id="shareNow">📲 Enregistrer dans Photos / Partager</button>' : ''}<a class="go dl" href="${url}" download="${esc(name)}">⬇ Télécharger le clip</a>`;
     const sh = $('#shareNow'); if (sh) sh.onclick = () => partager(blob, name);
     const ok = await dbPut(clip); if (!ok) recWarn('Clip prêt, mais il n\'a pas pu être gardé dans « Mes clips » (mémoire pleine). Télécharge-le maintenant.');
     S.clips.unshift(clip); renderLib();
     const af = $('#ap-fin'); if (af) { af.className = 'ok'; af.textContent = '🎬 Ton clip est prêt ✓ (juste en dessous)'; }
-    $('#recHint').hidden = true; $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#recHint').hidden = true; setTimeout(() => montrer($('#result')), 150);
 }
 const nomFichier = t => (String(t || '').normalize('NFC').replace(/[^\p{L}\p{N}\- ]+/gu, ' ').replace(/ +/g, ' ').trim().slice(0, 40) || 'clip');
 function lockUI(on) { if (on) $('#recHint').hidden = false; document.body.classList.toggle('recording', on); $('#rec').disabled = on; $('#rec').textContent = on ? 'Fabrication de la vidéo…' : '🔁 Refaire la vidéo avec mes retouches'; $('#recStop').hidden = !on; $('#rbar').hidden = !on; }

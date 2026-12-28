@@ -378,7 +378,18 @@ def L4(a):
     a.pg.focus('#iaCode'); a.pg.keyboard.type('12345'); a.pause(200); verifier(a.js('__v') == 0, 'validé trop tôt'); a.pg.fill('#iaCode', ''); a.pg.fill('#iaCode', '123456'); a.pause(1500); verifier(a.js('__v') == 1 and a.js("!!localStorage.getItem('melody_session')"), 'code collé pas validé'); verifier(ouvert(), 'page fermée')
     a.js("document.activeElement.blur()"); a.pg.mouse.click(5, 5); a.pause(300); verifier(not ouvert(), 'un appui à côté doit toujours fermer')
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4]
+def L5(a):
+    "« Créer mon clip » sur iPhone : on voit que ça travaille, puis l'écran va tout seul sur le clip fini"
+    a.pg.set_viewport_size({'width': 390, 'height': 700}); a.commander(); k = {'n': 0}
+    def cmd(b): k['n'] += 1; return {'statut': 'fabrication', 'progres': 40} if k['n'] < 2 else {'statut': 'fini', 'video_url': 'https://f.test/petite.mp4'}
+    a.rep['commande'] = cmd; a.clic('#hStart'); a.pause(500); a.musique(); a.clic('#wNext'); a.pause(400); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.clic('#wNext'); a.pause(400); a.ecrire('#aAmb', 'nuit pluie'); a.ecrire('#lyrics', 'x'); a.pause(300); a.clic('#wNext'); a.pause(500)
+    vu = lambda q: a.js("q=>{const e=document.querySelector(q);if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return r.height>0&&r.top>=60&&r.bottom<=innerHeight}", q)
+    a.js("scrollTo(0,9999)"); a.pg.locator('#aGo').tap(); a.pause(5500); verifier(vu('#aGo') and vu('#aProg') and vu('#rbar'), "l'avancement n'est pas à l'écran"); verifier('en cours' in a.texte('#aGo'), 'bouton : ' + a.texte('#aGo'))
+    a.attendre("!!document.querySelector('#result a[download]')", 25000); a.pause(2600); verifier(vu('#result .pret') and vu('#result video') and vu('#result .dl'), "le clip fini n'est pas à l'écran"); verifier(a.texte('#aGo') == '🔁 Refaire mon clip' and not a.js("document.querySelector('#aGo').disabled"), 'bouton resté bloqué')
+    a.pg.evaluate("scrollTo(0,0)"); a.pause(500); a.pg.locator('#aGo').tap(); a.pause(1500); verifier(not a.js("!!document.querySelector('#result .pret')"), "l'ancien clip est annoncé prêt pendant qu'on refait")
+L5.tel = (MAC, 5)
+
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [M2]
 if __name__ == '__main__':
