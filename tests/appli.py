@@ -29,7 +29,7 @@ class Appli:
     """Une page neuve, un téléphone neuf, et un faux serveur dont on choisit les réponses."""
     def __init__(s, nav, port, tel=None):
         s.base = f'http://localhost:{port}/index.html'; s.vus = []; s.rep = {}; s.envois = []; s.reponses = []; s.dit = []; s.coupe = False; s.erreurs = []
-        s.ia = []; s.faux = None; s.cx = nav.new_context(viewport={'width': 390, 'height': 844}, **(dict(user_agent=tel[0], has_touch=True, is_mobile=True) if tel else {}))
+        s.ia = []; s.faux = None; s.panne = None; s.cx = nav.new_context(viewport={'width': 390, 'height': 844}, **(dict(user_agent=tel[0], has_touch=True, is_mobile=True) if tel else {}))
         if tel: s.cx.add_init_script(f"Object.defineProperty(navigator, 'maxTouchPoints', {{ get: () => {tel[1]} }})")
         s.cx.route('**/*', s.route); s.pg = s.cx.new_page()
         s.pg.on('pageerror', lambda e: s.erreurs.append(str(e))); s.pg.on('dialog', s.question)
@@ -50,6 +50,7 @@ class Appli:
             if r is None: r = {'compte': s.compte, 'atelier_branche': {'branche': False}}.get(a, {'ok': True, 'cle': False})
             return rt.fulfill(status=400 if r.get('erreur') and not r.get('fini') and not r.get('statut') else 200, headers=H, content_type='application/json', body=json.dumps(r))
         if 'f.test/envoi' in u:
+            if s.panne and s.panne(u): return rt.abort('internetdisconnected')
             t = q.headers.get('content-type', ''); s.envois.append(t); return rt.fulfill(status=200 if t in ACCEPTES else 400, headers=H, body='')
         if 'f.test/' in u:
             if s.coupe: return rt.abort()
@@ -305,9 +306,57 @@ def J1(a):
         if cache: verifier('en entier' in v[1], v[1]); a.clic('#lenSeg button[data-v="15"]'); verifier(not a.js(voir)[0], 'pas de curseur en 15 s'); a.clic('#lenSeg button[data-v="30"]')
     a.js("(()=>{const r=document.querySelector('#fromR');r.value=12;r.dispatchEvent(new Event('input',{bubbles:true}))})()"); verifier(a.js("__m.S.from") == 12 and '0:12 à 0:42' in a.js(voir)[1], a.js(voir)[1])
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1]
+# ---- K : erreurs trouvées par le test « testeur hostile » du 27/12
+def images(n, debut=0): return [{'name': f'p{debut + i}.jpg', 'mimeType': 'image/jpeg', 'buffer': open(F(['rouge', 'vert', 'bleu', 'noir'][i % 4] + '.jpg'), 'rb').read()} for i in range(n)]
+def K1(a):
+    "60 photos ou vidéos au plus par clip, dès l'ajout, avec un message clair ; le clip part sans erreur"
+    a.commander(); a.musique(); a.js("document.querySelector('#moveSeg button[data-v=\"in\"]').click()")
+    a.pg.set_input_files('#aPhotos', images(40)); a.attendre("__m.S.media.filter(m=>!m.demo).length===40", 30000)
+    a.pg.set_input_files('#aPhotos', images(32, 40)); a.attendre("__m.S.media.filter(m=>!m.demo).length>=60", 30000); a.pause(1500)
+    n = a.js("__m.S.media.filter(m=>!m.demo).length"); verifier(n == 60, f'{n} scènes'); al = a.texte('#scAlerte'); verifier('60 photos ou vidéos au plus' in al and '12' in al, 'message : ' + al)
+    a.pg.set_input_files('#aPhotos', images(1, 90)); a.pause(1500); verifier(a.js("__m.S.media.filter(m=>!m.demo).length") == 60, 'une 61e scène est entrée'); verifier('complet' in a.texte('#scAlerte'), a.texte('#scAlerte'))
+    a.ecrire('#lyrics', 'x'); a.creer(); verifier(a.recette and len(a.recette['medias']) == 60, 'clip pas commandé : ' + a.texte('#aProg')[-200:])
+    d = [len(b['fichiers']) for b in a.vus if b['action'] == 'depots']; verifier(d and max(d) <= 70 and sum(d) == 61, f'adresses demandées : {d}')
+def K1b(a):
+    "Envoi de plus de 70 fichiers : adresses demandées par lots de 70, et arrêt net si le serveur en donne moins"
+    a.commander(); r = a.js("(async()=>{const l=Array.from({length:75},()=>({ext:'jpg',blob:new Blob(['x'],{type:'image/jpeg'})}));const u=await __m.envoyerFichiers(l);return u.filter(Boolean).length})()")
+    d = [len(b['fichiers']) for b in a.vus if b['action'] == 'depots']; verifier(d == [70, 5] and r == 75, f'lots {d}, {r} adresses')
+    a.rep['depots'] = lambda b: {'depots': [{'envoi': 'https://f.test/envoi0', 'url': 'https://f.test/s0'}]}
+    m = a.js("__m.envoyerFichiers([1,2,3].map(()=>({ext:'jpg',blob:new Blob(['x'],{type:'image/jpeg'})}))).then(()=>'passé',e=>e.message)"); verifier('tous tes fichiers' in m, m)
+def K2(a):
+    "Triple appui rapide sur « Créer mon clip » : une seule fabrication, rien de lancé en double sur le téléphone"
+    a.commander(); a.musique(); a.photos('rouge.jpg', 'vert.jpg'); a.ecrire('#aAmb', 'nuit pluie'); a.ecrire('#lyrics', 'x'); a.pause(800)
+    a.js("window.__tel=0;new MutationObserver(()=>{if(document.body.classList.contains('recording'))__tel++}).observe(document.body,{attributes:true});const b=document.querySelector('#aGo');b.click();b.click();b.click()")
+    verifier(a.attendre("!!document.querySelector('#result a[download]')", 25000), a.texte('#aProg')[-200:]); a.pause(1500)
+    n = len([b for b in a.vus if b['action'] == 'commander']); verifier(n == 1, f'{n} commandes'); verifier(a.js("__tel") == 0, 'fabrication lancée aussi sur le téléphone')
+def K3(a):
+    "Coupure pendant un envoi : le fichier est renvoyé tout seul ; ceux déjà arrivés ne repartent jamais"
+    a.commander(); a.musique(); a.js("document.querySelector('#moveSeg button[data-v=\"in\"]').click()"); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.ecrire('#lyrics', 'x'); a.pause(800)
+    vus = {'n': 0}
+    def p(u): vus['n'] += 1; return vus['n'] == 2  # le 2e envoi est coupé une fois
+    a.panne = p; a.creer(); verifier(a.recette, 'pas de clip à l\'atelier : ' + a.texte('#aProg')[-200:]); verifier(vus['n'] == 5, f"{vus['n']} essais pour 4 fichiers")
+    # Un fichier qui ne passe jamais : les autres sont gardés et ne repartent pas au nouvel essai
+    a.photos('noir.jpg'); a.js("window.__n=0"); essais = {'n': 0}
+    a.panne = lambda u: (essais.__setitem__('n', essais['n'] + 1) or True); a.js("document.querySelector('#result').innerHTML=''"); a.clic('#aGo'); a.attendre("!document.querySelector('#aGo').disabled", 40000)
+    verifier(essais['n'] == 4, f"{essais['n']} essais pour le fichier en panne (attendu 1 + 3)")
+    a.attendre("!document.body.classList.contains('recording')&&!document.querySelector('#aGo').disabled", 90000); a.pause(1000)
+    a.panne = None; avant = len(a.envois); a.creer(); verifier(a.recette and len(a.envois) - avant == 1, f'{len(a.envois) - avant} fichiers renvoyés (attendu 1)')
+def K5(a):
+    "Serveur muet : la demande s'arrête au bout de 60 s avec « Le serveur ne répond pas »"
+    a.js("window.__ms=[];const o=AbortSignal.timeout.bind(AbortSignal);AbortSignal.timeout=ms=>{__ms.push(ms);return o(ms)};window.fetch=(u,o)=>new Promise((_,rej)=>o&&o.signal&&o.signal.addEventListener('abort',()=>rej(o.signal.reason)));0")
+    m = a.js("__m.melodie({action:'compte'},800).then(()=>'répondu',e=>e.message)"); verifier(m.startswith('Le serveur ne répond pas'), m)
+    a.js("__m.melodie({action:'compte'}).catch(()=>{});__m.melodie({action:'paroles'}).catch(()=>{});0"); a.pause(300); ms = a.js("__ms"); verifier(60000 in ms and 140000 in ms, f'délais : {ms}')
+def K6(a):
+    "Coupure réseau ou erreur 500 : messages en français, jamais « Failed to fetch »"
+    m = a.js("(()=>{const o=window.fetch;window.fetch=()=>Promise.reject(new TypeError('Failed to fetch'));return __m.melodie({action:'compte'}).then(()=>'ok',e=>e.message).finally(()=>window.fetch=o)})()"); verifier(m.startswith('Pas de connexion au serveur'), m)
+    m = a.js("(()=>{const o=window.fetch;window.fetch=()=>Promise.resolve(new Response('',{status:500}));return __m.melodie({action:'compte'}).then(()=>'ok',e=>e.message).finally(()=>window.fetch=o)})()"); verifier('erreur 500' in m and 'Réessaie' in m, m)
+    a.commander(); a.musique(); a.photos('rouge.jpg'); a.ecrire('#aAmb', 'nuit pluie'); a.ecrire('#lyrics', 'x'); a.panne = lambda u: True
+    a.clic('#aGo'); a.attendre("/Pas de connexion|Failed/.test(document.querySelector('#aProg').textContent)", 30000); t = a.texte('#aProg')
+    verifier('Failed to fetch' not in t and 'Pas de connexion au serveur' in t, t[-200:])
+
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
-CONNUES = [H3, M2]
+CONNUES = [M2]
 if __name__ == '__main__':
     fichiers(); veut = sys.argv[1:]
     class Muet(http.server.SimpleHTTPRequestHandler):

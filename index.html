@@ -1128,9 +1128,14 @@ function renderSel() {
   $('#mvL').onclick = () => swap(-1); $('#mvR').onclick = () => swap(1);
   $('#del').onclick = () => { const k = S.media.indexOf(m); if (k < 0 || !confirm('Supprimer cette scène ?')) return; const gone = S.media.splice(k, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } closeSheets(); renderReel(); redraw(); saveMedia(); };
 }
+const MAX_MEDIAS = 60, nbMedias = () => S.media.filter(m => !m.demo).length;
+const placeMedias = () => Math.max(0, MAX_MEDIAS - nbMedias());
 async function importMedia(files) {
-  const enTrop = Math.max(0, files.length - 40); files = [...files].slice(0, 40); if (!files.length) return;
+  files = [...files]; if (!files.length) return;
   if (S.media.every(m => m.demo)) S.media = [];
+  const place = Math.min(40, placeMedias()), plein = files.length > place && place < 40;
+  const enTrop = Math.max(0, files.length - place); files = files.slice(0, place);
+  if (!files.length) { const t = `⚠️ ${MAX_MEDIAS} photos ou vidéos au plus par clip : ton clip est complet. Retire une scène pour en ajouter une autre.`; $('#scAlerte').hidden = false; $('#scAlerte').textContent = t; toast(t); return; }
   const toDepth = [], rates = [], lourdes = []; let nbOk = 0;
   for (const f of files) {
     if (f.size > 400e6) { rates.push(f.name + ' (plus de 400 Mo)'); continue; }
@@ -1144,7 +1149,7 @@ async function importMedia(files) {
   }
   const premier = S.media.length - nbOk; S.sel = -1; renderReel();
   if (nbOk > 0) { window.scrollTo({ top: 0, behavior: 'smooth' }); toast(`✅ ${nbOk} ${nbOk > 1 ? 'photos ou vidéos ajoutées' : 'photo ou vidéo ajoutée'} au clip`); const r = $('#reel'); setTimeout(() => r.scrollTo({ left: r.scrollWidth, behavior: 'smooth' }), 400); }
-  const al = [enTrop ? `⚠️ 40 photos ou vidéos à la fois : ${enTrop} n'${enTrop > 1 ? 'ont' : 'a'} pas été ajoutée${enTrop > 1 ? 's' : ''}. Ajoute-les ensuite.` : '', rates.length ? `⚠️ Pas ajouté, illisible : ${rates.slice(0, 3).join(', ')}${rates.length > 3 ? ` et ${rates.length - 3} autres` : ''}.` : '', lourdes.length ? `⚠️ ${lourdes.map(f => f.name + ' (' + Math.round(f.size / 1e6) + ' Mo)').slice(0, 3).join(', ')} : vidéo trop lourde pour l'atelier (45 Mo maximum). Le clip se fera sur ton téléphone, appli ouverte. Raccourcis-la dans Photos pour l'éviter.` : ''].filter(Boolean).join(' ');
+  const al = [enTrop ? (plein ? `⚠️ ${MAX_MEDIAS} photos ou vidéos au plus par clip : ${enTrop} n'${enTrop > 1 ? 'ont' : 'a'} pas été ajoutée${enTrop > 1 ? 's' : ''}.` : `⚠️ 40 photos ou vidéos à la fois : ${enTrop} n'${enTrop > 1 ? 'ont' : 'a'} pas été ajoutée${enTrop > 1 ? 's' : ''}. Ajoute-les ensuite.`) : '', rates.length ? `⚠️ Pas ajouté, illisible : ${rates.slice(0, 3).join(', ')}${rates.length > 3 ? ` et ${rates.length - 3} autres` : ''}.` : '', lourdes.length ? `⚠️ ${lourdes.map(f => f.name + ' (' + Math.round(f.size / 1e6) + ' Mo)').slice(0, 3).join(', ')} : vidéo trop lourde pour l'atelier (45 Mo maximum). Le clip se fera sur ton téléphone, appli ouverte. Raccourcis-la dans Photos pour l'éviter.` : ''].filter(Boolean).join(' ');
   $('#scAlerte').hidden = !al; $('#scAlerte').textContent = al;
   saveMedia(); redraw();
   if (nbOk === 1 && !al && wstep === 2 && S.media[premier]) setTimeout(() => ouvrirScene(premier, 1, ''), 500);
@@ -1295,14 +1300,28 @@ async function lireJeton() {
     catch (e) { if (e.statut >= 400 && e.statut < 500 && e.statut !== 408 && e.statut !== 429) { ses.set(null); return null; } throw new Error('Pas de connexion au serveur. Vérifie ton réseau et réessaie.'); } }
   return s.access_token;
 }
-async function melodie(body) {
+// Délai maximum d'une réponse du serveur : 60 s, un peu plus pour les actions longues (le serveur coupe lui-même vers 150 s)
+const DELAIS = { paroles: 140000, el_paroles: 140000, dessin: 120000, retouche: 120000, el_voix: 120000, el_musique: 120000, chant_avatar: 120000, style: 90000, idee: 90000 };
+const MSG_MUET = 'Le serveur ne répond pas. Réessaie dans un moment', MSG_RESEAU = 'Pas de connexion au serveur. Vérifie ton réseau et réessaie';
+// Les erreurs techniques du navigateur (en anglais) deviennent des phrases claires
+const enFrancais = m => !m ? m : /failed to fetch|networkerror|load failed|network ?error|network connection|err_|internet/i.test(m) ? MSG_RESEAU : /timeout|timed out|aborted|signal/i.test(m) ? MSG_MUET : m;
+async function appelMelodie(headers, body, ms) {
+  let r;
+  try { r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(ms) }); }
+  catch (e) { throw new Error(e && e.name === 'TimeoutError' ? MSG_MUET : MSG_RESEAU); }
+  let j = {}; try { j = await r.json(); } catch (e) { if (e && e.name === 'TimeoutError') throw new Error(MSG_MUET); }
+  if (!r.ok && !j.erreur && r.status >= 500) j.erreur = `Le serveur a un souci (erreur ${r.status}). Réessaie dans un moment`;
+  return [r, j || {}];
+}
+async function melodie(body, ms) {
+  ms = ms || DELAIS[body && body.action] || 60000;
   if (ATELIER && window.atelierJeton) {
-    const r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers: { apikey: SBK, 'x-atelier': await window.atelierJeton(), 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    const j = await r.json().catch(() => ({})); if (!r.ok || j.erreur) throw new Error(j.erreur || 'Serveur ' + r.status); return j;
+    const [r, j] = await appelMelodie({ apikey: SBK, 'x-atelier': await window.atelierJeton(), 'content-type': 'application/json' }, body, ms);
+    if (!r.ok || j.erreur) throw new Error(j.erreur || 'Serveur ' + r.status); return j;
   }
   const t = await jeton(); if (!t) { iaUI(); throw new Error('Connecte-toi d\'abord.'); }
-  const r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers: { apikey: SBK, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({})); if (j.connexion) { ses.set(null); iaUI(); }
+  const [r, j] = await appelMelodie({ apikey: SBK, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body, ms);
+  if (j.connexion) { ses.set(null); iaUI(); }
   if (j.credits === true) { setTimeout(() => { openSheet('shCompte'); compte(); }, 300); }
   if (r.ok && (j.statut || j.fini)) return j; // F7 : l'état d'une création, même ratée, est une réponse normale : c'est l'appelant qui l'annonce
   if (!r.ok || j.erreur) throw new Error(j.erreur || 'Erreur, réessaie.'); return j;
@@ -1506,7 +1525,7 @@ async function rwVideoDans(url, nom) {
   await videoPrete(v);
   const m = { type: 'video', el: v, name: nom + ' 🎬', speed: 1, offset: 0, file: f, anim: true };
   const i = S.media.findIndex(x => x.name === nom);
-  if (i >= 0) { const av = S.media[i]; if (av.type === 'img') { m.orig = av.orig || av.small; m._orig = av._orig; } S.media[i] = m; } else { if (S.media.every(x => x.demo)) S.media = []; S.media.push(m); }
+  if (i >= 0) { const av = S.media[i]; if (av.type === 'img') { m.orig = av.orig || av.small; m._orig = av._orig; } S.media[i] = m; } else { if (S.media.every(x => x.demo)) S.media = []; if (!placeMedias()) { toast(`⚠️ ${MAX_MEDIAS} photos ou vidéos au plus par clip : retire une scène pour ajouter celle-ci.`); return; } S.media.push(m); }
   renderReel(); if (!$('#shScene').hidden) majEtapeScene(); redraw(); saveMedia(); toast('✅ Ta photo bouge ! La scène est devenue une vidéo');
 }
 /* L'artiste chante : sa photo devient un avatar, qui chante le passage de chaque scène choisie */
@@ -1725,7 +1744,7 @@ const SHOTS = ['wide establishing shot of the place', 'the artist seen from behi
 async function pool(list, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length) { const k = i++; await fn(list[k], k); } })); }
 async function addImages(urls, prefix) {
   const added = [];
-  for (const u of urls) { try { const im = await loadRemote(u); if (S.media.every(m => m.demo)) S.media = []; const m = addPhoto(im, prefix, '', false); m.pending = true; added.push(m); renderReel(); } catch {} }
+  for (const u of urls) { if (!placeMedias()) break; try { const im = await loadRemote(u); if (S.media.every(m => m.demo)) S.media = []; const m = addPhoto(im, prefix, '', false); m.pending = true; added.push(m); renderReel(); } catch {} }
   return added;
 }
 async function depthAll(list, say) {
@@ -1743,11 +1762,15 @@ function autoStyle(amb) {
   const fx = { punch: true, flash: false, glitch: /trap|drill|électro|electro|glitch|futur/.test(a), shake: /drill|énerv|enerv|rage|hardcore/.test(a) };
   document.querySelectorAll('[data-fx]').forEach(c => { c.checked = fx[c.dataset.fx]; c.dispatchEvent(new Event('change')); });
 }
+let autoEnCours = false; // un appui rapide en double ne lance jamais deux fabrications
 $('#aGo').onclick = async () => {
   const go = $('#aGo'), pr = $('#aProg'), amb = $('#aAmb').value.trim();
+  if (autoEnCours) return;
   if (!S.userMusic) { stepsUI(); return; }
+  autoEnCours = true; go.disabled = true;
   const steps = [['par', '🎤 Paroles'], ['img', '🖼️ Images'], ['sty', '🎨 Style et effets'], ['fin', '🎬 Vidéo']];
   initAudio(); try { await au.play(); au.pause(); } catch {} // débloque le son tant que le doigt vient de toucher l'écran (iPhone)
+  if (serveurEnCours || rec) { pr.hidden = false; pr.innerHTML = `<div class="ok">${rec ? '🎬 Ton clip est déjà en fabrication sur ton téléphone : garde l\'appli ouverte ↓' : '🏭 Ton clip est encore à l\'atelier : il arrivera dans « Mes clips » dès qu\'il sera prêt.'}</div>`; autoEnCours = false; go.disabled = false; return; }
   pr.hidden = false; pr.innerHTML = steps.map(([k, t]) => `<div id="ap-${k}">${t}</div>`).join('');
   const set = (k, t, st) => { const e = $('#ap-' + k); e.className = st || 'on'; e.textContent = t; };
   go.disabled = true; stop(); document.body.classList.add('busy-auto');
@@ -1797,14 +1820,16 @@ $('#aGo').onclick = async () => {
     let raison = '';
     if (ses.get()) {
       try { await fabriquerServeur(t => set('fin', t, 'on')); set('fin', '🎬 Ton clip est prêt ✓ (juste en dessous)', 'ok'); return; }
-      catch (e) { if (e.message !== 'ATELIER_DEBRANCHE') raison = e.message; if (raison) set('fin', '⚠️ ' + e.message + ' : fabrication sur le téléphone à la place…', 'on'); }
+      catch (e) {
+        if (e.atelier || /déjà en fabrication|est en fabrication/i.test(e.message)) { set('fin', '🏭 Ton clip est encore à l\'atelier : il arrivera dans « Mes clips » dès qu\'il sera prêt.', 'ok'); return; }
+        if (e.message !== 'ATELIER_DEBRANCHE') raison = enFrancais(e.message); if (raison) set('fin', '⚠️ ' + raison + ' : fabrication sur le téléphone à la place…', 'on'); }
     }
     await recLocal();
     // Si le téléphone n'a pas pu enregistrer, on le dit clairement au lieu de faire attendre
     const pb = $('#recWarn').hidden ? '' : $('#recWarn').textContent;
     set('fin', pb ? '⚠️ ' + pb : raison ? `⚠️ ${raison}. Ton clip se fabrique donc sur ton téléphone : garde l'appli ouverte ↓` : '🎬 Vidéo en cours de fabrication : elle apparaîtra dans « Ton clip » ↓', 'ok');
-  } catch (e) { console.error(e); set('fin', 'Un problème est survenu : ' + (e.message || 'réessaie'), 'ok'); }
-  finally { if (!rec) mark(null); go.disabled = false; go.textContent = '🔁 Refaire mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); }
+  } catch (e) { console.error(e); set('fin', 'Un problème est survenu : ' + (enFrancais(e.message) || 'réessaie'), 'ok'); }
+  finally { autoEnCours = false; if (!rec) mark(null); go.disabled = false; go.textContent = '🔁 Refaire mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); }
 };
 
 /* ================= MON COMPTE ================= */
@@ -2200,16 +2225,36 @@ $('#lib').onclick = async e => { const sh = e.target.closest('[data-share]'); if
 const TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', jpg: 'image/jpeg', png: 'image/png' };
 const typeDe = x => TYPES[String(x.ext).toLowerCase()] || x.blob.type || 'application/octet-stream';
 let serveurEnCours = false;
-async function envoyerFichiers(l, say) {
+const LOT_DEPOTS = 70, PAUSES_ENVOI = [1000, 2000, 4000]; // 1 essai + 3 nouvelles tentatives, pause croissante
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+async function envoyerUn(depot, x) {
+  for (let essai = 0; ; essai++) {
+    let r = null, err = null;
+    try { r = await fetch(depot.envoi, { method: 'PUT', headers: { 'content-type': typeDe(x), 'x-upsert': 'true' }, body: x.blob, signal: AbortSignal.timeout(300000) }); } catch (e) { err = e; }
+    if (r && r.ok) return;
+    const reessayable = !r || r.status >= 500 || r.status === 408 || r.status === 429;
+    if (!reessayable || essai >= PAUSES_ENVOI.length) {
+      if (r) throw new Error('Envoi d\'un fichier refusé (' + r.status + ')');
+      throw new Error(err && err.name === 'TimeoutError' ? 'Le serveur ne répond pas pendant l\'envoi de tes fichiers. Réessaie' : 'Pas de connexion au serveur pendant l\'envoi de tes fichiers. Vérifie ton réseau et réessaie');
+    }
+    await dormir(PAUSES_ENVOI[essai]);
+  }
+}
+// garder(x, url) est appelé dès qu'un fichier est arrivé : au prochain essai, il ne repart pas
+async function envoyerFichiers(l, say, garder) {
   if (!l.length) return [];
-  const { depots } = await melodie({ action: 'depots', projet: PROJ, fichiers: l.map(x => ({ ext: x.ext })) });
-  let fait = 0, k = 0;
-  const un = async () => { while (k < l.length) { const n = k++, x = l[n];
-    const r = await fetch(depots[n].envoi, { method: 'PUT', headers: { 'content-type': typeDe(x), 'x-upsert': 'true' }, body: x.blob });
-    if (!r.ok) throw new Error('Envoi d\'un fichier refusé (' + r.status + ')');
-    say && say(`📤 Envoi de tes fichiers… ${++fait}/${l.length}`); } };
-  await Promise.all([un(), un(), un()]);
-  return depots.map(d => d.url);
+  const urls = new Array(l.length).fill(null); let fait = 0;
+  for (let d = 0; d < l.length; d += LOT_DEPOTS) {
+    const lot = l.slice(d, d + LOT_DEPOTS);
+    const { depots } = await melodie({ action: 'depots', projet: PROJ, fichiers: lot.map(x => ({ ext: x.ext })) });
+    if (!Array.isArray(depots) || depots.length !== lot.length || depots.some(x => !x || !x.envoi || !x.url)) throw new Error('Le serveur n\'a pas préparé l\'envoi de tous tes fichiers. Réessaie');
+    let k = 0;
+    const un = async () => { while (k < lot.length) { const n = k++, x = lot[n];
+      await envoyerUn(depots[n], x); urls[d + n] = depots[n].url; garder && garder(x, depots[n].url);
+      say && say(`📤 Envoi de tes fichiers… ${++fait}/${l.length}`); } };
+    await Promise.all([un(), un(), un()]);
+  }
+  return urls;
 }
 const musGarder = () => { try { S._mus ? localStorage.setItem(LK('mus'), JSON.stringify(S._mus)) : localStorage.removeItem(LK('mus')); } catch {} };
 // Un fichier a disparu du serveur : on oublie les anciennes adresses et on renvoie tout
@@ -2226,6 +2271,7 @@ async function recetteClip(say) {
   if (S._mus && S._mus.cle === cleMu) ou.push(['mus', S._mus.url]); else aEnvoyer.push({ quoi: 'mus', blob: mu.blob, ext: (mu.name.split('.').pop() || 'mp3') });
   const medias = S.media.filter(m => !m.demo);
   if (!medias.length) throw new Error('Ajoute au moins une photo ou une vidéo');
+  if (medias.length > MAX_MEDIAS) throw new Error(`${MAX_MEDIAS} photos ou vidéos au plus par clip : retires-en ${medias.length - MAX_MEDIAS}`);
   for (const m of medias) {
     if (m.type === 'video') { if (!m._url) { if (!m.file) throw new Error('Une vidéo du clip n\'est plus lisible, ajoute-la à nouveau'); if (m.file.size > 45e6) throw new Error('Une vidéo est trop lourde pour l\'atelier (45 Mo maximum)'); aEnvoyer.push({ quoi: m, blob: m.file, ext: /quicktime/.test(m.file.type) ? 'mov' : 'mp4' }); } }
     else {
@@ -2235,9 +2281,9 @@ async function recetteClip(say) {
   }
   if (S.voix && S.voix.blob && !S.voix.url) aEnvoyer.push({ quoi: 'voix', blob: S.voix.blob, ext: 'mp3' });
   for (const c of S.chants) if (!c._url && c.file) aEnvoyer.push({ quoi: c, blob: c.file, ext: 'mp4' });
-  const urls = await envoyerFichiers(aEnvoyer, say);
-  aEnvoyer.forEach((x, n) => { const u = urls[n];
-    if (x.quoi === 'mus') S._mus = { cle: cleMu, url: u }; else if (x.quoi === 'voix') S.voix.url = u; else if (x.prof) x.quoi._depUrl = u; else x.quoi._url = u; });
+  await envoyerFichiers(aEnvoyer, say, (x, u) => {
+    if (x.quoi === 'mus') { S._mus = { cle: cleMu, url: u }; musGarder(); } else if (x.quoi === 'voix') S.voix.url = u; else if (x.prof) x.quoi._depUrl = u; else x.quoi._url = u;
+    saveMedia(); });
   if (aEnvoyer.length) { musGarder(); saveMedia(); }
   return {
     titre: $('#title').value.trim(), artiste: $('#artist').value.trim(), paroles: $('#lyrics').value, sync: S.sync || null, hd: !!S.hd,
@@ -2264,7 +2310,7 @@ async function suivreCommande(id, say, discret) {
 }
 async function recupererClip(c, say) {
   say && say('📥 Récupération de ton clip…');
-  const r = await fetch(c.video_url); if (!r.ok) throw new Error('Clip introuvable');
+  let r; try { r = await fetch(c.video_url); } catch { throw new Error(MSG_RESEAU); } if (!r.ok) throw new Error('Clip introuvable');
   const blob = await r.blob(), v = document.createElement('video');
   const dur = await new Promise(ok => { v.onloadedmetadata = () => ok(v.duration || 0); v.onerror = () => ok(0); v.src = URL.createObjectURL(blob); setTimeout(() => ok(0), 8000); });
   URL.revokeObjectURL(v.src); barre(null);
@@ -2273,7 +2319,7 @@ async function recupererClip(c, say) {
 }
 const MAX_ATELIER = 420, tropLong = () => endT() - S.from > MAX_ATELIER;
 async function fabriquerServeur(say) {
-  if (serveurEnCours) throw new Error('Un clip est déjà en fabrication');
+  if (serveurEnCours) throw Object.assign(new Error('Un clip est déjà en fabrication'), { atelier: true });
   let branche = false; try { branche = (await melodie({ action: 'atelier_branche' })).branche; } catch {}
   if (!branche) throw new Error('ATELIER_DEBRANCHE');
   if (tropLong()) throw new Error('Clip trop long pour l\'atelier (7 minutes maximum)');
@@ -2397,7 +2443,7 @@ async function atelierImage(t) {
   return cv.toDataURL('image/jpeg', .9);
 }
 if (ATELIER) window.atelier = { charger: atelierCharger, image: atelierImage };
-if (location.hostname === 'localhost') window.__m = { S, vidPos, eclairs, autoStyle, nomFichier }; // pour les tests automatiques seulement
+if (location.hostname === 'localhost') window.__m = { S, vidPos, eclairs, autoStyle, nomFichier, melodie, envoyerFichiers }; // pour les tests automatiques seulement
 
 /* ================= DÉMARRAGE ================= */
 (async () => {
