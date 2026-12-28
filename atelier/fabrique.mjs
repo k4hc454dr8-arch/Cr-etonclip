@@ -36,8 +36,12 @@ async function api(action, extra = {}) {
   return j;
 }
 async function telecharger(url, fichier) {
-  const r = await fetch(url); if (!r.ok) throw new Error('Téléchargement impossible (' + r.status + ')');
-  fs.writeFileSync(fichier, Buffer.from(await r.arrayBuffer())); return fichier;
+  for (let k = 0; ; k++) {
+    let statut = 'réseau';
+    try { const r = await fetch(url); statut = r.status; if (r.ok) { fs.writeFileSync(fichier, Buffer.from(await r.arrayBuffer())); return fichier; } } catch {}
+    if (k >= 2 || (statut >= 400 && statut < 500 && statut !== 429)) throw new Error('Téléchargement impossible (' + statut + ')');
+    await new Promise(ok => setTimeout(ok, 2000 * (k + 1)));
+  }
 }
 // Petit serveur local qui sert les fichiers de Mélodie au Chrome invisible
 function serveur() {
@@ -66,15 +70,19 @@ function ffmpeg(args) {
 
 // Musique et vidéos remises dans un format que Chrome lit à coup sûr (M4A, MOV et HEVC de l'iPhone…).
 // Dans les vidéos, chaque image est complète : aller à un instant précis devient presque immédiat.
+const sonder = f => new Promise(ok => { const p = spawn('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=color_transfer', '-of', 'csv=p=0', f]); let t = ''; p.stdout.on('data', x => t += x); p.on('close', () => ok(t.trim())); p.on('error', () => ok('')); });
+// Vidéos HDR (iPhone récents) : ramenées à des couleurs normales, sinon elles sortent ternes
+const HDR = 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=clip,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,';
 async function preparer(R, base) {
   let k = 0;
   const convertir = async (url, ext, options) => {
     const n = ++k, brut = await telecharger(url, path.join(TMP, `brut-${n}`)), nom = `prep-${n}.${ext}`;
+    if (typeof options === 'function') options = options(await sonder(brut));
     const { f, fin } = ffmpeg(['-y', '-i', brut, ...options, path.join(TMP, nom)]); f.stdin.on('error', () => {}); f.stdin.end(); await fin; fs.rmSync(brut);
     return `${base}/_prep/${nom}`;
   };
   const cote = R.hd ? 1920 : 960;
-  const video = url => convertir(url, 'mp4', ['-an', '-vf', `scale='if(gt(iw,ih),-2,min(iw,${cote}))':'if(gt(iw,ih),min(ih,${cote}),-2)',fps=${IPS}`, '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '1', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']);
+  const video = url => convertir(url, 'mp4', tr => ['-an', '-vf', `scale='if(gt(iw,ih),-2,min(iw,${cote}))':'if(gt(iw,ih),min(ih,${cote}),-2)',${/arib-std-b67|smpte2084/.test(tr) ? HDR : ''}fps=${IPS}`, '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '1', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']);
   if (R.musique?.url && !/\.(mp3|wav)(\?|$)/i.test(R.musique.url)) { R.musique.url = await convertir(R.musique.url, 'wav', ['-vn', '-ar', '44100', '-ac', '2']); R.musique.nom = 'musique.wav'; }
   for (const m of R.medias || []) if (m.type === 'video') m.url = await video(m.url);
   for (const c of R.chants || []) c.url = await video(c.url);

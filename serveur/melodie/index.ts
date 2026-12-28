@@ -368,9 +368,12 @@ async function lancerAtelier(id: string) {
  const e = await r.text(); console.error("github", r.status, e.slice(0, 200));
  return r.status === 401 || r.status === 403 || r.status === 404 ? "La clé GitHub de l'atelier est refusée (vérifie ses droits)." : "GitHub ne répond pas, réessaie.";
 }
+// Seules les adresses de notre propre stockage (dossiers melodie et photos) sont acceptées
+const STOCKAGE = /^https:\/\/ojvtvkfuhqxzgktinoli\.supabase\.co\/storage\/v1\/object\/public\/(melodie|photos)\/[^?#\s\\]+$/;
+const DUREE_MAX = 420; // 7 minutes, comme dans l'appli
 function recetteOk(r: Record<string, any>) {
- const url = (u: unknown) => typeof u === "string" && /^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\//.test(u);
- if (!r) return "Recette vide.";
+ const url = (u: unknown) => typeof u === "string" && u.length <= 1000 && STOCKAGE.test(u) && !/\/\.\.?(\/|$)|%2e|%2f/i.test(u);
+ if (!r || typeof r !== "object") return "Recette vide.";
  const mots = typeof r.mots === "string" && r.mots.trim().length >= 2;
  const musIA = r.musique_ia && typeof r.musique_ia.texte === "string" && r.musique_ia.texte.trim().length >= 3;
  if (!(r.musique && url(r.musique.url)) && !musIA) return "Musique manquante.";
@@ -380,7 +383,12 @@ function recetteOk(r: Record<string, any>) {
  if (medias.some((m: any) => !url(m.url) || (m.depth && !url(m.depth)))) return "Une image n'est pas dans le stockage.";
  if (r.voix && !url(r.voix.url)) return "Voix off illisible.";
  if (r.chants != null && (!Array.isArray(r.chants) || r.chants.length > 30 || r.chants.some((c: any) => !url(c.url) || !(Number(c.d) > 0) || !(Number(c.t) >= 0)))) return "Passage chanté illisible.";
- if (r.musique && Number(r.musique.len) > 421) return "Clip trop long pour l'atelier : 7 minutes maximum.";
+ if (r.musique && r.musique.url != null) {
+ const len = r.musique.len;
+ if (typeof len !== "number" || !Number.isFinite(len) || len < 1) return "Durée du clip illisible (entre 1 seconde et 7 minutes).";
+ if (len > DUREE_MAX) return "Clip trop long pour l'atelier : 7 minutes maximum.";
+ if (r.musique.from != null && (typeof r.musique.from !== "number" || !Number.isFinite(r.musique.from) || r.musique.from < 0)) return "Début du passage illisible.";
+ }
  if (JSON.stringify(r).length > 200000) return "Recette trop lourde.";
  return null;
 }

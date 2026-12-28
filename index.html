@@ -645,7 +645,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261226190000';
+const APP_V = '20261227200000';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -763,7 +763,7 @@ async function demoMusic() {
 }
 async function loadAudioFile(file) {
   if (file.size > 150e6) { $('#mInfo').textContent = 'Fichier trop lourd (plus de 150 Mo). Choisis une musique ou une vidéo plus courte.'; return; }
-  $('#mInfo').textContent = 'Analyse de la musique…'; S.musFile = file; if (!file._restored) S._mus = null; // F2 : même nom et même taille ne veulent pas dire même musique
+  $('#mInfo').textContent = 'Analyse de la musique…'; S.musFile = file; if (!file._restored) { S._mus = null; try { localStorage.removeItem(LK('mus')); } catch {} } // F2 : même nom et même taille ne veulent pas dire même musique
   try {
     const arr = await file.arrayBuffer(), tmp = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 16000, 16000); // 16 kHz : 3 fois moins de mémoire, suffisant pour le rythme et les paroles
     const buf = await new Promise((res, rej) => { const p = tmp.decodeAudioData(arr, res, rej); if (p && p.then) p.then(res, rej); });
@@ -771,7 +771,7 @@ async function loadAudioFile(file) {
     analyse(buf); if (parolesAncienne) { $('#lyrics').value = ''; S.parMain = false; } if ($('#lyrics').value.startsWith('Dans la nuit je brille')) $('#lyrics').value = ''; if ($('#aGo')) $('#aGo').textContent = '✨ Créer mon clip'; if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; S.userMusic = true; S.musicName = file.name; if (S.chants.length && !file._restored) { stopChants(); S.chants.forEach(c => { if (c.el.src.startsWith('blob:')) URL.revokeObjectURL(c.el.src); }); S.chants = []; saveChants(); toast('Nouvelle musique : l\'artiste ne chante plus sur l\'ancienne'); } extentUI();
     const nm = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40); if (nm && $('#title').value === 'Nuit blanche') { $('#title').value = nm; if ($('#artist').value === 'Mister Z') $('#artist').value = ''; }
     if (typeof autoMusicUI === 'function') autoMusicUI(file.name, buf.duration);
-    if (!file._restored && typeof etatPut === 'function') { etatPut({ id: K('musique'), name: file.name, blob: file }).catch(() => {}); projetMaj(file.name.replace(/\.\w+$/, '')); }
+    if (!file._restored && typeof etatPut === 'function') { etatPut({ id: K('musique'), name: file.name, blob: file }).then(x => { if (x === null) toast('⚠️ Mémoire du téléphone pleine : ta musique ne sera pas gardée à la réouverture.'); }).catch(() => {}); projetMaj(file.name.replace(/\.\w+$/, '')); }
     $('#mInfo').textContent = `${file.name} · ${fmt(buf.duration)} · ${S.beats.length} temps forts détectés`;
     stop(); draw(0);
   } catch { $('#mInfo').textContent = 'Impossible de lire ce fichier. Essaie un MP3 ou un M4A.'; }
@@ -980,15 +980,27 @@ function ecranVide(t) {
   g.fillStyle = 'rgba(238,244,241,.7)'; g.font = `600 ${Math.round(12 * z)}px Inter, sans-serif`; g.textAlign = 'center'; g.fillText('Ajoute ta première scène', W / 2, H - 40 * z);
 }
 function wrapLines(txt, max) { const words = txt.split(' '), rows = []; let cur = ''; for (const w of words) { const tst = cur ? cur + ' ' + w : w; if (g.measureText(tst).width > max && cur) { rows.push(cur); cur = w; } else cur = tst; } rows.push(cur); return rows; }
+// Taille du texte réduite si un mot est plus large que l'image
+function police(txt, max, taille, fnt) {
+  const poser = t => { g.font = `${fnt === 'Bebas Neue' ? '' : '800 '}${Math.round(t)}px "${fnt}", sans-serif`; };
+  poser(taille); const large = Math.max(1, ...txt.split(' ').map(w => g.measureText(w).width)); if (large > max) poser(Math.floor(taille * max / large));
+}
+// Une ligne mot par mot, de droite à gauche pour l'arabe et l'hébreu
+const DROITE = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+function ligneMots(r, y, couleur) {
+  const rtl = DROITE.test(r), full = g.measureText(r).width; let x = W / 2 + (rtl ? full : -full) / 2; g.textAlign = rtl ? 'right' : 'left';
+  for (const w of r.split(' ')) { g.fillStyle = couleur(); g.fillText(w, x, y); x += (rtl ? -1 : 1) * g.measureText(w + ' ').width; }
+  g.textAlign = 'center';
+}
 function drawText(t, bh) {
   const t0 = t; t = t - S.from; const D = endT() - S.from; const big = Math.min(W, H), fnt = S.font, title = $('#title').value.trim(), artist = $('#artist').value.trim();
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 16;
   if (t < 3.2 && title && !(S.sync && S.sync.length && S.sync[0].start <= t0 + .05 && t0 >= S.from)) {
     const a = Math.min(1, t / .5, (3.2 - t) / .6); g.globalAlpha = Math.max(0, a); g.fillStyle = '#fff';
-    g.font = `${fnt === 'Bebas Neue' ? '' : '800 '}${Math.round(big * .11)}px "${fnt}", sans-serif`;
-    const rows = wrapLines(fnt === 'Bebas Neue' ? title.toUpperCase() : title, W * .85), lh = big * .12;
+    const tit = fnt === 'Bebas Neue' ? title.toUpperCase() : title; police(tit, W * .85, big * .11, fnt);
+    const rows = wrapLines(tit, W * .85), lh = big * .12;
     rows.forEach((r, k) => g.fillText(r, W / 2, H * .45 + (k - (rows.length - 1) / 2) * lh));
-    g.font = `600 ${Math.round(big * .042)}px Inter, sans-serif`; g.fillStyle = '#e6f5c8'; g.fillText(artist.toUpperCase(), W / 2, H * .45 + rows.length * lh * .5 + big * .06);
+    g.font = `600 ${Math.round(big * .042)}px Inter, sans-serif`; g.fillStyle = '#e6f5c8'; const la = g.measureText(artist.toUpperCase()).width; if (la > W * .9) g.font = `600 ${Math.floor(big * .042 * W * .9 / la)}px Inter, sans-serif`; g.fillText(artist.toUpperCase(), W / 2, H * .45 + rows.length * lh * .5 + big * .06);
     g.globalAlpha = 1;
   }
   const lines = $('#lyrics').value.split('\n').map(s => s.trim()).filter(Boolean);
@@ -998,29 +1010,25 @@ function drawText(t, bh) {
     if (li >= 0 && t0 <= sy[li].end + 1.2 && !(li + 1 < sy.length && t0 >= sy[li + 1].start)) {
       const L = sy[li], lp = Math.min(1, Math.max(0, (t0 - L.start) / Math.max(.2, L.end - L.start)));
       let txt = lines[li]; const fade = Math.min(1, (L.end + 1.2 - t0) / .4);
-      g.font = `${fnt === 'Bebas Neue' ? '' : '800 '}${Math.round(big * (fnt === 'Bebas Neue' ? .085 : .062))}px "${fnt}", sans-serif`;
       const y = S.pos === 'top' ? bh + H * .14 : S.pos === 'mid' ? H * .5 : H - bh - H * .16;
-      if (fnt === 'Bebas Neue') txt = txt.toUpperCase();
+      if (fnt === 'Bebas Neue') txt = txt.toUpperCase(); police(txt, W * .86, big * (fnt === 'Bebas Neue' ? .085 : .062), fnt);
       const rows = wrapLines(txt, W * .86), lh = big * .08, words = txt.split(' ');
       const shown = L.words.length === words.length ? L.words.filter(w => w.s <= t0 + .03).length : Math.min(words.length, Math.floor(lp * words.length) + 1);
       let idx = 0; g.globalAlpha = Math.max(0, fade);
-      rows.forEach((r, k) => { const ws = r.split(' '), full = g.measureText(r).width; let x = W / 2 - full / 2; g.textAlign = 'left';
-        ws.forEach(w => { g.fillStyle = S.anim === 'fade' ? '#fff' : idx < shown ? (idx === shown - 1 ? '#e6f5c8' : '#fff') : 'rgba(255,255,255,.28)'; g.fillText(w, x, y + (k - (rows.length - 1) / 2) * lh); x += g.measureText(w + ' ').width; idx++; }); g.textAlign = 'center'; });
+      rows.forEach((r, k) => ligneMots(r, y + (k - (rows.length - 1) / 2) * lh, () => { const i = idx++; return S.anim === 'fade' ? '#fff' : i < shown ? (i === shown - 1 ? '#e6f5c8' : '#fff') : 'rgba(255,255,255,.28)'; }));
       g.globalAlpha = 1;
     }
   } else if (lines.length && t >= 3.2) {
     const span = Math.max(.5, D - 3.2) / lines.length, li = Math.min(lines.length - 1, Math.floor((t - 3.2) / span)), lp = ((t - 3.2) - li * span) / span;
     let txt = lines[li]; const fade = Math.min(1, (1 - lp) * 8);
-    g.font = `${fnt === 'Bebas Neue' ? '' : '800 '}${Math.round(big * (fnt === 'Bebas Neue' ? .085 : .062))}px "${fnt}", sans-serif`;
     const y = S.pos === 'top' ? bh + H * .14 : S.pos === 'mid' ? H * .5 : H - bh - H * .16;
-    if (fnt === 'Bebas Neue') txt = txt.toUpperCase();
+    if (fnt === 'Bebas Neue') txt = txt.toUpperCase(); police(txt, W * .86, big * (fnt === 'Bebas Neue' ? .085 : .062), fnt);
     const rows = wrapLines(txt, W * .86), lh = big * .08;
     if (S.anim === 'type') { const n = Math.floor(Math.min(1, lp * 2.2) * txt.length); let left = n; g.globalAlpha = fade; g.fillStyle = '#fff';
       rows.forEach((r, k) => { const part = r.slice(0, Math.max(0, left)); left -= r.length + 1; g.fillText(part.padEnd(r.length, ' '), W / 2, y + (k - (rows.length - 1) / 2) * lh); }); }
     else if (S.anim === 'fade') { g.globalAlpha = Math.min(1, lp * 6, fade); g.fillStyle = '#fff'; rows.forEach((r, k) => g.fillText(r, W / 2, y + (k - (rows.length - 1) / 2) * lh + (1 - Math.min(1, lp * 6)) * 14)); }
     else { const words = txt.split(' '), shown = Math.min(words.length, Math.floor(lp * 1.6 * words.length) + 1); let idx = 0; g.globalAlpha = fade;
-      rows.forEach((r, k) => { const ws = r.split(' '), full = g.measureText(r).width; let x = W / 2 - full / 2; g.textAlign = 'left';
-        ws.forEach(w => { g.fillStyle = idx < shown ? (idx === shown - 1 ? '#e6f5c8' : '#fff') : 'rgba(255,255,255,.28)'; g.fillText(w, x, y + (k - (rows.length - 1) / 2) * lh); x += g.measureText(w + ' ').width; idx++; }); g.textAlign = 'center'; }); }
+      rows.forEach((r, k) => ligneMots(r, y + (k - (rows.length - 1) / 2) * lh, () => { const i = idx++; return i < shown ? (i === shown - 1 ? '#e6f5c8' : '#fff') : 'rgba(255,255,255,.28)'; })); }
     g.globalAlpha = 1;
   }
   g.shadowBlur = 0;
@@ -1120,9 +1128,14 @@ function renderSel() {
   $('#mvL').onclick = () => swap(-1); $('#mvR').onclick = () => swap(1);
   $('#del').onclick = () => { const k = S.media.indexOf(m); if (k < 0 || !confirm('Supprimer cette scène ?')) return; const gone = S.media.splice(k, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } closeSheets(); renderReel(); redraw(); saveMedia(); };
 }
+const MAX_MEDIAS = 60, nbMedias = () => S.media.filter(m => !m.demo).length;
+const placeMedias = () => Math.max(0, MAX_MEDIAS - nbMedias());
 async function importMedia(files) {
-  files = [...files].slice(0, 40); if (!files.length) return;
+  files = [...files]; if (!files.length) return;
   if (S.media.every(m => m.demo)) S.media = [];
+  const place = Math.min(40, placeMedias()), plein = files.length > place && place < 40;
+  const enTrop = Math.max(0, files.length - place); files = files.slice(0, place);
+  if (!files.length) { const t = `⚠️ ${MAX_MEDIAS} photos ou vidéos au plus par clip : ton clip est complet. Retire une scène pour en ajouter une autre.`; $('#scAlerte').hidden = false; $('#scAlerte').textContent = t; toast(t); return; }
   const toDepth = [], rates = [], lourdes = []; let nbOk = 0;
   for (const f of files) {
     if (f.size > 400e6) { rates.push(f.name + ' (plus de 400 Mo)'); continue; }
@@ -1136,7 +1149,7 @@ async function importMedia(files) {
   }
   const premier = S.media.length - nbOk; S.sel = -1; renderReel();
   if (nbOk > 0) { window.scrollTo({ top: 0, behavior: 'smooth' }); toast(`✅ ${nbOk} ${nbOk > 1 ? 'photos ou vidéos ajoutées' : 'photo ou vidéo ajoutée'} au clip`); const r = $('#reel'); setTimeout(() => r.scrollTo({ left: r.scrollWidth, behavior: 'smooth' }), 400); }
-  const al = [rates.length ? `⚠️ Pas ajouté, illisible : ${rates.slice(0, 3).join(', ')}${rates.length > 3 ? ` et ${rates.length - 3} autres` : ''}.` : '', lourdes.length ? `⚠️ ${lourdes.map(f => f.name + ' (' + Math.round(f.size / 1e6) + ' Mo)').slice(0, 3).join(', ')} : vidéo trop lourde pour l'atelier (45 Mo maximum). Le clip se fera sur ton téléphone, appli ouverte. Raccourcis-la dans Photos pour l'éviter.` : ''].filter(Boolean).join(' ');
+  const al = [enTrop ? (plein ? `⚠️ ${MAX_MEDIAS} photos ou vidéos au plus par clip : ${enTrop} n'${enTrop > 1 ? 'ont' : 'a'} pas été ajoutée${enTrop > 1 ? 's' : ''}.` : `⚠️ 40 photos ou vidéos à la fois : ${enTrop} n'${enTrop > 1 ? 'ont' : 'a'} pas été ajoutée${enTrop > 1 ? 's' : ''}. Ajoute-les ensuite.`) : '', rates.length ? `⚠️ Pas ajouté, illisible : ${rates.slice(0, 3).join(', ')}${rates.length > 3 ? ` et ${rates.length - 3} autres` : ''}.` : '', lourdes.length ? `⚠️ ${lourdes.map(f => f.name + ' (' + Math.round(f.size / 1e6) + ' Mo)').slice(0, 3).join(', ')} : vidéo trop lourde pour l'atelier (45 Mo maximum). Le clip se fera sur ton téléphone, appli ouverte. Raccourcis-la dans Photos pour l'éviter.` : ''].filter(Boolean).join(' ');
   $('#scAlerte').hidden = !al; $('#scAlerte').textContent = al;
   saveMedia(); redraw();
   if (nbOk === 1 && !al && wstep === 2 && S.media[premier]) setTimeout(() => ouvrirScene(premier, 1, ''), 500);
@@ -1287,14 +1300,28 @@ async function lireJeton() {
     catch (e) { if (e.statut >= 400 && e.statut < 500 && e.statut !== 408 && e.statut !== 429) { ses.set(null); return null; } throw new Error('Pas de connexion au serveur. Vérifie ton réseau et réessaie.'); } }
   return s.access_token;
 }
-async function melodie(body) {
+// Délai maximum d'une réponse du serveur : 60 s, un peu plus pour les actions longues (le serveur coupe lui-même vers 150 s)
+const DELAIS = { paroles: 140000, el_paroles: 140000, dessin: 120000, retouche: 120000, el_voix: 120000, el_musique: 120000, chant_avatar: 120000, style: 90000, idee: 90000 };
+const MSG_MUET = 'Le serveur ne répond pas. Réessaie dans un moment', MSG_RESEAU = 'Pas de connexion au serveur. Vérifie ton réseau et réessaie';
+// Les erreurs techniques du navigateur (en anglais) deviennent des phrases claires
+const enFrancais = m => !m ? m : /failed to fetch|networkerror|load failed|network ?error|network connection|err_|internet/i.test(m) ? MSG_RESEAU : /timeout|timed out|aborted|signal/i.test(m) ? MSG_MUET : m;
+async function appelMelodie(headers, body, ms) {
+  let r;
+  try { r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(ms) }); }
+  catch (e) { throw new Error(e && e.name === 'TimeoutError' ? MSG_MUET : MSG_RESEAU); }
+  let j = {}; try { j = await r.json(); } catch (e) { if (e && e.name === 'TimeoutError') throw new Error(MSG_MUET); }
+  if (!r.ok && !j.erreur && r.status >= 500) j.erreur = `Le serveur a un souci (erreur ${r.status}). Réessaie dans un moment`;
+  return [r, j || {}];
+}
+async function melodie(body, ms) {
+  ms = ms || DELAIS[body && body.action] || 60000;
   if (ATELIER && window.atelierJeton) {
-    const r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers: { apikey: SBK, 'x-atelier': await window.atelierJeton(), 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    const j = await r.json().catch(() => ({})); if (!r.ok || j.erreur) throw new Error(j.erreur || 'Serveur ' + r.status); return j;
+    const [r, j] = await appelMelodie({ apikey: SBK, 'x-atelier': await window.atelierJeton(), 'content-type': 'application/json' }, body, ms);
+    if (!r.ok || j.erreur) throw new Error(j.erreur || 'Serveur ' + r.status); return j;
   }
   const t = await jeton(); if (!t) { iaUI(); throw new Error('Connecte-toi d\'abord.'); }
-  const r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers: { apikey: SBK, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({})); if (j.connexion) { ses.set(null); iaUI(); }
+  const [r, j] = await appelMelodie({ apikey: SBK, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body, ms);
+  if (j.connexion) { ses.set(null); iaUI(); }
   if (j.credits === true) { setTimeout(() => { openSheet('shCompte'); compte(); }, 300); }
   if (r.ok && (j.statut || j.fini)) return j; // F7 : l'état d'une création, même ratée, est une réponse normale : c'est l'appelant qui l'annonce
   if (!r.ok || j.erreur) throw new Error(j.erreur || 'Erreur, réessaie.'); return j;
@@ -1318,11 +1345,13 @@ $('#iaSend').onclick = async () => {
 $('#iaVerify').onclick = async () => {
   const email = $('#iaMail').value.trim().toLowerCase(), token = $('#iaCode').value.replace(/\s/g, '');
   if (token.length < 6) { msg('#iaLoginMsg', 'Écris le code reçu par e-mail.'); return; }
+  $('#iaVerify').disabled = true;
   try {
     const j = await authCall('verify', { type: 'email', email, token });
     ses.set({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + j.expires_in, email });
     await melodie({ action: 'moi' }); msg('#iaLoginMsg', ''); iaUI();
   } catch (e) { msg('#iaLoginMsg', /expired|invalid/i.test(e.message) ? 'Code faux ou expiré. Redemande un code.' : e.message); if (/réservés/.test(e.message)) ses.set(null); }
+  finally { $('#iaVerify').disabled = false; }
 };
 async function effacerTelephone() {
   clearTimeout(saveT); clearTimeout(saveCT); clearTimeout(reglT); reglPret = false;
@@ -1496,7 +1525,7 @@ async function rwVideoDans(url, nom) {
   await videoPrete(v);
   const m = { type: 'video', el: v, name: nom + ' 🎬', speed: 1, offset: 0, file: f, anim: true };
   const i = S.media.findIndex(x => x.name === nom);
-  if (i >= 0) { const av = S.media[i]; if (av.type === 'img') { m.orig = av.orig || av.small; m._orig = av._orig; } S.media[i] = m; } else { if (S.media.every(x => x.demo)) S.media = []; S.media.push(m); }
+  if (i >= 0) { const av = S.media[i]; if (av.type === 'img') { m.orig = av.orig || av.small; m._orig = av._orig; } S.media[i] = m; } else { if (S.media.every(x => x.demo)) S.media = []; if (!placeMedias()) { toast(`⚠️ ${MAX_MEDIAS} photos ou vidéos au plus par clip : retire une scène pour ajouter celle-ci.`); return; } S.media.push(m); }
   renderReel(); if (!$('#shScene').hidden) majEtapeScene(); redraw(); saveMedia(); toast('✅ Ta photo bouge ! La scène est devenue une vidéo');
 }
 /* L'artiste chante : sa photo devient un avatar, qui chante le passage de chaque scène choisie */
@@ -1715,7 +1744,7 @@ const SHOTS = ['wide establishing shot of the place', 'the artist seen from behi
 async function pool(list, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length) { const k = i++; await fn(list[k], k); } })); }
 async function addImages(urls, prefix) {
   const added = [];
-  for (const u of urls) { try { const im = await loadRemote(u); if (S.media.every(m => m.demo)) S.media = []; const m = addPhoto(im, prefix, '', false); m.pending = true; added.push(m); renderReel(); } catch {} }
+  for (const u of urls) { if (!placeMedias()) break; try { const im = await loadRemote(u); if (S.media.every(m => m.demo)) S.media = []; const m = addPhoto(im, prefix, '', false); m.pending = true; added.push(m); renderReel(); } catch {} }
   return added;
 }
 async function depthAll(list, say) {
@@ -1733,11 +1762,15 @@ function autoStyle(amb) {
   const fx = { punch: true, flash: false, glitch: /trap|drill|électro|electro|glitch|futur/.test(a), shake: /drill|énerv|enerv|rage|hardcore/.test(a) };
   document.querySelectorAll('[data-fx]').forEach(c => { c.checked = fx[c.dataset.fx]; c.dispatchEvent(new Event('change')); });
 }
+let autoEnCours = false; // un appui rapide en double ne lance jamais deux fabrications
 $('#aGo').onclick = async () => {
   const go = $('#aGo'), pr = $('#aProg'), amb = $('#aAmb').value.trim();
+  if (autoEnCours) return;
   if (!S.userMusic) { stepsUI(); return; }
+  autoEnCours = true; go.disabled = true;
   const steps = [['par', '🎤 Paroles'], ['img', '🖼️ Images'], ['sty', '🎨 Style et effets'], ['fin', '🎬 Vidéo']];
   initAudio(); try { await au.play(); au.pause(); } catch {} // débloque le son tant que le doigt vient de toucher l'écran (iPhone)
+  if (serveurEnCours || rec) { pr.hidden = false; pr.innerHTML = `<div class="ok">${rec ? '🎬 Ton clip est déjà en fabrication sur ton téléphone : garde l\'appli ouverte ↓' : '🏭 Ton clip est encore à l\'atelier : il arrivera dans « Mes clips » dès qu\'il sera prêt.'}</div>`; autoEnCours = false; go.disabled = false; return; }
   pr.hidden = false; pr.innerHTML = steps.map(([k, t]) => `<div id="ap-${k}">${t}</div>`).join('');
   const set = (k, t, st) => { const e = $('#ap-' + k); e.className = st || 'on'; e.textContent = t; };
   go.disabled = true; stop(); document.body.classList.add('busy-auto');
@@ -1751,7 +1784,7 @@ $('#aGo').onclick = async () => {
     // 2. Images
     const own = S.media.filter(m => !m.demo).length, want = Math.max(3, Math.min(12, Math.round((endT() - S.from) / 6))), need = Math.max(0, want - own);
     if (!need) set('img', `🖼️ Tes ${own} photos sont utilisées ✓`, 'ok');
-    else if (!ses.get()) set('img', own ? `🖼️ Tes ${own} photos sont utilisées (connecte-toi pour ajouter des images IA)` : '🖼️ Connecte-toi pour les images IA : images de démo utilisées', 'ok');
+    else if (!ses.get()) set('img', own ? `🖼️ ${own > 1 ? `Tes ${own} photos sont utilisées` : 'Ta photo est utilisée'} (connecte-toi pour ajouter des images IA)` : '🖼️ Connecte-toi pour les images IA : images de démo utilisées', 'ok');
     else {
       const lines = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean), base = S.ambIA || amb || $('#title').value.trim() || 'music video, night city';
       const urls = new Array(need).fill(null); let done = 0, refuse = false;
@@ -1775,7 +1808,7 @@ $('#aGo').onclick = async () => {
       const added = await addImages(got, 'IA'); saveMedia();
       if (added.length && !SANS_IA) { await depthAll(added, t => set('img', '🖼️ ' + t)); }
       if (SANS_IA) { added.forEach(m => m.pending = false); renderReel(); if (!ses.get()) $('#moveSeg button[data-v="in"]').click(); }
-      set('img', added.length ? `🖼️ ${added.length} image${added.length > 1 ? 's' : ''} ajoutée${added.length > 1 ? 's' : ''} ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
+      set('img', added.length ? `🖼️ ${added.length} image${added.length > 1 ? 's' : ''} ajoutée${added.length > 1 ? 's' : ''} ✓` : own ? `🖼️ Pas d'image IA cette fois : ${own > 1 ? `tes ${own} photos sont utilisées` : 'ta photo est utilisée'} ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
     }
     // 3. Style
     set('sty', '🎨 Choix du style…'); if (!S.styled) autoStyle(amb); set('sty', '🎨 Style, couleurs et effets choisis ✓', 'ok');
@@ -1784,16 +1817,19 @@ $('#aGo').onclick = async () => {
     set('fin', '🎬 Fabrication de la vidéo… reste sur la page jusqu\'à la fin', 'on');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     await new Promise(r => setTimeout(r, 600));
+    let raison = '';
     if (ses.get()) {
       try { await fabriquerServeur(t => set('fin', t, 'on')); set('fin', '🎬 Ton clip est prêt ✓ (juste en dessous)', 'ok'); return; }
-      catch (e) { if (e.message !== 'ATELIER_DEBRANCHE') set('fin', '⚠️ ' + e.message + ' : fabrication sur le téléphone à la place…', 'on'); }
+      catch (e) {
+        if (e.atelier || /déjà en fabrication|est en fabrication/i.test(e.message)) { set('fin', '🏭 Ton clip est encore à l\'atelier : il arrivera dans « Mes clips » dès qu\'il sera prêt.', 'ok'); return; }
+        if (e.message !== 'ATELIER_DEBRANCHE') raison = enFrancais(e.message); if (raison) set('fin', '⚠️ ' + raison + ' : fabrication sur le téléphone à la place…', 'on'); }
     }
     await recLocal();
     // Si le téléphone n'a pas pu enregistrer, on le dit clairement au lieu de faire attendre
     const pb = $('#recWarn').hidden ? '' : $('#recWarn').textContent;
-    set('fin', pb ? '⚠️ ' + pb : '🎬 Vidéo en cours de fabrication : elle apparaîtra dans « Ton clip » ↓', 'ok');
-  } catch (e) { console.error(e); set('fin', 'Un problème est survenu : ' + (e.message || 'réessaie'), 'ok'); }
-  finally { if (!rec) mark(null); go.disabled = false; go.textContent = '🔁 Refaire mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); }
+    set('fin', pb ? '⚠️ ' + pb : raison ? `⚠️ ${raison}. Ton clip se fabrique donc sur ton téléphone : garde l'appli ouverte ↓` : '🎬 Vidéo en cours de fabrication : elle apparaîtra dans « Ton clip » ↓', 'ok');
+  } catch (e) { console.error(e); set('fin', 'Un problème est survenu : ' + (enFrancais(e.message) || 'réessaie'), 'ok'); }
+  finally { autoEnCours = false; if (!rec) mark(null); go.disabled = false; go.textContent = '🔁 Refaire mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); }
 };
 
 /* ================= MON COMPTE ================= */
@@ -1868,7 +1904,7 @@ function recap() {
   $('#recap').innerHTML = `<div class="rc-h"><span>Ton clip</span><b>${fmt(Math.max(0, endT() - S.from))}</b></div>
     <div class="rc-l"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></i><span><small>Musique</small><b>${esc(nom)}</b></span></div>
     <div class="rc-l"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg></i><span><small>Scènes</small><b>${n ? n + (n > 1 ? ' scènes' : ' scène') + (S.chants.length ? ' · l\'artiste chante' : '') : 'Créées par l\'IA'}</b></span></div>
-    <div class="rc-l"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5L9 20H4v-5z"/><path d="M13 6l5 5"/></svg></i><span><small>Style</small><b>${esc(st)}</b></span></div>${n > scenesVisibles() ? `<div class="warn" id="tropScenes">⚠️ Le clip est trop court pour toutes tes scènes : les ${n - scenesVisibles()} dernières ne seront pas montrées. Choisis une durée plus longue ou des coupes plus rapides dans « Musique ».</div>` : ''}`;
+    <div class="rc-l"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5L9 20H4v-5z"/><path d="M13 6l5 5"/></svg></i><span><small>Style</small><b>${esc(st)}</b></span></div>${n > scenesVisibles() ? `<div class="warn" id="tropScenes">⚠️ Le clip est trop court pour toutes tes scènes : les ${n - scenesVisibles()} dernières ne seront pas montrées. Choisis une durée plus longue ou des coupes plus rapides dans « Musique ».</div>` : ''}${tropLong() ? '<div class="warn" id="tropLong">⚠️ Plus de 7 minutes : l\'atelier ne peut pas faire ce clip. Il se fera sur ton téléphone, appli ouverte jusqu\'à la fin. Choisis une durée plus courte dans « Musique » pour l\'éviter.</div>' : ''}`;
 }
 function quand(t) { const d = new Date(t), j = new Date(); const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === j.toDateString() ? 'Aujourd\'hui ' + h : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + h; }
 function renderProjs() {
@@ -1895,7 +1931,7 @@ async function supprimerProjet(p) {
   if (!confirm(`Supprimer le projet « ${p.nom} » ?\nSa musique et ses photos seront effacées. Les clips déjà fabriqués restent dans « Mes clips ».`)) return;
   if (ses.get()) { try { await melodie({ action: 'supprimer_projet', projet: p.id }); } catch (e) { if (!confirm('Le serveur n\'a pas pu effacer ses copies : ' + e.message + '\n\nSupprimer quand même du téléphone ?')) return; } }
   try { await Promise.all(['musique', 'medias', 'voix', 'chants'].map(n => etatPut({ id: K(n, p.id) }))); } catch {}
-  try { ['amb', 'par', 'step', 'regl'].forEach(n => localStorage.removeItem(LK(n, p.id))); } catch {}
+  try { ['amb', 'par', 'step', 'regl', 'mus'].forEach(n => localStorage.removeItem(LK(n, p.id))); } catch {}
   rwTaches.set(rwTaches.get().filter(t => t.p !== p.id));
   PJ.save(PJ.list().filter(x => x.id !== p.id));
   if (p.id === PROJ) { reglPret = false; clearTimeout(saveT); clearTimeout(saveCT); try { localStorage.setItem('melody_proj', 'p' + Date.now()); } catch {} location.reload(); return; }
@@ -2156,8 +2192,8 @@ async function sauverMedia() {
   const l = [];
   for (const m of S.media) {
     if (m.demo) continue;
-    if (m.type === 'video') { if (m.file) l.push({ orig: await origBlob(m), type: 'video', name: m.name, file: m.file, speed: m.speed, offset: m.offset, anim: !!m.anim }); }
-    else l.push({ orig: await origBlob(m), type: 'img', name: m.name, img: m._jpg || (m._jpg = await enBlob(m.small, 'image/jpeg', .9)), depth: m.depth ? (m._dep || (m._dep = await enBlob(m.depth, 'image/png'))) : null });
+    if (m.type === 'video') { if (m.file) l.push({ url: m._url || null, orig: await origBlob(m), type: 'video', name: m.name, file: m.file, speed: m.speed, offset: m.offset, anim: !!m.anim }); }
+    else l.push({ url: m._url || null, depUrl: m._depUrl || null, orig: await origBlob(m), type: 'img', name: m.name, img: m._jpg || (m._jpg = await enBlob(m.small, 'image/jpeg', .9)), depth: m.depth ? (m._dep || (m._dep = await enBlob(m.depth, 'image/png'))) : null });
   }
   if (await etatPut({ id: K('medias'), l }) === null) toast('⚠️ Mémoire du téléphone pleine : tes scènes ne sont pas toutes gardées.'); projetMaj();
 }
@@ -2169,8 +2205,8 @@ async function restoreMedia() {
   const lireOrig = async x => { const o = x.orig && await img(x.orig); return o ? { orig: shrink(o), _orig: x.orig } : {}; };
   const out = [];
   for (const x of e.l) {
-    if (x.type === 'video') { const v = document.createElement('video'); v.src = URL.createObjectURL(x.file); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; await videoPrete(v); out.push({ type: 'video', el: v, name: x.name, speed: x.speed || 1, offset: x.offset || 0, file: x.file, anim: !!x.anim, ...(await lireOrig(x)) }); }
-    else { const im = x.img && await img(x.img); if (!im) continue; const m = { type: 'img', el: null, small: shrink(im), name: x.name, url: '', demo: false, speed: 1, offset: 0, depth: null, tex: null, _jpg: x.img, _dep: x.depth, ...(await lireOrig(x)) };
+    if (x.type === 'video') { const v = document.createElement('video'); v.src = URL.createObjectURL(x.file); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; await videoPrete(v); out.push({ type: 'video', el: v, name: x.name, speed: x.speed || 1, offset: x.offset || 0, file: x.file, anim: !!x.anim, _url: x.url || null, ...(await lireOrig(x)) }); }
+    else { const im = x.img && await img(x.img); if (!im) continue; const m = { type: 'img', el: null, small: shrink(im), name: x.name, url: '', demo: false, speed: 1, offset: 0, depth: null, tex: null, _jpg: x.img, _dep: x.depth, _url: x.url || null, _depUrl: x.depUrl || null, ...(await lireOrig(x)) };
       if (x.depth) { const d = await img(x.depth); if (d) { const c = document.createElement('canvas'); c.width = d.naturalWidth; c.height = d.naturalHeight; c.getContext('2d').drawImage(d, 0, 0); m.depth = c; } } out.push(m); }
   }
   if (out.length) { S.media = out; S.sel = -1; renderReel(); redraw(); }
@@ -2189,17 +2225,40 @@ $('#lib').onclick = async e => { const sh = e.target.closest('[data-share]'); if
 const TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', jpg: 'image/jpeg', png: 'image/png' };
 const typeDe = x => TYPES[String(x.ext).toLowerCase()] || x.blob.type || 'application/octet-stream';
 let serveurEnCours = false;
-async function envoyerFichiers(l, say) {
-  if (!l.length) return [];
-  const { depots } = await melodie({ action: 'depots', projet: PROJ, fichiers: l.map(x => ({ ext: x.ext })) });
-  let fait = 0, k = 0;
-  const un = async () => { while (k < l.length) { const n = k++, x = l[n];
-    const r = await fetch(depots[n].envoi, { method: 'PUT', headers: { 'content-type': typeDe(x), 'x-upsert': 'true' }, body: x.blob });
-    if (!r.ok) throw new Error('Envoi d\'un fichier refusé (' + r.status + ')');
-    say && say(`📤 Envoi de tes fichiers… ${++fait}/${l.length}`); } };
-  await Promise.all([un(), un(), un()]);
-  return depots.map(d => d.url);
+const LOT_DEPOTS = 70, PAUSES_ENVOI = [1000, 2000, 4000]; // 1 essai + 3 nouvelles tentatives, pause croissante
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+async function envoyerUn(depot, x) {
+  for (let essai = 0; ; essai++) {
+    let r = null, err = null;
+    try { r = await fetch(depot.envoi, { method: 'PUT', headers: { 'content-type': typeDe(x), 'x-upsert': 'true' }, body: x.blob, signal: AbortSignal.timeout(300000) }); } catch (e) { err = e; }
+    if (r && r.ok) return;
+    const reessayable = !r || r.status >= 500 || r.status === 408 || r.status === 429;
+    if (!reessayable || essai >= PAUSES_ENVOI.length) {
+      if (r) throw new Error('Envoi d\'un fichier refusé (' + r.status + ')');
+      throw new Error(err && err.name === 'TimeoutError' ? 'Le serveur ne répond pas pendant l\'envoi de tes fichiers. Réessaie' : 'Pas de connexion au serveur pendant l\'envoi de tes fichiers. Vérifie ton réseau et réessaie');
+    }
+    await dormir(PAUSES_ENVOI[essai]);
+  }
 }
+// garder(x, url) est appelé dès qu'un fichier est arrivé : au prochain essai, il ne repart pas
+async function envoyerFichiers(l, say, garder) {
+  if (!l.length) return [];
+  const urls = new Array(l.length).fill(null); let fait = 0;
+  for (let d = 0; d < l.length; d += LOT_DEPOTS) {
+    const lot = l.slice(d, d + LOT_DEPOTS);
+    const { depots } = await melodie({ action: 'depots', projet: PROJ, fichiers: lot.map(x => ({ ext: x.ext })) });
+    if (!Array.isArray(depots) || depots.length !== lot.length || depots.some(x => !x || !x.envoi || !x.url)) throw new Error('Le serveur n\'a pas préparé l\'envoi de tous tes fichiers. Réessaie');
+    let k = 0;
+    const un = async () => { while (k < lot.length) { const n = k++, x = lot[n];
+      await envoyerUn(depots[n], x); urls[d + n] = depots[n].url; garder && garder(x, depots[n].url);
+      say && say(`📤 Envoi de tes fichiers… ${++fait}/${l.length}`); } };
+    await Promise.all([un(), un(), un()]);
+  }
+  return urls;
+}
+const musGarder = () => { try { S._mus ? localStorage.setItem(LK('mus'), JSON.stringify(S._mus)) : localStorage.removeItem(LK('mus')); } catch {} };
+// Un fichier a disparu du serveur : on oublie les anciennes adresses et on renvoie tout
+function oublierEnvois() { S._mus = null; musGarder(); S.media.forEach(m => { m._url = m._depUrl = null; }); S.chants.forEach(c => { c._url = null; }); if (S.voix) S.voix.url = null; saveMedia(); }
 async function recetteClip(say) {
   // Musique : le fichier d'origine gardé sur le téléphone
   // Musique : le fichier gardé sur le téléphone (ou celui en mémoire si le téléphone ne peut pas garder de fichiers)
@@ -2207,10 +2266,12 @@ async function recetteClip(say) {
   if ((!mu || !mu.blob) && S.musFile && S.userMusic) mu = { name: S.musFile.name, blob: S.musFile };
   if (!mu || !mu.blob) throw new Error('Choisis d\'abord ta musique');
   const cleMu = mu.name + ':' + mu.blob.size;
+  if (!S._mus) { try { S._mus = JSON.parse(localStorage.getItem(LK('mus')) || 'null'); } catch {} }
   const aEnvoyer = [], ou = [];
   if (S._mus && S._mus.cle === cleMu) ou.push(['mus', S._mus.url]); else aEnvoyer.push({ quoi: 'mus', blob: mu.blob, ext: (mu.name.split('.').pop() || 'mp3') });
   const medias = S.media.filter(m => !m.demo);
   if (!medias.length) throw new Error('Ajoute au moins une photo ou une vidéo');
+  if (medias.length > MAX_MEDIAS) throw new Error(`${MAX_MEDIAS} photos ou vidéos au plus par clip : retires-en ${medias.length - MAX_MEDIAS}`);
   for (const m of medias) {
     if (m.type === 'video') { if (!m._url) { if (!m.file) throw new Error('Une vidéo du clip n\'est plus lisible, ajoute-la à nouveau'); if (m.file.size > 45e6) throw new Error('Une vidéo est trop lourde pour l\'atelier (45 Mo maximum)'); aEnvoyer.push({ quoi: m, blob: m.file, ext: /quicktime/.test(m.file.type) ? 'mov' : 'mp4' }); } }
     else {
@@ -2220,9 +2281,10 @@ async function recetteClip(say) {
   }
   if (S.voix && S.voix.blob && !S.voix.url) aEnvoyer.push({ quoi: 'voix', blob: S.voix.blob, ext: 'mp3' });
   for (const c of S.chants) if (!c._url && c.file) aEnvoyer.push({ quoi: c, blob: c.file, ext: 'mp4' });
-  const urls = await envoyerFichiers(aEnvoyer, say);
-  aEnvoyer.forEach((x, n) => { const u = urls[n];
-    if (x.quoi === 'mus') S._mus = { cle: cleMu, url: u }; else if (x.quoi === 'voix') S.voix.url = u; else if (x.prof) x.quoi._depUrl = u; else x.quoi._url = u; });
+  await envoyerFichiers(aEnvoyer, say, (x, u) => {
+    if (x.quoi === 'mus') { S._mus = { cle: cleMu, url: u }; musGarder(); } else if (x.quoi === 'voix') S.voix.url = u; else if (x.prof) x.quoi._depUrl = u; else x.quoi._url = u;
+    saveMedia(); });
+  if (aEnvoyer.length) { musGarder(); saveMedia(); }
   return {
     titre: $('#title').value.trim(), artiste: $('#artist').value.trim(), paroles: $('#lyrics').value, sync: S.sync || null, hd: !!S.hd,
     projet: PROJ, paroles_auto: false, // le téléphone a déjà les bonnes paroles
@@ -2248,17 +2310,19 @@ async function suivreCommande(id, say, discret) {
 }
 async function recupererClip(c, say) {
   say && say('📥 Récupération de ton clip…');
-  const r = await fetch(c.video_url); if (!r.ok) throw new Error('Clip introuvable');
+  let r; try { r = await fetch(c.video_url); } catch { throw new Error(MSG_RESEAU); } if (!r.ok) throw new Error('Clip introuvable');
   const blob = await r.blob(), v = document.createElement('video');
   const dur = await new Promise(ok => { v.onloadedmetadata = () => ok(v.duration || 0); v.onerror = () => ok(0); v.src = URL.createObjectURL(blob); setTimeout(() => ok(0), 8000); });
   URL.revokeObjectURL(v.src); barre(null);
   try { localStorage.removeItem(LK('cmd')); } catch {}
   await montrerClip(blob, 'mp4', dur);
 }
+const MAX_ATELIER = 420, tropLong = () => endT() - S.from > MAX_ATELIER;
 async function fabriquerServeur(say) {
-  if (serveurEnCours) throw new Error('Un clip est déjà en fabrication');
+  if (serveurEnCours) throw Object.assign(new Error('Un clip est déjà en fabrication'), { atelier: true });
   let branche = false; try { branche = (await melodie({ action: 'atelier_branche' })).branche; } catch {}
   if (!branche) throw new Error('ATELIER_DEBRANCHE');
+  if (tropLong()) throw new Error('Clip trop long pour l\'atelier (7 minutes maximum)');
   serveurEnCours = true; $('#rec').disabled = true; $('#recHint').hidden = false;
   try {
     barre(1); say('📤 Préparation de ton clip…');
@@ -2267,7 +2331,13 @@ async function fabriquerServeur(say) {
     const { id } = await melodie({ action: 'commander', recette });
     try { localStorage.setItem(LK('cmd'), id); } catch {}
     $('#recHint').textContent = 'Tu peux fermer l\'appli : ton clip continue de se fabriquer et sera récupéré à la prochaine ouverture.';
-    const c = await suivreCommande(id, say);
+    let c; try { c = await suivreCommande(id, say); }
+    catch (e) {
+      if (!e.fini || !/introuvable|illisible|Téléchargement impossible/i.test(e.message)) throw e;
+      oublierEnvois(); say('📤 Un fichier manquait : on renvoie tout…'); // une seule fois
+      const { id: id2 } = await melodie({ action: 'commander', recette: await recetteClip(say) }); try { localStorage.setItem(LK('cmd'), id2); } catch {}
+      c = await suivreCommande(id2, say);
+    }
     await recupererClip(c, say);
   } finally { serveurEnCours = false; $('#rec').disabled = false; barre(null); $('#recHint').textContent = 'Reste sur la page pendant la fabrication.'; }
 }
@@ -2339,14 +2409,16 @@ async function atelierCharger(R) {
     if (got.length < 2) { try { const j = await melodie({ action: 'banque', q: String(R.mots || 'ville nuit').split(/\s+/).slice(0, 2).join(' '), sens: 'portrait' }); got = got.concat(j.photos.map(p => p.url)).slice(0, want); } catch (e) { console.error('banque', e.message); } }
     R.medias = got.map((u, k) => ({ type: 'img', url: u, nom: 'IA ' + (k + 1) }));
   }
-  S.media = [];
+  S.media = []; const duClient = !R.mots; let rang = 0;
   for (const x of R.medias) {
+    rang++;
     if (x.type === 'video') {
       const v = document.createElement('video'); v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = x.url;
       await new Promise(ok => { v.onloadeddata = ok; v.onerror = ok; setTimeout(ok, 60000); });
       if (v.videoWidth) S.media.push({ type: 'video', el: v, name: x.nom || 'vidéo', speed: +x.speed || 1, offset: +x.offset || 0, demo: false, anim: !!x.anim });
+      else if (duClient) throw new Error(`Scène ${rang} illisible`); // jamais de scène oubliée en silence
     } else {
-      const im = await chargerImage(x.url); if (!im) continue;
+      const im = await chargerImage(x.url) || await chargerImage(x.url); if (!im) { if (duClient) throw new Error(`Scène ${rang} introuvable`); continue; }
       const m = addPhoto(im, x.nom || 'photo', '', false);
       if (x.depth) { const d = await chargerImage(x.depth); if (d) { const c = document.createElement('canvas'); c.width = d.naturalWidth; c.height = d.naturalHeight; c.getContext('2d').drawImage(d, 0, 0); m.depth = c; } }
     }
@@ -2371,7 +2443,7 @@ async function atelierImage(t) {
   return cv.toDataURL('image/jpeg', .9);
 }
 if (ATELIER) window.atelier = { charger: atelierCharger, image: atelierImage };
-if (location.hostname === 'localhost') window.__m = { S, vidPos, eclairs, autoStyle, nomFichier }; // pour les tests automatiques seulement
+if (location.hostname === 'localhost') window.__m = { S, vidPos, eclairs, autoStyle, nomFichier, melodie, envoyerFichiers }; // pour les tests automatiques seulement
 
 /* ================= DÉMARRAGE ================= */
 (async () => {

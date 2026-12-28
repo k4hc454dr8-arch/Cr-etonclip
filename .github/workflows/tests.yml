@@ -28,3 +28,6 @@ jobs:
       - name: Atelier (une ligne par erreur)
         if: always()
         run: node tests/atelier.mjs
+      - name: Serveur (une ligne par erreur)
+        if: always()
+        run: node tests/serveur.mjs
