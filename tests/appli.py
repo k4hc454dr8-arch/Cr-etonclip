@@ -370,7 +370,15 @@ def L3(a):
     "Second abonnement payé par erreur : l'appli annonce l'annulation et le remboursement"
     a.rep['paiement_verifier'] = {'ok': True, 'double': True, 'credits': 60}; a.ouvrir('?paiement=cs_1'); verifier(a.attendre("/annulé et remboursé/.test(document.body.textContent)", 8000), 'pas annoncé')
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3]
+def L4(a):
+    "Connexion sur iPhone : un appui décalé par le clavier ne ferme plus la page, et un code collé se valide tout seul"
+    a.js("localStorage.removeItem('melody_session')"); a.ouvrir(); a.js("document.querySelector('[data-sheet=shCompte]').click()"); a.pause(400); ouvert = lambda: not a.js("document.querySelector('#shCompte').hidden")
+    a.js("window.__v=0;const f=window.fetch;window.fetch=(u,o)=>String(u).includes('/verify')?(__v++,Promise.resolve(new Response(JSON.stringify({access_token:'a.b.c',refresh_token:'r',expires_in:3600})))):f(u,o);0")
+    a.pg.fill('#iaMail', 'a@b.fr'); a.clic('#iaSend'); a.pause(1200); a.pg.focus('#iaCode'); a.pg.mouse.click(5, 5); a.pause(300); verifier(ouvert(), 'la page se ferme pendant la saisie du code')
+    a.pg.focus('#iaCode'); a.pg.keyboard.type('12345'); a.pause(200); verifier(a.js('__v') == 0, 'validé trop tôt'); a.pg.fill('#iaCode', ''); a.pg.fill('#iaCode', '123456'); a.pause(1500); verifier(a.js('__v') == 1 and a.js("!!localStorage.getItem('melody_session')"), 'code collé pas validé'); verifier(ouvert(), 'page fermée')
+    a.js("document.activeElement.blur()"); a.pg.mouse.click(5, 5); a.pause(300); verifier(not ouvert(), 'un appui à côté doit toujours fermer')
+
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [M2]
 if __name__ == '__main__':

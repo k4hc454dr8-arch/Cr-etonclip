@@ -1342,6 +1342,10 @@ $('#iaSend').onclick = async () => {
   catch (e) { msg('#iaLoginMsg', /signups|not found|Signups/i.test(e.message) ? 'Cet e-mail n\'est pas reconnu.' : 'Envoi impossible : ' + e.message); }
   finally { $('#iaSend').disabled = false; }
 };
+// Code collé ou proposé par le clavier : il est validé tout seul. La touche « Entrée » marche aussi
+let codeAvant = 0;
+$('#iaCode').oninput = () => { const n = $('#iaCode').value.replace(/\s/g, '').length, dUnCoup = n >= 6 && n - codeAvant >= 6; codeAvant = n; if (dUnCoup && !$('#iaVerify').disabled) $('#iaVerify').click(); };
+$('#iaCode').onkeydown = e => { if (e.key === 'Enter' && !$('#iaVerify').disabled) $('#iaVerify').click(); };
 $('#iaVerify').onclick = async () => {
   const email = $('#iaMail').value.trim().toLowerCase(), token = $('#iaCode').value.replace(/\s/g, '');
   if (token.length < 6) { msg('#iaLoginMsg', 'Écris le code reçu par e-mail.'); return; }
@@ -1349,7 +1353,7 @@ $('#iaVerify').onclick = async () => {
   try {
     const j = await authCall('verify', { type: 'email', email, token });
     ses.set({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + j.expires_in, email });
-    await melodie({ action: 'moi' }); msg('#iaLoginMsg', ''); iaUI();
+    await melodie({ action: 'moi' }); msg('#iaLoginMsg', ''); iaUI(); toast('✅ Tu es connecté');
   } catch (e) { msg('#iaLoginMsg', /expired|invalid/i.test(e.message) ? 'Code faux ou expiré. Redemande un code.' : e.message); if (/réservés/.test(e.message)) ses.set(null); }
   finally { $('#iaVerify').disabled = false; }
 };
@@ -1952,7 +1956,10 @@ function retourFeuille() {
 function closeSheets() { pileFeuilles.length = 0; document.querySelectorAll('.sheet').forEach(sh => { sh.hidden = true; }); document.body.classList.remove('sheet-open'); finScene(); if (!au.paused && wstep === 1) stop(); }
 document.querySelectorAll('details.rub').forEach(d => d.addEventListener('toggle', () => { if (d.open) d.closest('.sh-in').querySelectorAll('details.rub[open]').forEach(o => { if (o !== d) o.open = false; }); }));
 document.querySelectorAll('[data-sheet]').forEach(b => b.onclick = () => openSheet(b.dataset.sheet));
-document.querySelectorAll('.sheet').forEach(sh => { sh.onclick = e => { if (e.target === sh || e.target.closest('.sh-x,[data-close]')) retourFeuille(); }; });
+// Appuyer à côté ferme la feuille, sauf si l'appui a commencé dedans ou clavier ouvert : sur iPhone, le clavier décale l'écran et l'appui sur « Valider » tombait à côté
+let appuiDehors = null;
+document.addEventListener('pointerdown', e => { const a = document.activeElement; appuiDehors = a && a.matches('input:not([type=range]):not([type=checkbox]),textarea') ? null : e.target; }, true);
+document.querySelectorAll('.sheet').forEach(sh => { sh.onclick = e => { if ((e.target === sh && appuiDehors === sh) || (e.target !== sh && e.target.closest('.sh-x,[data-close]'))) retourFeuille(); }; });
 $('#listen').onclick = () => { if (!S.userMusic) { toast('Choisis d\'abord ta musique'); return; } if (au.paused) { try { au.currentTime = S.from; } catch {} play(); } else stop(); };
 au.addEventListener('pause', () => { $('#listen').textContent = '▶ Écouter ce passage'; });
 // Une retouche manuelle du style compte comme un style choisi : l'IA ne l'écrase pas
