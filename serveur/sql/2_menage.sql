@@ -1,0 +1,3 @@
+-- À appliquer APRÈS le nouveau serveur : toutes les 5 minutes, et seulement s'il y a quelque chose à effacer.
+select cron.schedule('melodie-menage', '*/5 * * * *', $c$select net.http_post(url:='https://ojvtvkfuhqxzgktinoli.supabase.co/functions/v1/melodie', body:=jsonb_build_object('action','menage','jeton',(select valeur->>'jeton' from public.reglages where cle='essai_domaine')), timeout_milliseconds:=60000) where exists (select 1 from public.melodie_a_effacer())$c$);
+select cron.schedule('melodie-depots', '27 3 * * *', $c$delete from public.melodie_depots where created_at < now() - interval '2 days'$c$);

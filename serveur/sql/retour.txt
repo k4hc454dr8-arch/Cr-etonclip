@@ -1,0 +1,6 @@
+-- RETOUR EN ARRIÈRE, APRÈS avoir remis l'ancien serveur. Aucun compte, crédit ou clip n'est touché.
+select cron.unschedule(jobname) from cron.job where jobname in ('melodie-menage', 'melodie-depots');
+drop function if exists public.melodie_deposer(uuid,jsonb,int,int,int), public.melodie_pointer(uuid), public.melodie_libre(), public.melodie_a_effacer(), public.melodie_absents(jsonb), public.melodie_attente(uuid,text,text[]), public.melodie_abonner(uuid,text,text,text,int,text);
+drop table if exists public.melodie_depots;
+alter table public.melodie_comptes drop column if exists verrou;
+update storage.buckets set file_size_limit = 157286400 where id = 'melodie';

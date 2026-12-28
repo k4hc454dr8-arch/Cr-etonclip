@@ -1291,7 +1291,7 @@ $('#syncBtn').onclick = async () => {
 /* ================= IMAGES IA ET PIXABAY (serveur Imagine, réservé à l'admin) ================= */
 const SB = 'https://ojvtvkfuhqxzgktinoli.supabase.co', SBK = 'sb_publishable_QK7Xh8EgtnUyjiJqwzS9jw_XnE5MDIl'; // clé publique, faite pour être visible
 const ses = { get() { try { return JSON.parse(localStorage.getItem('melody_session') || 'null'); } catch { return null; } }, set(v) { try { v ? localStorage.setItem('melody_session', JSON.stringify(v)) : localStorage.removeItem('melody_session'); } catch {} } };
-async function authCall(path, body) { const r = await fetch(SB + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SBK, 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.msg || j.error_description || j.message || 'Erreur'), { statut: r.status }); return j; }
+async function authCall(path, body) { const r = await fetch(SB + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SBK, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) }).catch(e => { throw new Error(e && e.name === 'TimeoutError' ? MSG_MUET : MSG_RESEAU); }); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.msg || j.error_description || j.message || 'Erreur'), { statut: r.status }); return j; }
 let jetonEnCours = null; // une seule demande à la fois, même si plusieurs créations tournent
 function jeton() { return jetonEnCours || (jetonEnCours = lireJeton().finally(() => { jetonEnCours = null; })); }
 async function lireJeton() {
@@ -1324,7 +1324,7 @@ async function melodie(body, ms) {
   if (j.connexion) { ses.set(null); iaUI(); }
   if (j.credits === true) { setTimeout(() => { openSheet('shCompte'); compte(); }, 300); }
   if (r.ok && (j.statut || j.fini)) return j; // F7 : l'état d'une création, même ratée, est une réponse normale : c'est l'appelant qui l'annonce
-  if (!r.ok || j.erreur) throw new Error(j.erreur || 'Erreur, réessaie.'); return j;
+  if (!r.ok || j.erreur) throw Object.assign(new Error(j.erreur || 'Erreur, réessaie.'), { manquants: j.manquants === true }); return j;
 }
 const msg = (id, t, warn) => { const e = $(id); e.hidden = !t; e.textContent = t || ''; };
 async function iaUI() {
@@ -1335,7 +1335,7 @@ $('#iaSend').onclick = async () => {
   const email = $('#iaMail').value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(email)) { msg('#iaLoginMsg', 'Écris une adresse e-mail valide.'); return; }
   $('#iaSend').disabled = true;
   try {
-    const r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers: { apikey: SBK, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'code_envoi', email }) });
+    const r = await fetch(SB + '/functions/v1/melodie', { method: 'POST', headers: { apikey: SBK, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'code_envoi', email }), signal: AbortSignal.timeout(45000) }).catch(e => { throw new Error(e && e.name === 'TimeoutError' ? MSG_MUET : MSG_RESEAU); });
     const j = await r.json().catch(() => ({}));
     if (j.erreur && !j.code) throw new Error(j.erreur);
     msg('#iaLoginMsg', j.erreur || 'Code envoyé ! Regarde tes e-mails (et les indésirables), puis écris le code ici. Ne touche pas le bouton de l\'e-mail.'); $('#iaCode').hidden = false; $('#iaVerify').hidden = false; $('#iaCode').focus(); }
@@ -2225,7 +2225,7 @@ $('#lib').onclick = async e => { const sh = e.target.closest('[data-share]'); if
 const TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', jpg: 'image/jpeg', png: 'image/png' };
 const typeDe = x => TYPES[String(x.ext).toLowerCase()] || x.blob.type || 'application/octet-stream';
 let serveurEnCours = false;
-const LOT_DEPOTS = 70, PAUSES_ENVOI = [1000, 2000, 4000]; // 1 essai + 3 nouvelles tentatives, pause croissante
+const LOT_DEPOTS = 10, PAUSES_ENVOI = [1000, 2000, 4000]; // 1 essai + 3 nouvelles tentatives, pause croissante
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 async function envoyerUn(depot, x) {
   for (let essai = 0; ; essai++) {
@@ -2246,7 +2246,7 @@ async function envoyerFichiers(l, say, garder) {
   const urls = new Array(l.length).fill(null); let fait = 0;
   for (let d = 0; d < l.length; d += LOT_DEPOTS) {
     const lot = l.slice(d, d + LOT_DEPOTS);
-    const { depots } = await melodie({ action: 'depots', projet: PROJ, fichiers: lot.map(x => ({ ext: x.ext })) });
+    const { depots } = await melodie({ action: 'depots', projet: PROJ, fichiers: lot.map(x => ({ ext: x.ext, taille: x.blob.size })) });
     if (!Array.isArray(depots) || depots.length !== lot.length || depots.some(x => !x || !x.envoi || !x.url)) throw new Error('Le serveur n\'a pas préparé l\'envoi de tous tes fichiers. Réessaie');
     let k = 0;
     const un = async () => { while (k < lot.length) { const n = k++, x = lot[n];
@@ -2328,7 +2328,11 @@ async function fabriquerServeur(say) {
     barre(1); say('📤 Préparation de ton clip…');
     const recette = await recetteClip(say);
     say('🏭 Envoi à l\'atelier…');
-    const { id } = await melodie({ action: 'commander', recette });
+    let id; try { ({ id } = await melodie({ action: 'commander', recette })); }
+    catch (e) { // fichiers effacés du serveur après 7 jours : on les renvoie, une seule fois
+      if (!e.manquants) throw e;
+      oublierEnvois(); say('📤 Tes fichiers avaient été effacés du serveur : on les renvoie…'); ({ id } = await melodie({ action: 'commander', recette: await recetteClip(say) }));
+    }
     try { localStorage.setItem(LK('cmd'), id); } catch {}
     $('#recHint').textContent = 'Tu peux fermer l\'appli : ton clip continue de se fabriquer et sera récupéré à la prochaine ouverture.';
     let c; try { c = await suivreCommande(id, say); }
@@ -2458,7 +2462,7 @@ if (location.hostname === 'localhost') window.__m = { S, vidPos, eclairs, autoSt
   const pay = new URLSearchParams(location.search).get('paiement');
   if (pay) {
     history.replaceState(null, '', location.pathname);
-    if (pay !== 'annule' && ses.get()) melodie({ action: 'paiement_verifier', session: pay }).then(j => { toast(`✅ Paiement reçu : tu as ${j.credits} crédits Mélodie`); chargerCompte(); }).catch(e => toast(e.message));
+    if (pay !== 'annule' && ses.get()) melodie({ action: 'paiement_verifier', session: pay }).then(j => { toast(j.double ? '↩️ Tu avais déjà un abonnement : celui-ci est annulé et remboursé.' : `✅ Paiement reçu : tu as ${j.credits} crédits Mélodie`); chargerCompte(); }).catch(e => toast(e.message));
     else if (pay === 'annule') toast('Paiement annulé : rien n\'a été pris.');
   }
   let neuf = false, ouvre = false; try { neuf = sessionStorage.getItem('melody_new') === '1'; ouvre = sessionStorage.getItem('melody_open') === '1'; sessionStorage.removeItem('melody_new'); sessionStorage.removeItem('melody_open'); } catch {}

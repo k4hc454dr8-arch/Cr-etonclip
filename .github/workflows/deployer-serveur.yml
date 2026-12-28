@@ -1,7 +1,7 @@
 name: Déployer le serveur
 
 # Lancé uniquement à la main (onglet Actions → « Déployer le serveur » → Run workflow).
-# Met en ligne serveur/melodie/index.ts sur Supabase (projet ojvtvkfuhqxzgktinoli).
+# Met en ligne le dossier serveur/melodie sur Supabase (projet ojvtvkfuhqxzgktinoli).
 # Il faut une seule fois ajouter le secret SUPABASE_ACCESS_TOKEN dans
 # Settings → Secrets and variables → Actions.
 on:
@@ -50,7 +50,7 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           mkdir -p supabase/functions/melodie
-          cp serveur/melodie/index.ts supabase/functions/melodie/index.ts
+          cp serveur/melodie/*.ts supabase/functions/melodie/
           # Le serveur vérifie lui-même les connexions (codes, jetons de l'atelier) :
           # la vérification automatique de Supabase reste désactivée, comme aujourd'hui.
           supabase functions deploy melodie --project-ref ojvtvkfuhqxzgktinoli --no-verify-jwt --use-api

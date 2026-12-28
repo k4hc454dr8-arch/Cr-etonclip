@@ -316,11 +316,11 @@ def K1(a):
     n = a.js("__m.S.media.filter(m=>!m.demo).length"); verifier(n == 60, f'{n} scènes'); al = a.texte('#scAlerte'); verifier('60 photos ou vidéos au plus' in al and '12' in al, 'message : ' + al)
     a.pg.set_input_files('#aPhotos', images(1, 90)); a.pause(1500); verifier(a.js("__m.S.media.filter(m=>!m.demo).length") == 60, 'une 61e scène est entrée'); verifier('complet' in a.texte('#scAlerte'), a.texte('#scAlerte'))
     a.ecrire('#lyrics', 'x'); a.creer(); verifier(a.recette and len(a.recette['medias']) == 60, 'clip pas commandé : ' + a.texte('#aProg')[-200:])
-    d = [len(b['fichiers']) for b in a.vus if b['action'] == 'depots']; verifier(d and max(d) <= 70 and sum(d) == 61, f'adresses demandées : {d}')
+    d = [len(b['fichiers']) for b in a.vus if b['action'] == 'depots']; verifier(d and max(d) <= 10 and sum(d) == 61, f'adresses demandées : {d}')
 def K1b(a):
-    "Envoi de plus de 70 fichiers : adresses demandées par lots de 70, et arrêt net si le serveur en donne moins"
+    "Envoi de plus de 70 fichiers : adresses demandées par lots de 10, et arrêt net si le serveur en donne moins"
     a.commander(); r = a.js("(async()=>{const l=Array.from({length:75},()=>({ext:'jpg',blob:new Blob(['x'],{type:'image/jpeg'})}));const u=await __m.envoyerFichiers(l);return u.filter(Boolean).length})()")
-    d = [len(b['fichiers']) for b in a.vus if b['action'] == 'depots']; verifier(d == [70, 5] and r == 75, f'lots {d}, {r} adresses')
+    d = [len(b['fichiers']) for b in a.vus if b['action'] == 'depots']; verifier(d == [10] * 7 + [5] and r == 75, f'lots {d}, {r} adresses'); verifier(all(f.get('taille') == 1 for b in a.vus if b['action'] == 'depots' for f in b['fichiers']), 'taille pas annoncée')
     a.rep['depots'] = lambda b: {'depots': [{'envoi': 'https://f.test/envoi0', 'url': 'https://f.test/s0'}]}
     m = a.js("__m.envoyerFichiers([1,2,3].map(()=>({ext:'jpg',blob:new Blob(['x'],{type:'image/jpeg'})}))).then(()=>'passé',e=>e.message)"); verifier('tous tes fichiers' in m, m)
 def K2(a):
@@ -354,7 +354,23 @@ def K6(a):
     a.clic('#aGo'); a.attendre("/Pas de connexion|Failed/.test(document.querySelector('#aProg').textContent)", 30000); t = a.texte('#aProg')
     verifier('Failed to fetch' not in t and 'Pas de connexion au serveur' in t, t[-200:])
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6]
+# ---- L : étape 8 du 28/12, stockage, abonnement et délais
+def L1(a):
+    "Fichiers effacés du serveur après 7 jours : l'appli les renvoie toute seule, une seule fois"
+    a.commander(); a.musique(); a.photos('rouge.jpg', 'vert.jpg'); a.creer(); n = len(a.envois); bon = a.rep['commander']; k = {'n': 0}
+    def perdu(b):
+        k['n'] += 1; return {'erreur': 'Des fichiers ne sont plus sur le serveur', 'manquants': True} if k['n'] == 1 else bon(b)
+    a.rep['commander'] = perdu; a.creer(); verifier(k['n'] == 2 and len(a.envois) == 2 * n and a.recette, f"{k['n']} commandes, {len(a.envois)} envois pour {n} fichiers")
+    a.rep['commander'] = lambda b: (k.__setitem__('n', k['n'] + 1), {'erreur': 'Des fichiers ne sont plus sur le serveur', 'manquants': True})[1]; k['n'] = 0; a.clic('#aGo'); a.pause(9000); verifier(k['n'] == 2, f"{k['n']} commandes : l'appli tourne en rond")
+def L2(a):
+    "Connexion : un serveur muet ne bloque plus l'écran"
+    a.js("window.__ms=[];const o=AbortSignal.timeout.bind(AbortSignal);AbortSignal.timeout=ms=>{__ms.push(ms);return o(Math.min(ms,500))};window.fetch=(u,o)=>new Promise((_,rej)=>o&&o.signal&&o.signal.addEventListener('abort',()=>rej(o.signal.reason)));0")
+    m = a.js("(async()=>{document.querySelector('#iaMail').value='a@b.fr';document.querySelector('#iaSend').click();await new Promise(r=>setTimeout(r,1200));return [document.querySelector('#iaLoginMsg').textContent,document.querySelector('#iaSend').disabled]})()"); verifier('ne répond pas' in m[0] and not m[1], m)
+def L3(a):
+    "Second abonnement payé par erreur : l'appli annonce l'annulation et le remboursement"
+    a.rep['paiement_verifier'] = {'ok': True, 'double': True, 'credits': 60}; a.ouvrir('?paiement=cs_1'); verifier(a.attendre("/annulé et remboursé/.test(document.body.textContent)", 8000), 'pas annoncé')
+
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [M2]
 if __name__ == '__main__':

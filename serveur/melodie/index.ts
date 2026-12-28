@@ -1,11 +1,6 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
-const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-atelier", "Access-Control-Allow-Methods": "POST, OPTIONS" };
-const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
-const PIXA = () => { const t = Deno.env.get("PIXABAY_KEY") ?? ""; return t.match(/\d+-[0-9a-f]{25}/i)?.[0] ?? t.trim(); };
-const hex = async (t: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 24);
-const pub = (chemin: string) => db.storage.from("photos").getPublicUrl(chemin).data.publicUrl;
+import { limite, propre, corpsDe, box, connexionDe, db, cors, json, hex, pub } from "./commun.ts";
+import { copier, chercher, dessiner, appeler, retoucher, oaOk, oaEchec, dessinOA, retoucheOA } from "./images.ts";
 async function reserver(ctx: { places: number[] }, cible: string, max: number, qui: string | null = null, secondes = 86400, nombre = 1) {
  const { data, error } = await db.rpc("melodie_compter", { p_cible: cible, p_qui: qui, p_max: max, p_secondes: secondes, p_nombre: nombre });
  if (error) throw error;
@@ -27,8 +22,11 @@ const FORMULES: Record<string, { nom: string; prix: number; credits: number; uni
  recharge: { nom: "Recharge 100 crédits", prix: 499, credits: 100, unique: true },
 };
 const SEMAINE = 7 * 86400000;
-const GRATUIT: Record<string, number> = { dessin: 40, paroles: 15, el_paroles: 6, depots: 20, chant_avatar: 5, banque: 60, style: 40, idee: 60, retouche: 15, commander: 6 };
-type Ctx = { places: number[]; uid: string | null; admin: boolean; atelier: boolean; email?: string };
+const GRATUIT: Record<string, number> = { depots: 60, chant_avatar: 5, banque: 60, idee: 60, commander: 6 };
+/* Ce qui est gratuit mais compté pour tout le monde : [total par jour, par personne, par abonné].
+ Un quart du total reste réservé aux abonnés, et une même connexion n'a que le double d'une personne, même avec plusieurs comptes. */
+const COMMUN: Record<string, [number, number, number]> = { dessin: [60, 15, 30], retouche: [40, 8, 15], paroles: [30, 6, 12], el_paroles: [12, 3, 6], style: [80, 16, 40] };
+type Ctx = { places: number[]; uid: string | null; admin: boolean; atelier: boolean; email?: string; box?: string };
 function emailUnique(e: string) {
  let [nom, dom] = e.trim().toLowerCase().split("@"); if (!dom) return e;
  nom = nom.split("+")[0];
@@ -67,6 +65,14 @@ async function quotaOk(ctx: Ctx, action: string) {
  if (ctx.admin || ctx.atelier || !GRATUIT[action]) return true;
  return await reserver(ctx, "mq:" + action, GRATUIT[action], ctx.uid);
 }
+async function commun(ctx: Ctx, action: string) {
+ const [total, seul, abonne] = COMMUN[action];
+ if (ctx.admin || ctx.atelier) return await reserver(ctx, "melodie:" + action, total);
+ const c = await compte(ctx.uid!), abo = !!c?.stripe_abonnement;
+ if (!(await reserver(ctx, "mq:" + action, abo ? abonne : seul, ctx.uid))) return false;
+ if (!abo && !(await reserver(ctx, "mb:" + action, seul * 2, ctx.box ?? "inconnue"))) return false;
+ return await reserver(ctx, "melodie:" + action, abo ? total : Math.floor(total * 3 / 4));
+}
 const secWav = (b64: string) => Math.max(1, (b64.replace(/^data:[^,]+,/, "").length * 0.75 - 44) / 32000);
 function wavOk(b64: string) {
  try {
@@ -74,7 +80,7 @@ function wavOk(b64: string) {
  return t.startsWith("RIFF") && t.slice(8, 12) === "WAVE" && v.getUint16(20, true) === 1 && v.getUint16(22, true) === 1 && v.getUint32(24, true) === 16000 && v.getUint16(34, true) === 16;
  } catch { return false; }
 }
-const MAX_ENVOI_JOUR = 300e6;
+const DEPOT = { fichier: 50, jour: 300, nombre: 200, attente: 30 }; // en Mo par fichier et par jour, en fichiers par jour, et en fichiers annoncés mais pas encore arrivés
 type Fichier = { chemin: string; created_at: string; metadata: { size?: number } | null };
 async function lister(seau: string, dossier: string): Promise<Fichier[]> {
  const out: Fichier[] = [];
@@ -100,10 +106,6 @@ async function effacerCommandes(uid: string, projet?: string) {
  await effacer("melodie", l.map((c) => cheminDe(c.video_url)).filter((x): x is string => !!x));
  if (l.length) { const { error: e } = await db.from("melodie_commandes").delete().in("id", l.map((c) => c.id)); if (e) throw e; }
 }
-async function envoiDuJour(uid: string) {
- const hier = Date.now() - 86400000;
- return (await lister("melodie", "sources/" + uid)).filter((f) => Date.parse(f.created_at ?? "") > hier).reduce((t, f) => t + Number(f.metadata?.size ?? 0), 0);
-}
 function coutAction(b: Record<string, any>) {
  switch (b.action) {
  case "rw_image": return PRIX.rw_image;
@@ -115,7 +117,7 @@ function coutAction(b: Record<string, any>) {
  default: return 0;
  }
 }
-async function appliquerSession(uid: string, id: string): Promise<"ok" | "attente" | "introuvable" | "expire"> {
+async function appliquerSession(uid: string, id: string): Promise<"ok" | "attente" | "introuvable" | "expire" | "double"> {
  let sess: Record<string, any>;
  try { sess = await stripe("/checkout/sessions/" + encodeURIComponent(id)); } catch (e) { return /^Stripe 40[04]/.test(String((e as Error).message)) ? "introuvable" : "attente"; } // Stripe ne répond pas : on redemandera, un paiement ne se perd jamais
  if (sess.client_reference_id !== uid) return "introuvable";
@@ -127,22 +129,56 @@ async function appliquerSession(uid: string, id: string): Promise<"ok" | "attent
  const { data: deja } = await db.from("melodie_mouvements").select("id").eq("ref", "stripe:" + sess.id).maybeSingle();
  if (deja) return "ok";
  if (f.unique) {
- await db.rpc("melodie_recharger", { p_user: uid, p_credits: f.credits, p_raison: f.nom, p_ref: "stripe:" + sess.id });
+ const { error } = await db.rpc("melodie_recharger", { p_user: uid, p_credits: f.credits, p_raison: f.nom, p_ref: "stripe:" + sess.id }); if (error) throw error;
  } else {
- await db.from("melodie_comptes").update({ formule: fid, credits_mensuels: f.credits, stripe_client: sess.customer, stripe_abonnement: sess.subscription }).eq("user_id", uid);
- await db.rpc("melodie_hebdo", { p_user: uid, p_hebdo: f.credits, p_raison: "Formule " + f.nom + " : crédits de la semaine", p_ref: "stripe:" + sess.id, p_prochain: new Date(Date.now() + SEMAINE).toISOString() });
+ const poser = async (remplace: string | null) => { const { data, error } = await db.rpc("melodie_abonner", { p_user: uid, p_abonnement: sess.subscription, p_client: sess.customer, p_formule: fid, p_credits: f.credits, p_remplace: remplace }); if (error) throw error; return data as string; };
+ let place = await poser(null);
+ if (place !== sess.subscription) {
+ // Un autre abonnement est déjà là : s'il est vraiment fini on le remplace, sinon le nouveau est annulé et remboursé
+ try {
+ const a = await stripe("/subscriptions/" + place);
+ if (["canceled", "incomplete_expired"].includes(a.status)) place = await poser(place);
+ if (place !== sess.subscription) { await annulerDouble(uid, sess); return "double"; }
+ } catch (e) { console.error("double abonnement", e); return "attente"; } // on recommencera à la prochaine ouverture du compte
+ }
+ const { error } = await db.rpc("melodie_hebdo", { p_user: uid, p_hebdo: f.credits, p_raison: "Formule " + f.nom + " : crédits de la semaine", p_ref: "stripe:" + sess.id, p_prochain: new Date(Date.now() + SEMAINE).toISOString() }); if (error) throw error;
  }
  return "ok";
 }
 async function paiementsEnAttente(uid: string, ids: string[]) {
- const reste: string[] = [];
- for (const id of ids) { const r = await appliquerSession(uid, id); if (r === "attente") reste.push(id); }
- await db.from("melodie_comptes").update({ stripe_attente: reste }).eq("user_id", uid);
+ const finis: string[] = [];
+ for (const id of ids) if (await appliquerSession(uid, id) !== "attente") finis.push(id);
+ if (finis.length) { const { error } = await db.rpc("melodie_attente", { p_user: uid, p_ajoute: null, p_retire: finis }); if (error) throw error; }
+ return ids.length - finis.length;
+}
+// Ferme les pages de paiement encore ouvertes, puis compte celles déjà payées
+async function fermerPaiements(uid: string, ids: string[]) {
+ for (const id of ids) { try { await stripe(`/checkout/sessions/${id}/expire`, {}); } catch { /* déjà payée ou fermée */ } }
+ return await paiementsEnAttente(uid, ids);
+}
+// Deux abonnements payés en même temps : le second est arrêté tout de suite et son argent rendu
+async function annulerDouble(uid: string, sess: Record<string, any>) {
+ const a = await stripe("/subscriptions/" + sess.subscription);
+ if (a.status !== "canceled") await stripe("/subscriptions/" + sess.subscription, undefined, "DELETE");
+ const facture = String(sess.invoice ?? a.latest_invoice ?? "");
+ const inv = await stripe("/invoices/" + facture);
+ const pi = inv.payment_intent ?? (await stripe("/invoice_payments?invoice=" + facture)).data?.[0]?.payment?.payment_intent;
+ if (!pi) throw new Error("Stripe : paiement à rembourser introuvable");
+ try { await stripe("/refunds", { payment_intent: String(pi) }, "POST", "double:" + sess.id); } catch (e) { if (!/charge_already_refunded/.test(String((e as Error).message))) throw e; }
+ const { error } = await db.rpc("melodie_crediter", { p_user: uid, p_credits: 0, p_raison: "Double abonnement annulé et remboursé", p_ref: "stripe:" + sess.id }); if (error) throw error;
+}
+// Un seul paiement s'ouvre à la fois par compte ; le verrou saute tout seul après 90 secondes
+async function avecVerrou(uid: string, f: () => Promise<Response>): Promise<Response> {
+ await compte(uid);
+ const pris = new Date().toISOString(), { data, error } = await db.from("melodie_comptes").update({ verrou: pris }).eq("user_id", uid).or(`verrou.is.null,verrou.lt.${new Date(Date.now() - 90000).toISOString()}`).select("user_id");
+ if (error) throw error;
+ if (!data?.length) return json({ erreur: "Un paiement s'ouvre déjà. Attends un instant." }, 409);
+ try { return await f(); } finally { await db.from("melodie_comptes").update({ verrou: null }).eq("user_id", uid).eq("verrou", pris); }
 }
 const STRIPE = () => (Deno.env.get("STRIPE_MELODIE_KEY") ?? "").trim();
 const APPLI = "https://k4hc454dr8-arch.github.io/Cr-etonclip/";
-async function stripe(chemin: string, corps?: Record<string, string>) {
- const r = await fetch("https://api.stripe.com/v1" + chemin, { method: corps ? "POST" : "GET", signal: AbortSignal.timeout(20000), headers: { Authorization: "Bearer " + STRIPE(), ...(corps ? { "content-type": "application/x-www-form-urlencoded" } : {}) }, body: corps ? new URLSearchParams(corps) : undefined });
+async function stripe(chemin: string, corps?: Record<string, string>, methode = corps ? "POST" : "GET", unique?: string) {
+ const r = await fetch("https://api.stripe.com/v1" + chemin, { method: methode, signal: AbortSignal.timeout(20000), headers: { Authorization: "Bearer " + STRIPE(), ...(unique ? { "Idempotency-Key": unique } : {}), ...(corps ? { "content-type": "application/x-www-form-urlencoded" } : {}) }, body: corps ? new URLSearchParams(corps) : undefined });
  const d = await r.json();
  if (!r.ok) throw new Error("Stripe " + r.status + " " + JSON.stringify(d.error ?? d).slice(0, 200));
  return d;
@@ -171,117 +207,6 @@ async function envoyerCode(email: string, code: string) {
  const html = `<div style="font-family:Arial,sans-serif;max-width:460px;margin:auto;padding:24px;background:#140c24;color:#fff;border-radius:18px"><h2 style="margin:0 0 8px">🎵 Mélodie Studio</h2><p>Voici ton code de connexion :</p><p style="margin:16px 0;padding:16px;font-size:34px;font-weight:bold;letter-spacing:6px;text-align:center;background:#2a1748;border-radius:14px">${code}</p><p style="color:#bbb;font-size:13px">Utilisable une seule fois. Ne le donne à personne.</p></div>`;
  const r = await fetch("https://api.resend.com/emails", { method: "POST", signal: AbortSignal.timeout(15000), headers: { Authorization: "Bearer " + cle, "Content-Type": "application/json" }, body: JSON.stringify({ from: `"Mélodie Studio" <melodie@confia-service.fr>`, to: [email], subject: `${code} : ton code Mélodie Studio`, html, text: `Ton code de connexion Mélodie Studio : ${code}\n\nUtilisable une seule fois. Ne le donne à personne.` }) });
  if (!r.ok) throw new Error("Resend " + r.status + " " + (await r.text()).slice(0, 200));
-}
-async function copier(id: number, src: string) {
- const chemin = `melodie/banque/${id}.jpg`, adresse = pub(chemin);
- if ((await fetch(adresse, { method: "HEAD" })).ok) return adresse;
- const r = await fetch(src, { signal: AbortSignal.timeout(15000) });
- if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("image/")) throw new Error("Image " + r.status);
- const { error } = await db.storage.from("photos").upload(chemin, await r.arrayBuffer(), { contentType: "image/jpeg", upsert: true, cacheControl: "31536000" });
- if (error) throw error;
- return adresse;
-}
-async function pixabay(q: string, sens: string, lang: string) {
- const p = new URLSearchParams({ key: PIXA(), q: q.slice(0, 100), lang, image_type: "photo", safesearch: "true", min_width: "900", per_page: "12", ...(sens ? { orientation: sens === "portrait" ? "vertical" : "horizontal" } : {}) });
- const r = await fetch("https://pixabay.com/api/?" + p, { signal: AbortSignal.timeout(10000) });
- if (!r.ok) throw new Error("Pixabay " + r.status);
- return ((await r.json()).hits ?? []).map((h: { id: number; largeImageURL: string; webformatURL: string; user: string }) => ({ id: h.id, src: h.largeImageURL || h.webformatURL, auteur: h.user }));
-}
-async function chercher(q: string, sens: string) {
- const cle = `melodie2|${q}|${sens}`;
- const { data } = await db.from("banque").select("resultats").eq("requete", cle).gte("created_at", new Date(Date.now() - 20 * 3600000).toISOString()).maybeSingle();
- if (data) return data.resultats as { id: number; src: string; auteur: string }[];
- const fr = q.replace(/\brap\b/gi, "rappeur").replace(/\brappeurs?\b/gi, "rappeur");
- const [a, b] = await Promise.all([pixabay(q, sens, "en").catch(() => []), pixabay(fr, sens, "fr").catch(() => [])]);
- const vus = new Set<number>(), l: { id: number; src: string; auteur: string }[] = [];
- for (let i = 0; i < Math.max(a.length, b.length); i++) for (const h of [a[i], b[i]]) if (h && !vus.has(h.id)) { vus.add(h.id); l.push(h); }
- await db.from("banque").upsert({ requete: cle, resultats: l, created_at: new Date().toISOString() });
- return l;
-}
-async function dessiner(prompt: string) {
- const { data: r } = await db.from("reglages").select("valeur").eq("cle", "dessins").maybeSingle();
- if (!r?.valeur?.adresse) throw new Error("Le dessin IA n'est pas installé.");
- const x = await fetch(r.valeur.adresse, { method: "POST", headers: { "x-cle": r.valeur.cle, "content-type": "application/json" }, body: JSON.stringify({ prompt }), signal: AbortSignal.timeout(45000) });
- if (!x.ok || !(x.headers.get("content-type") ?? "").startsWith("image/")) throw new Error("Dessin " + x.status + " " + (await x.text()).slice(0, 200));
- return await x.arrayBuffer();
-}
-const SCRIPT_RETOUCHE = `
-export default {
- async fetch(req, env) {
- if (req.method !== "POST" || req.headers.get("x-cle") !== env.CLE) return new Response(null, { status: 404 });
- try {
- const corps = await req.json();
- if (corps.quoi === "paroles") {
- const audio = Uint8Array.from(atob(corps.audio), (c) => c.charCodeAt(0));
- const r = await env.AI.run("@cf/openai/whisper", { audio: [...audio] });
- return Response.json({ texte: r.text || "", mots: (r.words || []).map((w) => ({ w: w.word, s: w.start, e: w.end })) });
- }
- const { consigne, image, force } = corps;
- let prompt = String(consigne || "").slice(0, 500);
- try { const t = await env.AI.run("@cf/meta/m2m100-1.2b", { text: prompt, source_lang: "french", target_lang: "english" }); if (t && t.translated_text) prompt = t.translated_text; } catch (e) {}
- const bytes = Uint8Array.from(atob(image), (c) => c.charCodeAt(0));
- const out = await env.AI.run("@cf/runwayml/stable-diffusion-v1-5-img2img", { prompt: prompt + ", high quality, detailed, cinematic", negative_prompt: "blurry, deformed, text, watermark", image: [...bytes], strength: Math.min(0.9, Math.max(0.3, Number(force) || 0.6)), num_steps: 20, guidance: 7.5 });
- return new Response(out, { headers: { "content-type": "image/png" } });
- } catch (e) { return Response.json({ erreur: String(e && e.message || e).slice(0, 300) }, { status: 502 }); }
- },
-};
-`;
-async function cf(methode: string, chemin: string, corps?: unknown) {
- const forme = corps instanceof FormData;
- const r = await fetch("https://api.cloudflare.com/client/v4" + chemin, { method: methode, signal: AbortSignal.timeout(25000), headers: { Authorization: "Bearer " + (Deno.env.get("CLOUDFLARE_TOKEN") ?? "").trim(), ...(forme || !corps ? {} : { "Content-Type": "application/json" }) }, body: !corps ? undefined : forme ? corps as FormData : JSON.stringify(corps) });
- const d = await r.json().catch(() => null);
- if (!r.ok || !d?.success) throw new Error(`Cloudflare ${r.status} ${(d?.errors ?? []).map((e: { code: number; message: string }) => e.code + " " + e.message).join(" ; ")}`.slice(0, 300));
- return d.result;
-}
-async function installerRetouche() {
- const base = `/accounts/${(await cf("GET", "/accounts"))[0].id}/workers`, cle = crypto.randomUUID() + crypto.randomUUID(), sous = (await cf("GET", base + "/subdomain")).subdomain;
- const f = new FormData();
- f.append("metadata", new Blob([JSON.stringify({ main_module: "index.js", compatibility_date: "2026-10-01", bindings: [{ type: "ai", name: "AI" }, { type: "secret_text", name: "CLE", text: cle }] })], { type: "application/json" }));
- f.append("index.js", new Blob([SCRIPT_RETOUCHE], { type: "application/javascript+module" }), "index.js");
- await cf("PUT", base + "/scripts/melodie-retouche", f);
- await cf("POST", base + "/scripts/melodie-retouche/subdomain", { enabled: true });
- const v = { adresse: `https://melodie-retouche.${sous}.workers.dev/`, cle, version: 2 };
- await db.from("reglages").upsert({ cle: "melodie_retouche", valeur: v }).throwOnError();
- return v;
-}
-async function programme() {
- const { data: r } = await db.from("reglages").select("valeur").eq("cle", "melodie_retouche").maybeSingle();
- return r?.valeur?.adresse && r.valeur.version >= 2 ? r.valeur : await installerRetouche();
-}
-async function appeler(corps: unknown) {
- const v = await programme();
- let x: Response | null = null;
- for (let essai = 0; essai < 5; essai++) {
- try { x = await fetch(v.adresse, { method: "POST", headers: { "x-cle": v.cle, "content-type": "application/json" }, body: JSON.stringify(corps), signal: AbortSignal.timeout(90000) }); }
- catch (e) { if (essai >= 4) throw e; x = null; }
- if (x && (x.status !== 404 || essai >= 4)) break;
- await new Promise((ok) => setTimeout(ok, 5000)); // programme tout juste installé
- }
- return x!;
-}
-async function retoucher(image: string, consigne: string, force: number) {
- const x = await appeler({ image, consigne, force });
- if (!x!.ok || !(x!.headers.get("content-type") ?? "").startsWith("image/")) throw new Error("Retouche " + x!.status + " " + (await x!.text()).slice(0, 200));
- return await x!.arrayBuffer();
-}
-const OA = () => (Deno.env.get("OPENAI_API_KEY") ?? "").trim();
-const tailleOA = (sens: string) => sens === "paysage" ? "1536x1024" : sens === "carre" ? "1024x1024" : "1024x1536";
-let oaPause = 0;
-const oaOk = () => !!OA() && Date.now() > oaPause;
-const oaEchec = (e: unknown) => { console.error(e); if (/429|quota|credit/i.test(String(e))) oaPause = Date.now() + 15 * 60000; };
-async function lireOA(r: Response) {
- const d = await r.json().catch(() => null);
- if (!r.ok || !d?.data?.[0]?.b64_json) throw new Error("OpenAI " + r.status + " " + JSON.stringify(d?.error ?? d).slice(0, 300));
- return Uint8Array.from(atob(d.data[0].b64_json), (c) => c.charCodeAt(0));
-}
-async function dessinOA(prompt: string, sens: string) {
- return await lireOA(await fetch("https://api.openai.com/v1/images/generations", { method: "POST", signal: AbortSignal.timeout(120000), headers: { Authorization: "Bearer " + OA(), "content-type": "application/json" }, body: JSON.stringify({ model: "gpt-image-1-mini", prompt, size: tailleOA(sens), quality: "medium", n: 1 }) }));
-}
-async function retoucheOA(image: string, consigne: string, sens: string) {
- const f = new FormData();
- f.append("model", "gpt-image-1-mini"); f.append("prompt", consigne + ". Keep the same people and faces, photorealistic."); f.append("size", tailleOA(sens)); f.append("quality", "medium");
- f.append("image[]", new Blob([Uint8Array.from(atob(image), (c) => c.charCodeAt(0))], { type: "image/jpeg" }), "photo.jpg");
- return await lireOA(await fetch("https://api.openai.com/v1/images/edits", { method: "POST", signal: AbortSignal.timeout(120000), headers: { Authorization: "Bearer " + OA() }, body: f }));
 }
 const cleClaude = (): Record<string, string> => ({ ["x-api" + "-key"]: (Deno.env.get("ANTHROPIC_API_KEY") ?? "").trim() });
 const EL = () => (Deno.env.get("ELEVENLABS_API_KEY") ?? "").trim();
@@ -327,14 +252,14 @@ async function lancer(type: "image" | "video", chemin: string, corps: unknown, p
 const RATIO_IMG: Record<string, string> = { portrait: "1088:1920", paysage: "1920:1088", carre: "1920:1920" };
 /* ================= ATELIER : fabrication des clips sur un serveur (GitHub), sans écran =================
  L'atelier prouve qui il est avec un jeton signé par GitHub (aucun mot de passe partagé à garder). */
-const DEPOT = "k4hc454dr8-arch/Cr-etonclip";
+const DEPOT_GIT = "k4hc454dr8-arch/Cr-etonclip";
 const GH_JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
 async function atelierOk(req: Request) {
  const j = req.headers.get("x-atelier") ?? "";
  if (!j) return false;
  try {
  const { payload } = await jwtVerify(j, GH_JWKS, { issuer: "https://token.actions.githubusercontent.com", audience: "melodie" });
- return payload.repository === DEPOT;
+ return payload.repository === DEPOT_GIT;
  } catch (e) { console.error("atelier jeton", e); return false; }
 }
 async function atelier(b: Record<string, any>) {
@@ -342,6 +267,7 @@ async function atelier(b: Record<string, any>) {
  const { data: c } = await db.from("melodie_commandes").select("*").eq("id", id).maybeSingle();
  if (!c) return json({ erreur: "Commande inconnue." }, 404);
  const maj = (v: Record<string, unknown>) => db.from("melodie_commandes").update({ ...v, updated_at: new Date().toISOString() }).eq("id", id);
+ if (b.action === "atelier_lire" && c.statut !== "attente" && c.statut !== "fabrication") return json({ erreur: "Commande déjà terminée." }, 409); // annoncée ratée et remboursée : on ne la fabrique plus
  if (b.action === "atelier_lire") { await maj({ statut: "fabrication", progres: 1 }); return json({ recette: c.recette }); }
  if (b.action === "atelier_etat") { await maj({ progres: Math.max(1, Math.min(99, Math.round(Number(b.progres) || 0))) }); return json({ ok: true }); }
  if (b.action === "atelier_depot") {
@@ -352,6 +278,7 @@ async function atelier(b: Record<string, any>) {
  return json({ url: data.signedUrl });
  }
  if (b.action === "atelier_fini") {
+ if (b.erreur && (c.statut === "erreur" || c.statut === "fini")) return json({ ok: true });
  if (b.erreur) { await maj({ statut: "erreur", erreur: String(b.erreur).slice(0, 300) }); const pm = c.recette?._paye; if (pm) await rendre(c.demandeur, pm.credits, pm.ref); return json({ ok: true }); }
  if (!c.recette?._clip) return json({ erreur: "Vidéo pas envoyée." }, 400);
  const url = db.storage.from("melodie").getPublicUrl(c.recette._clip).data.publicUrl;
@@ -363,7 +290,7 @@ async function atelier(b: Record<string, any>) {
 async function lancerAtelier(id: string) {
  const t = (Deno.env.get("GITHUB_ATELIER_TOKEN") ?? "").trim();
  if (!t) return "Atelier pas encore branché (clé GitHub manquante).";
- const r = await fetch(`https://api.github.com/repos/${DEPOT}/dispatches`, { method: "POST", headers: { Authorization: "Bearer " + t, Accept: "application/vnd.github+json", "User-Agent": "melodie", "X-GitHub-Api-Version": "2022-11-28" }, body: JSON.stringify({ event_type: "clip", client_payload: { id } }) });
+ const r = await fetch(`https://api.github.com/repos/${DEPOT_GIT}/dispatches`, { method: "POST", signal: AbortSignal.timeout(20000), headers: { Authorization: "Bearer " + t, Accept: "application/vnd.github+json", "User-Agent": "melodie", "X-GitHub-Api-Version": "2022-11-28" }, body: JSON.stringify({ event_type: "clip", client_payload: { id } }) });
  if (r.status === 204) return null;
  const e = await r.text(); console.error("github", r.status, e.slice(0, 200));
  return r.status === 401 || r.status === 403 || r.status === 404 ? "La clé GitHub de l'atelier est refusée (vérifie ses droits)." : "GitHub ne répond pas, réessaie.";
@@ -398,12 +325,20 @@ Deno.serve(async (req) => {
  let b: Record<string, any>, u: any = null;
  const ctx: Ctx = { places: [], uid: null, admin: false, atelier: false };
  if (!req.headers.get("x-atelier") && !(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").includes(".")) {
- const b0 = await req.json().catch(() => ({}));
+ const b0 = await corpsDe(req);
+ if (b0.action === "menage") {
+ const { data: cle } = await db.from("reglages").select("valeur").eq("cle", "essai_domaine").maybeSingle();
+ if (!cle?.valeur?.jeton || b0.jeton !== cle.valeur.jeton) return json({ erreur: "Interdit." }, 403);
+ await db.rpc("melodie_pointer").throwOnError();
+ const { data: l } = await db.rpc("melodie_a_effacer").throwOnError();
+ await effacer("melodie", ((l ?? []) as { chemin: string }[]).map((x) => x.chemin));
+ return json({ ok: true, effaces: (l ?? []).length });
+ }
  if (b0.action === "code_envoi") {
  const email = String(b0.email ?? "").trim().toLowerCase();
  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return json({ erreur: "Écris une adresse e-mail valide." }, 400);
  const non = async (erreur: string, code = false) => { await liberer(ctx); return json({ erreur, code }, 429); };
- const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "inconnue", ipH = (await hex("melodie-ip:" + ip)).slice(0, 32);
+ const ipH = await connexionDe(req);
  if (!(await reserver(ctx, "melodie-code45:" + email, 1, null, 45))) return await non("Un code vient déjà de partir. Regarde ton dernier e-mail et écris-le ici.", true);
  if (!(await reserver(ctx, "melodie-code:" + email, 10, null, 3600))) return await non("Plusieurs codes sont déjà partis. Celui du dernier e-mail reçu marche encore : écris-le ici.", true);
  if (!(await reserver(ctx, "melodie-code-ip", 5, ipH, 3600))) return await non("Trop de demandes depuis cet appareil. Réessaie dans une heure.");
@@ -420,7 +355,7 @@ Deno.serve(async (req) => {
  }
  if (req.headers.get("x-atelier")) {
  if (!(await atelierOk(req))) return json({ erreur: "Atelier non reconnu." }, 401);
- b = await req.json();
+ b = await corpsDe(req);
  if (String(b.action).startsWith("atelier_")) return await atelier(b);
  if (!["style", "dessin", "banque", "paroles", "el_musique", "rw_suivi"].includes(b.action)) return json({ erreur: "Action refusée à l'atelier." }, 403);
  ctx.atelier = true;
@@ -429,8 +364,8 @@ Deno.serve(async (req) => {
  ({ data: u } = await db.auth.getUser(jeton));
  if (!u?.user) return json({ erreur: "Ta connexion a expiré : reconnecte-toi dans ⚙️ Mon compte.", connexion: true }, 401);
  const { data: d } = await db.rpc("droits", { p_user: u.user.id, p_project: null });
- ctx.uid = u.user.id; ctx.admin = !!d?.admin; ctx.email = u.user.email;
- b = await req.json();
+ ctx.uid = u.user.id; ctx.admin = !!d?.admin; ctx.email = u.user.email; ctx.box = await connexionDe(req);
+ b = await corpsDe(req);
  }
  if (!(await quotaOk(ctx, String(b.action)))) return json({ erreur: "Tu as atteint la limite gratuite d'aujourd'hui pour cette action. Réessaie demain." }, 429);
  const cout = coutAction(b);
@@ -456,22 +391,23 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  c = await renouveler(c);
  EdgeRuntime.waitUntil(tachesOubliees(ctx.uid!));
  const { data: m } = await db.from("melodie_mouvements").select("delta,raison,created_at").eq("user_id", ctx.uid).order("created_at", { ascending: false }).limit(15);
- return json({ email: ctx.email, admin: ctx.admin, credits: c.credits, achetes: c.credits_achetes ?? 0, formule: c.formule, renouvellement: c.renouvellement, prix: PRIX, gratuit: GRATUIT, formules: Object.entries(FORMULES).map(([id, f]) => ({ id, ...f })), paiement: !!STRIPE(), mouvements: m ?? [], avatar: !!c.avatar_id, abonne: !!c.stripe_abonnement });
+ return json({ email: ctx.email, admin: ctx.admin, credits: c.credits, achetes: c.credits_achetes ?? 0, formule: c.formule, renouvellement: c.renouvellement, prix: PRIX, gratuit: { ...GRATUIT, ...Object.fromEntries(Object.entries(COMMUN).map(([k, v]) => [k, c.stripe_abonnement ? v[2] : v[1]])) }, formules: Object.entries(FORMULES).map(([id, f]) => ({ id, ...f })), paiement: !!STRIPE(), mouvements: m ?? [], avatar: !!c.avatar_id, abonne: !!c.stripe_abonnement });
  }
  if (b.action === "abonner") {
  const f = FORMULES[String(b.formule)];
  if (!f) return json({ erreur: "Formule inconnue." }, 400);
  if (!STRIPE()) return json({ erreur: "Le paiement n'est pas encore branché. Reviens bientôt !" }, 503);
+ return await avecVerrou(ctx.uid!, async () => {
  let c = await compte(ctx.uid!);
+ const reste = (c.stripe_attente ?? []).length ? await fermerPaiements(ctx.uid!, c.stripe_attente) : 0; c = await compte(ctx.uid!);
  if (!f.unique) {
- if ((c.stripe_attente ?? []).length) { await paiementsEnAttente(ctx.uid!, c.stripe_attente); c = await compte(ctx.uid!); }
+ if (reste) return json({ erreur: "Un paiement précédent est encore en vérification. Réessaie dans quelques minutes." }, 409);
  if (c.stripe_abonnement) {
  const a = await stripe("/subscriptions/" + c.stripe_abonnement);
  if (!["canceled", "incomplete_expired"].includes(a.status)) return json({ erreur: `Tu as déjà l'abonnement ${FORMULES[c.formule]?.nom ?? ""}. Pour en changer, arrête-le d'abord : tu pourras choisir l'autre quand il sera terminé.` }, 409);
  c = await renouveler(c);
  }
  }
- for (const id of (c.stripe_attente ?? [])) { try { await stripe(`/checkout/sessions/${id}/expire`, {}); } catch { /* déjà payée ou fermée */ } }
  const p: Record<string, string> = {
  mode: f.unique ? "payment" : "subscription", client_reference_id: ctx.uid!, "metadata[formule]": String(b.formule),
  success_url: APPLI + "?paiement={CHECKOUT_SESSION_ID}", cancel_url: APPLI + "?paiement=annule", locale: "fr",
@@ -481,19 +417,25 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (!f.unique) p["line_items[0][price_data][recurring][interval]"] = "month";
  if (c.stripe_client) p.customer = c.stripe_client; else p.customer_email = ctx.email ?? "";
  const sess = await stripe("/checkout/sessions", p);
- const attente = [...(c.stripe_attente ?? []).slice(-4), sess.id];
- await db.from("melodie_comptes").update({ stripe_attente: attente }).eq("user_id", ctx.uid);
+ const { error } = await db.rpc("melodie_attente", { p_user: ctx.uid, p_ajoute: sess.id, p_retire: [] });
+ if (error) { try { await stripe(`/checkout/sessions/${sess.id}/expire`, {}); } catch { /* se ferme seule */ } throw error; } // jamais de page de paiement que le compte ne connaît pas
  return json({ url: sess.url });
+ });
  }
  if (b.action === "supprimer_projet") {
  const projet = projetOk(b.projet);
+ await db.rpc("melodie_pointer", { p_user: ctx.uid }); // les fichiers effacés restent comptés dans la journée
  await effacer("melodie", (await lister("melodie", `sources/${ctx.uid}/${projet}`)).map((f) => f.chemin));
  await effacerCommandes(ctx.uid!, projet);
  return json({ ok: true });
  }
  if (b.action === "supprimer_compte") {
  if (b.confirme !== true) return json({ erreur: "Confirmation manquante." }, 400);
- const c = await compte(ctx.uid!);
+ let c = await compte(ctx.uid!);
+ if ((c.stripe_attente ?? []).length && STRIPE()) {
+ if (await fermerPaiements(ctx.uid!, c.stripe_attente)) return json({ erreur: "Un paiement est encore en vérification. Réessaie dans quelques minutes." }, 409);
+ c = await compte(ctx.uid!);
+ }
  if (c.stripe_abonnement) {
  if (!STRIPE()) return json({ erreur: "Paiement pas branché : impossible de vérifier ton abonnement." }, 503);
  const a = await stripe("/subscriptions/" + c.stripe_abonnement);
@@ -501,6 +443,7 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  }
  const { data: enCours } = await db.from("melodie_commandes").select("id").eq("demandeur", ctx.uid).in("statut", ["attente", "fabrication"]).gte("updated_at", new Date(Date.now() - 10 * 60000).toISOString());
  if (enCours?.length) return json({ erreur: "Un clip est en fabrication. Attends qu'il soit fini, puis recommence." }, 409);
+ await db.rpc("melodie_pointer", { p_user: ctx.uid });
  for (const d of ["sources", "chant", "voix", "musique"]) await effacer("melodie", (await lister("melodie", `${d}/${ctx.uid}`)).map((f) => f.chemin));
  await effacer("photos", (await lister("photos", `melodie/retouche/${ctx.uid}`)).map((f) => f.chemin));
  const { data: t } = await db.from("melodie_taches").select("url").eq("user_id", ctx.uid);
@@ -526,7 +469,9 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  const r = await appliquerSession(ctx.uid!, String(b.session ?? ""));
  if (r === "introuvable") return json({ erreur: "Paiement introuvable." }, 404);
  if (r === "attente") return json({ erreur: "Le paiement n'est pas terminé." }, 402);
+ if (r === "expire") return json({ erreur: "Cette page de paiement est fermée : rien n'a été pris." }, 410);
  const c = await compte(ctx.uid!);
+ if (r === "double") return json({ ok: true, double: true, credits: c.credits, formule: c.formule });
  return json({ ok: true, credits: c.credits, formule: c.formule });
  }
  if (b.action === "chant_avatar") {
@@ -567,13 +512,23 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  return json({ tache: t.id });
  }
  if (b.action === "depots") {
- const l = Array.isArray(b.fichiers) ? b.fichiers.slice(0, 70) : [];
- if (!ctx.admin && (await envoiDuJour(ctx.uid!)) > MAX_ENVOI_JOUR) return json({ erreur: "Tu as envoyé beaucoup de fichiers aujourd'hui. Réessaie demain." }, 429);
- if (!ctx.admin && l.length && !(await reserver(ctx, "melodie:fichiers", 200, ctx.uid, 86400, l.length))) return json({ erreur: "Tu as envoyé beaucoup de fichiers aujourd'hui. Réessaie demain." }, 429);
- const out = [];
+ const l: Record<string, any>[] = Array.isArray(b.fichiers) ? b.fichiers.slice(0, 70) : [], places: { chemin: string; mo: number }[] = [];
  for (const f of l) {
- const ext = String(f.ext ?? "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "bin";
- const chemin = `sources/${u.user.id}/${projetOk(b.projet)}/${crypto.randomUUID()}.${ext}`;
+ // La taille annoncée réserve la place ; un fichier plus gros qu'annoncé est effacé. Sans taille (ancienne page encore ouverte) : 10 Mo.
+ const mo = f?.taille == null ? 10 : Math.ceil(Number(f.taille) / 1e6) || 1;
+ if (!(mo >= 1 && mo <= DEPOT.fichier)) return json({ erreur: `Un fichier est trop lourd (${DEPOT.fichier} Mo maximum).` }, 413);
+ const ext = String(f?.ext ?? "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "bin";
+ places.push({ chemin: `sources/${u.user.id}/${projetOk(b.projet)}/${crypto.randomUUID()}.${ext}`, mo });
+ }
+ if (!places.length) return json({ depots: [] });
+ const { data: etat, error: ed } = await db.rpc("melodie_deposer", { p_user: ctx.uid, p_fichiers: places, p_max_mo: ctx.admin ? 100000 : DEPOT.jour, p_max_nb: ctx.admin ? 100000 : DEPOT.nombre, p_max_attente: ctx.admin ? 1000 : Math.max(DEPOT.attente, places.length) });
+ if (ed) throw ed;
+ if (etat === "jour") return json({ erreur: `Tu as envoyé beaucoup de fichiers aujourd'hui (${DEPOT.jour} Mo par jour maximum). Réessaie demain.` }, 429);
+ if (etat === "attente") return json({ erreur: "Des envois sont restés en route. Réessaie dans deux heures." }, 429);
+ if (etat === "triche") return json({ erreur: "Un fichier envoyé était plus lourd qu'annoncé. Les envois reprennent demain." }, 429);
+ if (etat !== "ok") return json({ erreur: "Le stockage de Mélodie est plein pour le moment. Réessaie plus tard." }, 507);
+ const out = [];
+ for (const { chemin } of places) {
  const { data, error } = await db.storage.from("melodie").createSignedUploadUrl(chemin);
  if (error) throw error;
  out.push({ envoi: data.signedUrl, url: db.storage.from("melodie").getPublicUrl(chemin).data.publicUrl });
@@ -583,6 +538,13 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (b.action === "commander") {
  const r = b.recette ?? {}, pb = recetteOk(r);
  if (pb) return json({ erreur: pb }, 400);
+ const objets = [r.musique?.url, r.voix?.url, ...(r.medias ?? []).flatMap((m: any) => [m.url, m.depth]), ...(r.chants ?? []).map((c: any) => c.url)].filter(Boolean).map((x: string) => { const m = /\/public\/(melodie|photos)\/(.+)$/.exec(x)!; return { seau: m[1], nom: decodeURIComponent(m[2]) }; });
+ const { data: absents, error: ea } = await db.rpc("melodie_absents", { p_objets: objets });
+ if (ea) throw ea;
+ if (absents) return json({ erreur: "Des fichiers de ce clip ne sont plus sur le serveur (ils sont effacés après 7 jours).", manquants: true }, 410);
+ const { data: libre, error: el } = await db.rpc("melodie_libre");
+ if (el) throw el;
+ if (libre < DEPOT.fichier) return json({ erreur: "Le stockage de Mélodie est plein pour le moment. Réessaie plus tard." }, 507);
  if (!(await reserver(ctx, "melodie:clip", 200))) return json({ erreur: "Limite de clips atteinte pour aujourd'hui." }, 429);
  delete r._paye; delete r._clip; // seul le serveur écrit ce champ
  const prixMus = Math.ceil(Math.max(10, Math.min(300, Number(r.musique_ia?.secondes) || 30)) / 60 * PRIX.musique_min);
@@ -599,8 +561,12 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (!c) return json({ erreur: "Commande inconnue." }, 404);
  if (!ctx.admin && c.demandeur !== ctx.uid) return json({ erreur: "Commande inconnue." }, 404);
  const muet = Date.now() - new Date(c.updated_at).getTime();
- if (c.statut === "attente" && muet > 6 * 60000) return json({ ...c, statut: "erreur", erreur: "L'atelier n'a pas démarré. Réessaie." });
- if (c.statut === "fabrication" && muet > 8 * 60000) return json({ ...c, statut: "erreur", erreur: "L'atelier s'est arrêté en route. Réessaie." });
+ // L'atelier donne signe de vie chaque minute : 25 minutes pour démarrer, 10 minutes de silence ensuite
+ const mort = c.statut === "attente" && muet > 25 * 60000 ? "L'atelier n'a pas démarré. Réessaie." : c.statut === "fabrication" && muet > 10 * 60000 ? "L'atelier s'est arrêté en route. Réessaie." : null;
+ if (mort) {
+ const { data: x } = await db.from("melodie_commandes").update({ statut: "erreur", erreur: mort }).eq("id", c.id).eq("statut", c.statut).eq("updated_at", c.updated_at).select("demandeur, recette").maybeSingle();
+ if (x) { const pm = x.recette?._paye; if (pm) await rendre(x.demandeur, pm.credits, pm.ref); return json({ ...c, statut: "erreur", erreur: mort }); }
+ }
  return json(c);
  }
  if (b.action === "banque") {
@@ -613,10 +579,10 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (b.action === "dessin") {
  const idee = String(b.idee ?? "").trim().slice(0, 600), sens = b.sens === "paysage" ? "wide horizontal 16:9 framing" : b.sens === "carre" ? "square framing" : "tall vertical 9:16 framing, subject centered";
  if (idee.length < 3) return json({ erreur: "Décrivez l'image en quelques mots." }, 400);
- if (!(await reserver(ctx, "melodie:dessin", 60)) || !(await reserver(ctx, "dessins", 110))) return json({ quota: true, erreur: "Limite d'images IA gratuites atteinte pour aujourd'hui. Réessayez demain." }, 429);
+ if (!(await commun(ctx, "dessin")) || !(await reserver(ctx, "dessins", 110))) return json({ quota: true, erreur: "Limite d'images IA gratuites atteinte pour aujourd'hui. Réessayez demain." }, 429);
  const prompt = `Cinematic music video still: ${idee}. ${sens}, dramatic lighting, rich colors, high detail, no text, no letters, no watermark, no logo.`;
  const chemin = `melodie/creation/${await hex(prompt + "|" + (b.graine ?? ""))}.jpg`, adresse = pub(chemin);
- if (!(await fetch(adresse, { method: "HEAD" })).ok) {
+ if (!(await fetch(adresse, { method: "HEAD", signal: AbortSignal.timeout(8000) })).ok) {
  let im: ArrayBuffer | Uint8Array | null = null;
  if (oaOk()) { try { im = await dessinOA(prompt, b.sens); } catch (e) { oaEchec(e); } }
  if (!im) im = await dessiner(prompt);
@@ -629,7 +595,7 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  const image = String(b.image ?? "").replace(/^data:image\/\w+;base64,/, ""), consigne = String(b.consigne ?? "").trim().slice(0, 400);
  if (consigne.length < 3) return json({ erreur: "Dites ce que l'IA doit changer sur la photo." }, 400);
  if (image.length < 1000 || image.length > 1400000) return json({ erreur: "Photo illisible ou trop lourde." }, 400);
- if (!(await reserver(ctx, "melodie:retouche", 40))) return json({ erreur: "Limite de retouches gratuites atteinte pour aujourd'hui. Réessayez demain." }, 429);
+ if (!(await commun(ctx, "retouche"))) return json({ erreur: "Limite de retouches gratuites atteinte pour aujourd'hui. Réessayez demain." }, 429);
  let png: ArrayBuffer | Uint8Array | null = null;
  if (oaOk()) { try { png = await retoucheOA(image, consigne, b.sens); } catch (e) { oaEchec(e); } }
  if (!png) png = await retoucher(image, consigne, Number(b.force) || 0.6);
@@ -641,14 +607,14 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (b.action === "paroles") {
  const audio = String(b.audio ?? "").replace(/^data:audio\/\w+;base64,/, "");
  if (audio.length < 2000 || audio.length > 6000000) return json({ erreur: "Extrait de musique trop long (2 minutes maximum)." }, 400);
- if (!(await reserver(ctx, "melodie:paroles", 30))) return json({ erreur: "Limite de paroles automatiques atteinte pour aujourd'hui." }, 429);
+ if (!(await commun(ctx, "paroles"))) return json({ erreur: "Limite de paroles automatiques atteinte pour aujourd'hui." }, 429);
  const x = await appeler({ quoi: "paroles", audio });
  if (!x.ok) throw new Error("Retouche paroles " + x.status + " " + (await x.text()).slice(0, 200));
  return json(await x.json());
  }
  if (b.action === "style") {
  const mots = String(b.mots ?? "").trim().slice(0, 200);
- if (!(await reserver(ctx, "melodie:style", 80))) return json({ erreur: "Limite atteinte pour aujourd'hui." }, 429);
+ if (!(await commun(ctx, "style"))) return json({ erreur: "Limite atteinte pour aujourd'hui." }, 429);
  const musique = String(b.musique ?? "").trim().slice(0, 200);
  const base = mots.length >= 2 ? `À partir de ces mots : « ${mots} »` : `Sans indication de l'artiste, invente toi-même une idée originale et forte${musique ? ` qui colle à cette musique : « ${musique} »` : ""}`;
  const consigne = `Tu es réalisateur de clips musicaux. ${base}${b.titre ? ` (morceau : « ${String(b.titre).slice(0, 60)} »)` : ""}, invente le style complet d'un clip. Réponds UNIQUEMENT avec un objet JSON, sans texte autour :
@@ -699,7 +665,7 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  const audio = String(b.audio ?? "").replace(/^data:audio\/\w+;base64,/, "");
  if (audio.length < 2000 || audio.length > 6000000) return json({ erreur: "Extrait de musique trop long (2 minutes maximum)." }, 400);
  if (!wavOk(audio)) return json({ erreur: "Morceau de musique illisible." }, 400);
- if (!(await reserver(ctx, "melodie:el_paroles", 12))) return json({ erreur: "Limite de paroles précises atteinte pour aujourd'hui" }, 429);
+ if (!(await commun(ctx, "el_paroles"))) return json({ erreur: "Limite de paroles précises atteinte pour aujourd'hui" }, 429);
  const octets = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));
  const sec = Math.max(1, (octets.length - 44) / 32000), cout = Math.ceil(sec / 60 * EL_COUT.paroles_min);
  const manque = await elAssez(cout); if (manque) return json({ erreur: manque }, 402);
@@ -724,7 +690,8 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  const sec = Math.max(10, Math.min(300, Math.round(Number(b.secondes) || 30))), coutEl = Math.ceil(sec / 60 * EL_COUT.musique_min);
  const manque = await elAssez(coutEl); if (manque) return json({ erreur: manque }, 402);
  const id = crypto.randomUUID();
- await db.from("melodie_taches").insert({ id, type: "musique", cout: coutEl, user_id: ctx.admin || ctx.atelier ? null : ctx.uid, credits: ctx.admin || ctx.atelier ? 0 : cout });
+ const { error: em } = await db.from("melodie_taches").insert({ id, type: "musique", cout: coutEl, user_id: ctx.admin || ctx.atelier ? null : ctx.uid, credits: ctx.admin || ctx.atelier ? 0 : cout });
+ if (em) throw em; // sans suivi, la musique serait perdue : on rend les crédits
  const travail = (async () => {
  try {
  const r = await fetch("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", { method: "POST", headers: { ...elH(), "content-type": "application/json" }, signal: AbortSignal.timeout(380000), body: JSON.stringify({ prompt: texte, music_length_ms: sec * 1000, model_id: "music_v1", force_instrumental: !!b.instrumental }) });
@@ -779,7 +746,7 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (b.action === "rw_suivi") {
  const id = String(b.id ?? "");
  const { data: t } = await db.from("melodie_taches").select("*").eq("id", id).maybeSingle();
- if (!t) return json({ erreur: "Tâche inconnue." }, 404);
+ if (!t || (!ctx.admin && !ctx.atelier && t.user_id !== ctx.uid)) return json({ erreur: "Tâche inconnue." }, 404);
  return json(await suivreTache(t));
  }
  return json({ erreur: "Action inconnue." }, 400);

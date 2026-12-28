@@ -30,7 +30,7 @@ async function jeton() {
 }
 async function api(action, extra = {}) {
   if (process.env.ATELIER_API_TEST) return JSON.parse(await (await fetch(process.env.ATELIER_API_TEST, { method: 'POST', body: JSON.stringify({ action, id: ID, ...extra }) })).text());
-  const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json', apikey: CLE_PUBLIQUE, 'x-atelier': await jeton() }, body: JSON.stringify({ action, id: ID, ...extra }) });
+  const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json', apikey: CLE_PUBLIQUE, 'x-atelier': await jeton() }, body: JSON.stringify({ action, id: ID, ...extra }), signal: AbortSignal.timeout(60000) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.erreur || 'Serveur ' + r.status);
   return j;
@@ -38,7 +38,7 @@ async function api(action, extra = {}) {
 async function telecharger(url, fichier) {
   for (let k = 0; ; k++) {
     let statut = 'réseau';
-    try { const r = await fetch(url); statut = r.status; if (r.ok) { fs.writeFileSync(fichier, Buffer.from(await r.arrayBuffer())); return fichier; } } catch {}
+    try { const r = await fetch(url, { signal: AbortSignal.timeout(300000) }); statut = r.status; if (r.ok) { fs.writeFileSync(fichier, Buffer.from(await r.arrayBuffer())); return fichier; } } catch {}
     if (k >= 2 || (statut >= 400 && statut < 500 && statut !== 429)) throw new Error('Téléchargement impossible (' + statut + ')');
     await new Promise(ok => setTimeout(ok, 2000 * (k + 1)));
   }
@@ -93,10 +93,12 @@ async function principal() {
   fs.mkdirSync(TMP, { recursive: true });
   journal('Commande reçue');
   const { recette: R } = await api('atelier_lire');
+  // Signe de vie chaque minute, même pendant les longues préparations : le serveur ne croit plus l'atelier arrêté
+  let etape = 1; const vie = setInterval(() => api('atelier_etat', { progres: etape }).catch(() => {}), 60000); vie.unref();
 
   const srv = await serveur(), port = srv.address().port;
   await preparer(R, `http://127.0.0.1:${port}`);
-  await api('atelier_etat', { progres: 3 });
+  await api('atelier_etat', { progres: etape = 3 });
   const nav = await puppeteer.launch({ headless: true, protocolTimeout: 900000, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await nav.newPage();
   page.on('console', m => { if (m.type() === 'error') journal('page:', m.text()); });
@@ -107,7 +109,7 @@ async function principal() {
   await page.waitForFunction('window.atelierPret && window.atelier', { timeout: 120000 });
   const info = await page.evaluate(r => window.atelier.charger(r), R);
   journal(`Clip prêt à dessiner : ${info.scenes} scènes, ${(info.fin - info.debut).toFixed(1)} s, ${info.largeur}x${info.hauteur}`);
-  await api('atelier_etat', { progres: 5 });
+  await api('atelier_etat', { progres: etape = 5 });
 
   const duree = Math.max(1, info.fin - info.debut), n = Math.ceil(duree * IPS);
   const musique = await telecharger(info.musique || R.musique.url, path.join(TMP, 'musique'));
@@ -130,18 +132,18 @@ async function principal() {
     const data = await page.evaluate(t => window.atelier.image(t), info.debut + k / IPS);
     const buf = Buffer.from(data.slice(data.indexOf(',') + 1), 'base64');
     if (!f.stdin.write(buf)) await new Promise(ok => f.stdin.once('drain', ok));
-    if (Date.now() - dernier > 5000) { dernier = Date.now(); const p = 5 + Math.round(k / n * 88); journal(`Image ${k}/${n} (${p} %)`); api('atelier_etat', { progres: p }).catch(() => {}); }
+    if (Date.now() - dernier > 5000) { dernier = Date.now(); const p = 5 + Math.round(k / n * 88); journal(`Image ${k}/${n} (${p} %)`); api('atelier_etat', { progres: etape = p }).catch(() => {}); }
   }
   f.stdin.end(); await fin;
   await nav.close(); srv.close();
   const taille = fs.statSync(sortie).size; journal('Vidéo :', (taille / 1e6).toFixed(1), 'Mo');
-  await api('atelier_etat', { progres: 96 });
+  await api('atelier_etat', { progres: etape = 96 });
 
   if (process.env.ATELIER_API_TEST) { journal('Test terminé'); return; }
   const { url } = await api('atelier_depot');
-  const up = await fetch(url, { method: 'PUT', headers: { 'content-type': 'video/mp4', 'x-upsert': 'true' }, body: fs.readFileSync(sortie) });
+  const up = await fetch(url, { method: 'PUT', headers: { 'content-type': 'video/mp4', 'x-upsert': 'true' }, body: fs.readFileSync(sortie), signal: AbortSignal.timeout(300000) });
   if (!up.ok) throw new Error('Envoi de la vidéo refusé (' + up.status + ') ' + (await up.text()).slice(0, 200));
-  await api('atelier_fini');
+  clearInterval(vie); await api('atelier_fini');
   journal('Clip rangé ✓');
 }
 
