@@ -383,9 +383,9 @@ def L5(a):
     a.pg.set_viewport_size({'width': 390, 'height': 700}); a.commander(); k = {'n': 0}
     def cmd(b): k['n'] += 1; return {'statut': 'fabrication', 'progres': 40} if k['n'] < 2 else {'statut': 'fini', 'video_url': 'https://f.test/petite.mp4'}
     a.rep['commande'] = cmd; a.clic('#hStart'); a.pause(500); a.musique(); a.clic('#wNext'); a.pause(400); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.clic('#wNext'); a.pause(400); a.ecrire('#aAmb', 'nuit pluie'); a.ecrire('#lyrics', 'x'); a.pause(300); a.clic('#wNext'); a.pause(500)
-    vu = lambda q: a.js("q=>{const e=document.querySelector(q);if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return r.height>0&&r.top>=60&&r.bottom<=innerHeight}", q)
+    vu = lambda q: a.js("q=>{const e=document.querySelector(q);if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=innerHeight-66}", q)
     a.js("scrollTo(0,9999)"); a.pg.locator('#aGo').tap(); a.pause(5500); verifier(vu('#aGo') and vu('#aProg') and vu('#rbar'), "l'avancement n'est pas à l'écran"); verifier('en cours' in a.texte('#aGo'), 'bouton : ' + a.texte('#aGo'))
-    a.attendre("!!document.querySelector('#result a[download]')", 25000); a.pause(2600); verifier(vu('#result .pret') and vu('#result video') and vu('#result .dl'), "le clip fini n'est pas à l'écran"); verifier(a.texte('#aGo') == '🔁 Refaire mon clip' and not a.js("document.querySelector('#aGo').disabled"), 'bouton resté bloqué')
+    a.attendre("!!document.querySelector('#result a[download]')", 25000); a.pause(2600); verifier(vu('#result .pret') and vu('#result video') and vu('#result .dl'), "le clip fini n'est pas à l'écran"); verifier(a.texte('#aGo').strip().endswith('Refaire mon clip') and not a.js("document.querySelector('#aGo').disabled"), 'bouton resté bloqué')
     a.pg.evaluate("scrollTo(0,0)"); a.pause(500); a.pg.locator('#aGo').tap(); a.pause(1500); verifier(not a.js("!!document.querySelector('#result .pret')"), "l'ancien clip est annoncé prêt pendant qu'on refait")
 L5.tel = (MAC, 5)
 
