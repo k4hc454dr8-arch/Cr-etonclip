@@ -404,7 +404,31 @@ def Z1(a):
     P('touchEnd', []); a.pause(400); verifier(a.js('scrollY') > 100, 'la page ne défile plus')
 Z1.tel = (MAC, 5)
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1]
+def Y1(a):
+    "Design commun : rien ne déborde, boutons d'au moins 44 px, image, logo et police chargés"
+    mes = "(()=>{const vu=e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&!e.closest('[hidden]')};return [document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('button,label.btn,summary')].filter(vu).filter(e=>e.getBoundingClientRect().height<43.5).map(e=>e.id||e.className||e.textContent.slice(0,15))]})()"
+    a.musique(); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.ecrire('#aAmb', 'rap nuit'); a.pause(600)
+    for w, h in ((360, 640), (390, 844)):
+        a.pg.set_viewport_size({'width': w, 'height': h})
+        for n in range(5): a.clic(f'#dots [data-s="{n}"]'); a.pause(300); v = a.js(mes); verifier(v[0] <= 0 and not v[1], f'{w}, écran {n} : {v}')
+        for f in ('shMusic', 'shGen', 'shImg', 'shStyle', 'shCompte'): a.js(f"openSheet('{f}')"); a.pause(350); v = a.js(mes); verifier(v[0] <= 0 and not v[1], f'{w}, {f} : {v}'); a.js('closeSheets()')
+    verifier(a.js("[...document.images].filter(i=>i.classList.contains('logo')).every(i=>i.naturalWidth>0)"), 'logo absent'); verifier(a.js("document.fonts.load('600 16px Rubik').then(f=>f.length>0)"), 'police absente'); verifier(a.js("fetch('design/accueil.jpg').then(r=>r.ok)"), 'image absente')
+def Y2(a):
+    "Tirer pour actualiser : seulement sur l'accueil, jamais dans les étapes ni sous une fenêtre ; rien n'est perdu"
+    a.musique(); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.pause(1000); c = a.cx.new_cdp_session(a.pg)
+    def tirer():
+        a.js("window.__meme=1;scrollTo(0,0)"); P = lambda t, y: c.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': 200, 'y': y}] if y else []}); P('touchStart', 240)
+        for k in range(1, 16): P('touchMove', 240 + k * 20); a.pause(16)
+        P('touchEnd', 0); a.pause(2500); return not a.js('window.__meme')
+    a.clic('#dots [data-s="1"]'); a.pause(300); verifier(not tirer(), 'actualisé pendant une étape'); a.clic('#dots [data-s="0"]'); a.pause(300); a.js("openSheet('shCompte')"); verifier(not tirer(), 'actualisé sous une fenêtre'); a.js('closeSheets()'); a.pause(300)
+    verifier(tirer(), "l'accueil ne s'actualise pas"); a.pause(1200); verifier(a.js("__m.S.userMusic&&__m.S.media.filter(m=>!m.demo).length") == 3, 'musique ou photos perdues')
+def Y3(a):
+    "Clip rapide : la durée et la qualité choisies vont au nouveau clip, l'ancien garde les siennes"
+    a.musique('long.wav'); a.photos('rouge.jpg'); a.pause(1000); a.clic('#hDuree [data-v="15"]'); a.clic('#hQual [data-v="hd"]'); a.clic('#hRapide'); a.pause(3500)
+    verifier(a.js("[__m.S.len,__m.S.hd,__m.S.userMusic]") in ([15, True, False], [15, True, None]), a.js("[__m.S.len,__m.S.hd,__m.S.userMusic]")); a.clic('#dots [data-s="0"]'); a.pause(300); a.clic('#projs .pt'); a.pause(3500); verifier(a.js("[__m.S.len,!!__m.S.hd]") == [30, False], 'ancien clip modifié')
+Y2.tel = (MAC, 5)
+
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [M2]
 if __name__ == '__main__':
