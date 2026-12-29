@@ -125,7 +125,7 @@ main{padding-top:env(safe-area-inset-top)}
 svg.i{flex:none;vertical-align:-5px}
 h1 svg.i,h2 svg.i{margin-right:9px}
 .image h1{position:static;margin:0;font-size:0}
-.image .etiquette{font-size:17px;padding:0 12px 0 9px}
+.image .etiquette{font-size:17px;padding:0 12px 0 9px}.image .etiquette.nu{font-size:14px;gap:5px;padding:0 9px 0 7px}
 .go,.btn,.dl{display:flex;align-items:center;justify-content:center;gap:9px;text-align:center}
 .go{background:var(--plein);color:var(--sur-accent);box-shadow:inset 0 1px #ffffff80,0 4px 0 color-mix(in srgb,var(--accent-3) 60%,#000),0 7px 12px #000a;width:100%}
 .principal.go{box-shadow:inset 0 1px #ffffff80,0 0 0 1px color-mix(in srgb,var(--accent-3) 65%,#000),0 7px 18px #0009}
@@ -1783,7 +1783,7 @@ function voirPlus(box) { // 5 éléments, puis « Voir plus »
 }
 function accueilUI() {
   const c = COMPTE, co = !!ses.get(), n = S.clips ? S.clips.length : 0, solde = c ? (c.admin ? '∞' : c.credits.toLocaleString('fr-FR')) : '';
-  $('#hSoldeT').textContent = solde || 'Compte';
+  $('#hSoldeT').textContent = solde || 'Compte'; $('#hSolde').classList.toggle('nu', !solde);
   $('#hNb').hidden = !n; $('#hNb').textContent = n > 99 ? '99+' : n;
   $('#hCredT').textContent = !co ? 'Connecte-toi pour créer avec l\'IA' : c && !c.admin ? `Tu as ${solde} crédits` : 'Mes crédits et mon compte';
   $('#hCred').textContent = !co ? 'Connexion' : c && !c.admin ? 'Recharger' : 'Ouvrir';
