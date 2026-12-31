@@ -233,7 +233,7 @@ body.sheet-open{overflow:hidden}
 .scsteps{list-style:none;margin:0;display:flex;gap:3px;padding:3px;border:1px solid var(--trait-doux);border-radius:16px;background:#080a09}
 .scsteps li{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:13px;font-size:15px;font-weight:500;color:var(--doux)}.scsteps i{font-style:normal}.scsteps .cur{background:var(--plein);color:var(--sur-accent);font-weight:600}.scsteps .ok{color:var(--accent-texte)}
 .rounds{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rnd{min-height:92px;display:grid;justify-items:center;align-content:center;gap:7px;font-size:15px;font-weight:500}.rnd i{font-style:normal;color:var(--accent-texte)}.rnd.on{box-shadow:0 0 0 2px var(--accent-1)}
-.scrt{display:grid;gap:12px}.scnav{display:flex;gap:10px;position:sticky;bottom:-20px;margin:0 -20px -20px;padding:10px 20px 20px;background:var(--cadre-1);z-index:3}.scnav .go{flex:1}
+#chFace,#chMsg2{scroll-margin:84px 0 96px}.scrt{display:grid;gap:12px}.scnav{display:flex;gap:10px;position:sticky;bottom:-20px;margin:0 -20px -20px;padding:10px 20px 20px;background:var(--cadre-1);z-index:3}.scnav .go{flex:1}
 .face{display:grid;gap:3px}.face small{color:var(--doux);font-size:14px}.face.ok b{color:#4fd697}
 .dot{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--plein);color:var(--sur-accent)}.dot svg.i{width:13px;height:13px}
 .credbig{display:flex;align-items:baseline;gap:10px}.credbig b{font-size:36px;font-weight:600;line-height:1;color:var(--accent-texte);font-variant-numeric:tabular-nums}.credbig small{color:var(--doux);font-size:15px}
@@ -518,7 +518,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20261229030000';
+const APP_V = '20270101002000';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -1445,24 +1445,26 @@ function renderChant() {
   majMoment();
 }
 let ecouteT = 0;
+// Amène un message bien en vue : ni sous le titre, ni derrière les boutons du bas
+const voirMsg = id => { const e = $(id); if (e && !e.hidden) e.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 $('#chEcoute').onclick = () => { if (!S.userMusic) { toast('Choisis d\'abord ta musique'); return; } clearTimeout(ecouteT); if (!au.paused) { stop(); return; } const t = +$('#chT').value; try { au.currentTime = t; } catch {} play(); ecouteT = setTimeout(stop, chDur * 1000); };
 $('#chGo').onclick = () => { const m = S.media[S.sel]; if (m) chanterMoment(m, +$('#chT').value, chDur); };
 async function chanterMoment(m, debut, dur) {
   if (besoinConnexion()) return;
-  if (!chantPret) { msg('#chMsg2', 'Choisis d\'abord le visage de l\'artiste (juste au-dessus).'); return; }
+  if (!chantPret) { msg('#chMsg2', ''); msg('#chMsg3', 'Choisis d\'abord le visage de l\'artiste : touche un des deux boutons ci-dessus.'); voirMsg('#chFace'); return; }
   if (!S.buf) { toast('Choisis d\'abord ta musique'); return; }
   dur = Math.max(3, Math.min(30, Math.min(dur, endT() - debut)));
   const credits = Math.ceil(dur / 5 * P().chant_5s);
   if (!(await accord(credits, `Faire chanter l'artiste de ${fmt(debut)} à ${fmt(debut + dur)}.`))) return;
   const go = $('#chGo'); go.disabled = true;
   try {
-    msg('#chMsg2', '🎤 L\'artiste apprend le passage… (1 à 3 minutes, tu peux continuer)');
+    msg('#chMsg2', '🎤 L\'artiste apprend le passage… (1 à 3 minutes, tu peux continuer)'); voirMsg('#chMsg2');
     const d = await melodie({ action: 'chant', audio: b64(wav16(await resample16k(S.buf, debut, debut + dur))) });
     rwTaches.ajoute({ id: d.tache, t: 'chant', nom: 'chant:' + debut.toFixed(2) + ':' + dur });
     const url = await rwAttendre(d.tache, p => msg('#chMsg2', `🎤 L'artiste chante… ${p ? p + ' %' : ''}`));
     await poserChant(url, debut, dur); rwTaches.retire(d.tache);
-    msg('#chMsg2', `✅ L'artiste chante de ${fmt(debut)} à ${fmt(debut + dur)}. Lance la lecture pour voir.`);
-  } catch (e) { msg('#chMsg2', e.message); }
+    msg('#chMsg2', `✅ L'artiste chante de ${fmt(debut)} à ${fmt(debut + dur)}. Lance la lecture pour voir.`); voirMsg('#chMsg2');
+  } catch (e) { msg('#chMsg2', e.message); voirMsg('#chMsg2'); }
   finally { const g2 = $('#chGo'); if (g2) g2.disabled = false; }
 }
 // Attend une vidéo, mais jamais pour toujours (économie d'énergie de l'iPhone, fichier abîmé)

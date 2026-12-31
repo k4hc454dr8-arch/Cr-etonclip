@@ -404,6 +404,14 @@ def Z1(a):
     P('touchEnd', []); a.pause(400); verifier(a.js('scrollY') > 100, 'la page ne défile plus')
 Z1.tel = (MAC, 5)
 
+def Y4(a):
+    "Faire chanter l'artiste : le message manquant, l'avancement et la fin sont visibles, pas cachés derrière les boutons"
+    a.pg.set_viewport_size({'width': 390, 'height': 700}); a.commander(); a.musique(); a.photos('rouge.jpg'); a.pause(800); a.rep.update({'chant_avatar': {'ok': True}, 'chant_avatar_etat': {'statut': 'READY'}, 'chant': {'erreur': 'Essai refusé'}})
+    vu = lambda q: a.js("q=>{const e=document.querySelector(q);if(!e||e.hidden)return false;const r=e.getBoundingClientRect(),h=document.querySelector('#shScene .sh-head').getBoundingClientRect(),b=document.querySelector('#shScene .scnav').getBoundingClientRect();return r.height>0&&r.top>=h.bottom-1&&r.bottom<=b.top+1}", q)
+    a.clic('#dots [data-s="2"]'); a.pause(300); a.clic('#reel .th'); a.pause(400); a.clic('#scNext'); a.pause(400); a.pg.locator('#chGo').scroll_into_view_if_needed(); a.clic('#chGo'); a.pause(1200)
+    verifier('visage' in a.texte('#chMsg3') and vu('#chFace') and vu('#chMsg3'), "le message n'est pas visible"); verifier(not [b for b in a.vus if b['action'] == 'chant'], 'demande envoyée sans visage')
+    a.clic('#chCette'); verifier(a.attendre("document.querySelector('#chFace').textContent.includes('prêt')", 15000), 'visage pas prêt'); a.clic('#chGo'); a.pause(3500); verifier('Essai refusé' in a.texte('#chMsg2') and vu('#chMsg2'), "l'erreur est cachée : " + a.texte('#chMsg2'))
+Y4.tel = (MAC, 5)
 def Y1(a):
     "Design commun : rien ne déborde, boutons d'au moins 44 px, image, logo et police chargés"
     mes = "(()=>{const vu=e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&!e.closest('[hidden]')};return [document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('button,label.btn,summary')].filter(vu).filter(e=>e.getBoundingClientRect().height<43.5).map(e=>e.id||e.className||e.textContent.slice(0,15))]})()"
@@ -428,7 +436,7 @@ def Y3(a):
     verifier(a.js("[__m.S.len,__m.S.hd,__m.S.userMusic]") in ([15, True, False], [15, True, None]), a.js("[__m.S.len,__m.S.hd,__m.S.userMusic]")); a.clic('#dots [data-s="0"]'); a.pause(300); a.clic('#projs .pt'); a.pause(3500); verifier(a.js("[__m.S.len,!!__m.S.hd]") == [30, False], 'ancien clip modifié')
 Y2.tel = (MAC, 5)
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3]
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3, Y4]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [M2]
 if __name__ == '__main__':
