@@ -396,7 +396,7 @@ def Z1(a):
     P = lambda t, pts: c.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(pts)]})
     P('touchStart', [(180, 400), (210, 400)])
     for k in range(1, 12): P('touchMove', [(180 - k * 12, 400), (210 + k * 12, 400)]); a.pause(20)
-    P('touchEnd', []); a.pause(300); verifier(a.js(z) == 1, f'zoom {a.js(z)}'); a.pg.touchscreen.tap(200, 300); a.pg.touchscreen.tap(200, 300); a.pause(500); verifier(a.js(z) == 1, 'zoom au double appui')
+    P('touchEnd', []); a.pause(300); verifier(a.js(z) == 1, f'zoom {a.js(z)}'); a.pg.touchscreen.tap(200, 200); a.pg.touchscreen.tap(200, 200); a.pause(500); verifier(a.js(z) == 1, 'zoom au double appui')
     verifier(a.js("(()=>{const e=new Event('gesturestart',{cancelable:true,bubbles:true});document.body.dispatchEvent(e);return e.defaultPrevented})()"), 'zoom iPhone pas bloqué')
     petits = a.js("[...document.querySelectorAll('input,select,textarea')].filter(e=>!/range|checkbox|radio|color|file/.test(e.type)&&parseFloat(getComputedStyle(e).fontSize)<16).map(e=>e.id)"); verifier(not petits, f'cases qui font zoomer : {petits}')
     a.js("document.body.insertAdjacentHTML('beforeend','<div style=height:1500px></div>');scrollTo(0,0)"); P('touchStart', [(200, 600)])
