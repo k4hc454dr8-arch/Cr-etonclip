@@ -45,12 +45,22 @@ export default {
  const r = await env.AI.run("@cf/openai/whisper", { audio: [...audio] });
  return Response.json({ texte: r.text || "", mots: (r.words || []).map((w) => ({ w: w.word, s: w.start, e: w.end })) });
  }
- const { consigne, image, force } = corps;
+ const { consigne, image, largeur, hauteur } = corps;
  let prompt = String(consigne || "").slice(0, 500);
  try { const t = await env.AI.run("@cf/meta/m2m100-1.2b", { text: prompt, source_lang: "french", target_lang: "english" }); if (t && t.translated_text) prompt = t.translated_text; } catch (e) {}
- const bytes = Uint8Array.from(atob(image), (c) => c.charCodeAt(0));
- const out = await env.AI.run("@cf/runwayml/stable-diffusion-v1-5-img2img", { prompt: prompt + ", high quality, detailed, cinematic", negative_prompt: "blurry, deformed, text, watermark", image: [...bytes], strength: Math.min(0.9, Math.max(0.3, Number(force) || 0.6)), num_steps: 20, guidance: 7.5 });
- return new Response(out, { headers: { "content-type": "image/png" } });
+ const bytes = Uint8Array.from(atob(image), (c) => c.charCodeAt(0)), l = Number(largeur) || 378, h = Number(hauteur) || 504, k = 1024 / Math.max(l, h), cote = (x) => String(Math.max(256, Math.round(x * k / 16) * 16));
+ let err;
+ for (const modele of ["@cf/black-forest-labs/flux-2-klein-4b", "@cf/black-forest-labs/flux-2-klein-9b"]) {
+ try {
+ const f = new FormData();
+ f.append("prompt", prompt + ". Edit this photo: change only what is asked, keep the same person, same face, same pose and same framing. Photorealistic, cinematic.");
+ f.append("input_image_0", new Blob([bytes], { type: "image/jpeg" }), "photo.jpg"); f.append("width", cote(l)); f.append("height", cote(h));
+ const r = new Response(f), out = await env.AI.run(modele, { multipart: { body: r.body, contentType: r.headers.get("content-type") } });
+ if (!out || !out.image) throw new Error("image vide");
+ return new Response(Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/jpeg" } });
+ } catch (e) { err = e; }
+ }
+ throw err;
  } catch (e) { return Response.json({ erreur: String(e && e.message || e).slice(0, 300) }, { status: 502 }); }
  },
 };
@@ -69,13 +79,13 @@ export async function installerRetouche() {
  f.append("index.js", new Blob([SCRIPT_RETOUCHE], { type: "application/javascript+module" }), "index.js");
  await cf("PUT", base + "/scripts/melodie-retouche", f);
  await cf("POST", base + "/scripts/melodie-retouche/subdomain", { enabled: true });
- const v = { adresse: `https://melodie-retouche.${sous}.workers.dev/`, cle, version: 2 };
+ const v = { adresse: `https://melodie-retouche.${sous}.workers.dev/`, cle, version: 3 };
  await db.from("reglages").upsert({ cle: "melodie_retouche", valeur: v }).throwOnError();
  return v;
 }
 export async function programme() {
  const { data: r } = await db.from("reglages").select("valeur").eq("cle", "melodie_retouche").maybeSingle();
- return r?.valeur?.adresse && r.valeur.version >= 2 ? r.valeur : await installerRetouche();
+ return r?.valeur?.adresse && r.valeur.version >= 3 ? r.valeur : await installerRetouche();
 }
 export async function appeler(corps: unknown) {
  const v = await programme();
@@ -88,8 +98,8 @@ export async function appeler(corps: unknown) {
  }
  return x!;
 }
-export async function retoucher(image: string, consigne: string, force: number) {
- const x = await appeler({ image, consigne, force });
+export async function retoucher(image: string, consigne: string, largeur: number, hauteur: number) {
+ const x = await appeler({ image, consigne, largeur, hauteur });
  if (!x!.ok || !(x!.headers.get("content-type") ?? "").startsWith("image/")) throw new Error("Retouche " + x!.status + " " + (await x!.text()).slice(0, 200));
  return await x!.arrayBuffer();
 }

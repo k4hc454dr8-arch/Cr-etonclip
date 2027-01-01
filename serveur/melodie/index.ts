@@ -605,7 +605,7 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (!(await commun(ctx, "retouche"))) return json({ erreur: "Limite de retouches gratuites atteinte pour aujourd'hui. Réessayez demain." }, 429);
  let png: ArrayBuffer | Uint8Array | null = null, secours = false;
  if (oaOk()) { try { png = await retoucheOA(grande.length > 1000 ? grande : image, consigne, b.sens); } catch (e) { oaEchec(e); } }
- if (!png) { png = await retoucher(image, consigne, Number(b.force) || 0.6); secours = oaCle(); }
+ if (!png) { png = await retoucher(image, consigne, Number(b.largeur) || 0, Number(b.hauteur) || 0); secours = oaCle(); }
  const chemin = `melodie/retouche/${ctx.uid}/${await hex(image.slice(0, 5000) + consigne + Date.now())}.png`;
  const { error } = await db.storage.from("photos").upload(chemin, png, { contentType: "image/png", upsert: true, cacheControl: "31536000" });
  if (error) throw error;

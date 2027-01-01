@@ -60,6 +60,14 @@ for (const [nom, r, attendu] of cas) {
   t = await jouer([mort, bon], m => m.retoucheOA(btoa('photo'), 'nuit', 'paysage')); dire('Modèle OpenAI arrêté : le suivant prend le relais', t.r && t.vus.length === 2 && t.vus[0].model !== t.vus[1].model && !t.vus[0].type, String(t.e));
   t = await jouer([vide], m => m.dessinOA('a', 'portrait')); dire('OpenAI sans crédits : dit « crédits », une seule demande', t.e && t.vus.length === 1 && t.m.raison() === 'credits' && !t.m.oaOk());
   t = await jouer([[500, {}]], m => m.dessinOA('a', 'portrait')); dire('OpenAI en panne : ne dit pas « plus de crédits »', t.m.raison() === 'panne' && t.m.oaOk());
+  { // le petit programme des photos gratuites, avec une fausse IA
+    const script = im.slice(im.indexOf('SCRIPT_RETOUCHE = `') + 19, im.indexOf('\n`;', im.indexOf('SCRIPT_RETOUCHE = `'))), prog = new Function(script.replace('export default', 'return'))();
+    const lancer = async refuse => { const vus = []; const AI = { run: async (m, o) => { if (/m2m100/.test(m)) return { translated_text: 'make it night' }; vus.push(m); if (vus.length <= refuse) throw new Error('5018: not allowed'); const f = await new Response(o.multipart.body, { headers: { 'content-type': o.multipart.contentType } }).formData(); vus.f = [f.get('prompt').startsWith('make it night'), f.get('width'), f.get('height'), f.get('input_image_0').size]; return { image: btoa('jpeg') }; } };
+      const r = await prog.fetch(new Request('http://x', { method: 'POST', headers: { 'x-cle': 'k' }, body: JSON.stringify({ image: btoa('photo'), consigne: 'mets la nuit', largeur: 504, hauteur: 336 }) }), { CLE: 'k', AI }); return { r, vus }; };
+    let p = await lancer(0); dire('Photo gratuite : bonne demande, même forme que la photo', p.r.status === 200 && p.r.headers.get('content-type') === 'image/jpeg' && String(p.vus.f) === 'true,1024,688,5', String(p.vus.f));
+    p = await lancer(1); dire('Photo gratuite : si une IA est refusée, l\'autre prend le relais', p.r.status === 200 && p.vus.length === 2); p = await lancer(9); dire('Photo gratuite : tout refusé, erreur claire', p.r.status === 502);
+    dire('Le nouveau programme remplace l\'ancien', /version: 3 \}/.test(im) && /version >= 3/.test(im) && !/stable-diffusion-v1-5/.test(im));
+  }
   dire('Aucun modèle OpenAI arrêté dans le serveur', !/gpt-image-1|dall-e/.test(im + src)); dire('Vidéos Runway en 720p', /auto_720p/.test(src) && !/auto_480p/.test(src));
 }
 console.log(rate ? `\nServeur : ${rate} erreur(s)` : '\nServeur : TOUT EST BON'); process.exit(rate ? 1 : 0);

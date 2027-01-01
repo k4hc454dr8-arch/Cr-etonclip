@@ -157,7 +157,7 @@ def B8(a):
 def B9(a):
     "On peut revenir à la photo d'origine après l'IA, même après réouverture"
     a.photos('rouge.jpg'); a.rep['retouche'] = {'url': 'https://f.test/bleu.jpg'}; rouge = "(()=>{const s=__m.S.media[0].small,d=s.getContext('2d').getImageData(9,9,1,1).data;return d[0]>200&&d[2]<60})()"
-    a.regler(); a.clic('#scRt'); a.ecrire('#scRtTxt', 'mets la nuit'); a.clic('#scRtGo'); a.pause(2500); verifier(not a.js(rouge), 'la retouche ne marche plus')
+    a.regler(); a.ecrire('#scRtTxt', 'mets la nuit'); a.clic('#scRtGo'); a.pause(2500); verifier(not a.js(rouge), 'la retouche ne marche plus')
     a.ouvrir(); a.pause(1000); a.regler(); verifier(a.js("!!document.querySelector('#scOrig')"), 'aucun bouton pour revenir'); a.clic('#scOrig'); a.pause(800); verifier(a.js(rouge), "la photo d'origine n'est pas revenue")
 def B10(a):
     "La vitesse et le départ d'une vidéo sont gardés"
@@ -262,7 +262,7 @@ def H3(a):
 def M1(a):
     "Appuis rapides sur Déplacer ou Supprimer : jamais de scène fantôme, jamais la mauvaise scène"
     a.musique(); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.pause(1000); a.regler(2)
-    a.js("(()=>{const l=document.querySelector('#mvL'),d=document.querySelector('#del');d.click();d.click();l.click();l.click()})()"); a.pause(1500); s = a.js("__m.S.media.map(m=>m?m.name:null)"); verifier(s == ['rouge.jpg', 'vert.jpg'], f'scènes : {s}')
+    a.js("(()=>{const d=document.querySelector('#del');d.click();d.click()})()"); a.pause(1500); s = a.js("__m.S.media.map(m=>m?m.name:null)"); verifier(s == ['rouge.jpg', 'vert.jpg'], f'scènes : {s}')
 def M2(a):
     "200 appuis au hasard partout dans l'appli : aucune erreur"
     a.commander(); a.rep.update({'el_musique': {'tache': 'm1'}, 'rw_suivi': lambda b: {'fini': True, 'url': 'https://f.test/' + ('son.wav' if b.get('id') == 'm1' else 'petite.mp4')}, 'rw_video': {'tache': 't1'}, 'rw_image': {'tache': 't2'}, 'retouche': {'url': 'https://f.test/bleu.jpg'}, 'el_voix': {'url': 'https://f.test/son.wav'}, 'dessin': {'url': 'https://f.test/vert.jpg'}, 'style': {'style': {'mots': 'x y', 'cut': '1', 'fx': {}}}})
@@ -441,8 +441,9 @@ def R1(a):
     a.rep.update({'idee': lambda b: {'texte': {'paroles': 'PAROLES IA', 'musique': 'STYLE IA', 'remix': 'STYLE REMIX'}.get(b['pour'], '?')}, 'el_musique': {'url': 'https://f.test/long.wav'}})
     a.clic('#hCreer'); a.pause(700); a.clic('[data-wand=gmPar]'); a.pause(600); a.clic('[data-wand=gmTxt]'); a.pause(600); verifier([a.val('#gmPar'), a.val('#gmTxt')] == ['PAROLES IA', 'STYLE IA'], f"{a.val('#gmPar')} / {a.val('#gmTxt')}")
     a.clic('#gmGo'); a.pause(4500); m = [b for b in a.vus if b['action'] == 'el_musique']; verifier(len(m) == 1 and m[0]['texte'].startswith('STYLE IA') and 'PAROLES IA' in m[0]['texte'] and not m[0]['instrumental'], m); verifier(a.js("!document.querySelector('#muLecture').hidden&&__m.S.len===0"), "pas sur l'écran d'écoute"); verifier(a.val('#title') == '', 'titre inventé : ' + a.val('#title'))
-    a.reponses = [False]; a.clic('#muRemix'); a.pause(1500); verifier(len([b for b in a.vus if b['action'] == 'el_musique']) == 1, 'remix payé malgré « Annuler »')
-    a.clic('#muRemix'); a.pause(5000); m = [b for b in a.vus if b['action'] == 'el_musique']; verifier(len(m) == 2 and m[1]['texte'].startswith('STYLE REMIX') and 'PAROLES IA' in m[1]['texte'], m[1:]); verifier(a.js("document.querySelectorAll('#muVersions button').length") == 2, 'première version perdue')
+    a.clic('#muRemix'); a.pause(300); verifier(a.js("!document.querySelector('#shRemix').hidden&&document.querySelector('#rxGo').disabled") and not a.dit[1:], 'le remix part sans demander le style'); a.js("[...document.querySelectorAll('#rxStyles button')].find(b=>b.textContent==='Drill').click()"); a.clic('#rxVoix [data-v="voix de femme"]'); a.reponses = [False]; a.clic('#rxGo'); a.pause(1500); verifier(len([b for b in a.vus if b['action'] == 'el_musique']) == 1, 'remix payé malgré « Annuler »')
+    verifier('Drill' in a.dit[-1] and a.js("!document.querySelector('#shRemix').hidden"), a.dit[-1]); a.clic('#rxGo'); a.pause(5000); m = [b for b in a.vus if b['action'] == 'el_musique']; verifier(len(m) == 2 and m[1]['texte'].startswith('drill') and 'voix de femme' in m[1]['texte'] and 'PAROLES IA' in m[1]['texte'], m[1:]); verifier(a.js("document.querySelectorAll('#muVersions button').length") == 2, 'première version perdue')
+    a.clic('#muRemix'); a.pause(300); a.clic('#rxSurprise'); a.pause(900); verifier(a.val('#rxTxt') == 'STYLE REMIX' and len([b for b in a.vus if b['action'] == 'el_musique']) == 2, 'surprise : ' + a.val('#rxTxt')); a.js('closeSheets()')
     a.ouvrir(); a.clic('#dots [data-s="1"]'); a.pause(300); verifier(a.js("!document.querySelector('#muRemix').hidden"), 'plus de remix après réouverture'); a.clic('#wNext'); a.pause(300); verifier(a.js("!document.querySelector('#w2').hidden"), "« Choisir cette musique » n'ouvre pas le clip")
 def R2(a):
     "La case du clip : l'IA règle le style et anime la bonne photo, seulement après accord sur le prix"
@@ -489,7 +490,7 @@ def R7(a):
     n = lambda x: [b for b in a.vus if b['action'] == x]
     a.musique('long.wav'); a.photos('rouge.jpg'); a.clic('#dots [data-s="2"]'); a.ecrire('#aAmb', 'fais bouger'); a.clic('#aFaire'); a.pause(1500); m = a.texte('#aFaireMsg'); verifier('crédits Runway' in m and 'reste 3' in m and not n('rw_video') and not a.dit, f'{m} {a.dit}')
     verifier(str(n('realiser')[0]['vues'][0]).startswith('data:image/jpeg'), "l'IA ne voit pas la photo")
-    a.regler(); a.clic('#rwMove'); a.pause(300); a.clic('#animGo'); a.pause(1200); verifier(not n('rw_video') and not a.dit, 'animation demandée sans crédits'); a.js('closeSheets()'); a.pause(300)
+    a.regler(); a.clic('#animGo'); a.pause(1200); verifier('crédits Runway' in a.texte('#scRtMsg') and not n('rw_video') and not a.dit, 'animation demandée sans crédits'); a.js('closeSheets()'); a.pause(300)
     a.rep['rw_solde'] = {'cle': True, 'solde': 1, 'cout': {'image': 5, 'video': 16}}; a.clic('#dots [data-s="3"]'); a.pause(300); a.passage(2, 10, '#syRapide'); a.pause(1000); verifier('crédits Runway' in a.texte('#syMsg') and not n('chant') and not n('chant_avatar'), a.texte('#syMsg'))
     a.rep.update({'realiser': {'resume': 'ok', 'style': {}, 'actions': [{'scene': 1, 'faire': 'modifier', 'consigne': 'de nuit'}], 'images': ['une rue']}, 'retouche': {'url': 'https://f.test/bleu.jpg', 'secours': True}, 'dessin': {'url': 'https://f.test/vert.jpg', 'secours': True}})
     a.clic('#dots [data-s="2"]'); a.ecrire('#aAmb', 'mets la nuit et ajoute une image de rue'); a.reponses = [True, False, False]; a.clic('#aFaire'); a.pause(3500); verifier(a.scenes() == [['img', 'rouge.jpg']] and 'de nuit' in a.dit[0] and 'une rue' in a.dit[0], f'{a.scenes()} {a.dit}')

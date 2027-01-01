@@ -210,6 +210,7 @@ body.recording .lockable{pointer-events:none;opacity:.45}
 .clipc .x{display:none}
 .addc{width:72px;height:72px;border:1.5px dashed var(--trait);border-radius:14px;background:#080a09;display:grid;place-items:center;cursor:pointer}.addc input{display:none}
 .addc span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--plein);color:var(--sur-accent);font-size:23px;line-height:1}
+.puces{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.puces button{min-height:44px;padding:0 15px;border-radius:22px;border:1px solid var(--trait);background:var(--cadre-2);font-weight:500}.puces button.on{background:var(--plein);color:var(--sur-accent);border-color:#0000}.scrt .puces{margin:0}.avvue{justify-self:center;width:128px;height:160px;border-radius:16px;overflow:hidden;border:1px solid var(--trait)}.avvue canvas{width:100%;height:100%;display:block;object-fit:cover}.chx{display:grid;gap:8px}
 .scacts{display:flex;gap:8px}.scacts button{display:flex;align-items:center;justify-content:center;gap:8px}.scacts #scMod{flex:1}
 /* Parcours simple */
 #verrou,.voile{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--fond) 88%,#0000);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);touch-action:none;overscroll-behavior:contain}#verrou[hidden],.voile[hidden]{display:none}
@@ -403,14 +404,12 @@ body.sheet-open{overflow:hidden}
       <p class="hint" id="recHint" hidden>Reste sur la page pendant la fabrication.</p>
     </div>
 
-    <footer class="wnav flottante lockable"><button class="btn" id="wAvance" type="button" data-sheet="shAvance" hidden>⚙️ Modifier avancé</button><span id="wAide"></span><button class="go" id="wNext" type="button">Suivant</button></footer>
+    <footer class="wnav flottante lockable"><button class="btn" id="wAvance" type="button" hidden>🎨 Style</button><span id="wAide"></span><button class="go" id="wNext" type="button">Suivant</button></footer>
   </section>
 
 <!-- MODIFIER AVANCÉ : tous les réglages au même endroit -->
-<div class="sheet" id="shAvance" hidden><div aria-label="Modifier avancé" class="sh-in" role="dialog">
-<div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>⚙️ Modifier avancé</b><span class="sh-pad"></span></div>
-<h2 class="avt">Ta photo ou ta vidéo</h2>
-<div class="mini" id="avScenes"></div>
+<div class="sheet" id="shAvance" hidden><div aria-labelledby="avTitre" class="sh-in" role="dialog">
+<div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b id="avTitre">Modifier</b><span class="sh-pad"></span></div>
 <div class="grp" id="selPanel"></div>
 <div id="iaLoginPlace"><div class="grp" id="iaLogin">
 <span class="lbl">🔑 Connexion IA</span>
@@ -421,8 +420,42 @@ body.sheet-open{overflow:hidden}
 <div class="warn" hidden="" id="iaLoginMsg"></div>
 </div></div>
 <button class="link" id="imgLogin" type="button" data-sheet="shCompte">🔑 Connecte-toi pour utiliser l'IA</button>
+<div class="avg" id="gStyle">
+<div class="chx"><span class="lbl">Couleurs</span><div class="seg" id="gradeSeg"><button data-v="none">Naturel</button><button class="on" data-v="cine">Ciné</button><button data-v="bw">Noir et blanc</button><button data-v="warm">Chaud</button><button data-v="cold">Froid</button><button data-v="vivid">Vif</button></div></div>
+<div class="chx"><span class="lbl">Ambiance</span><div class="seg wrap" id="atmoSeg"><button class="on" data-v="none">Aucune</button><button data-v="pluie">Pluie</button><button data-v="neige">Neige</button><button data-v="fumee">Fumée</button><button data-v="poussiere">Poussière</button><button data-v="etincelles">Étincelles</button></div></div>
+<div class="chx"><span class="lbl">Rythme</span><div class="seg" id="cutSeg"><button data-v="auto" class="on">Suit la musique</button><button data-v="4">Lent</button><button data-v="2">Normal</button><button data-v="1">Rapide</button></div></div>
+<details class="rub"><summary><i>🎤</i><span><b>Paroles</b><small>Les mots qui s'affichent</small></span></summary><div class="rb">
+<button class="btn" id="syncBtn" type="button">🎤 Caler les paroles avec l'IA</button>
+<label class="tgl"><input id="elPar" type="checkbox"/><span>⭐ Paroles précises (ElevenLabs)<small>Plus juste, environ 330 crédits la minute</small></span></label>
+<div class="info" hidden="" id="syncInfo"></div>
+<textarea aria-label="Paroles" class="field" id="lyrics">Dans la nuit je brille
+Le son monte, on décolle
+Tout le monde lève les mains
+C'est notre moment</textarea>
+<div class="seg" id="fontSeg"><button class="on" data-v="Inter Tight">Moderne</button><button data-v="Bebas Neue">Affiche</button><button data-v="Playfair Display">Élégante</button><button data-v="Permanent Marker">Street</button></div>
+<div class="seg" id="animSeg"><button class="on" data-v="words">Mot par mot</button><button data-v="fade">Apparition</button><button data-v="type">Machine à écrire</button></div>
+<div class="seg" id="posSeg"><button data-v="top">Haut</button><button data-v="mid">Centre</button><button class="on" data-v="low">Bas</button></div></div></details>
+<details class="rub"><summary><i>🔤</i><span><b>Titre</b><small>Titre du morceau et artiste</small></span></summary><div class="rb"><div class="row"><input aria-label="Titre" class="field" id="title" maxlength="40" style="flex:2" value="Nuit blanche"/><input aria-label="Artiste" class="field" id="artist" maxlength="30" style="flex:1" value="Mister Z"/></div></div></details>
+<button class="link" id="avPlus" type="button" aria-expanded="false">Plus de réglages</button>
+<div class="avg" id="avReste" hidden>
+<details class="rub"><summary><i>🎥</i><span><b>Mouvement des photos</b><small>3D, zooms, travelling</small></span></summary><div class="rb"><div class="seg" id="moveSeg"><button class="on" data-v="3d">Cinéma 3D</button><button data-v="in">Zoom avant</button><button data-v="out">Zoom arrière</button><button data-v="pan">Travelling</button></div>
+<div class="sl"><input aria-label="Intensité 3D" id="depthAmt" max="100" min="0" type="range" value="60"/><output id="depthOut">60 %</output></div></div></details>
+<details class="rub"><summary><i>🔀</i><span><b>Transition</b><small>Le passage entre deux scènes</small></span></summary><div class="rb"><div class="seg" id="trSeg"><button class="on" data-v="fade">Fondu</button><button data-v="slide">Glissé</button><button data-v="zoom">Zoom</button><button data-v="flash">Flash</button><button data-v="black">Noir</button><button data-v="cut">Sèche</button></div></div></details>
+<details class="rub"><summary><i>⚡</i><span><b>Effets sur le beat</b><small>Ce qui bouge sur le rythme</small></span></summary><div class="rb"><div class="chk">
+<label><input checked="" data-fx="punch" type="checkbox"/>Zoom punch</label><label><input data-fx="flash" type="checkbox"/>Flash</label>
+<label><input data-fx="shake" type="checkbox"/>Secousse</label><label><input data-fx="glitch" type="checkbox"/>Glitch</label></div>
+<div class="sl"><input aria-label="Force des effets" id="fxAmt" max="100" min="0" type="range" value="50"/><output id="fxOut">50 %</output></div></div></details>
+<details class="rub"><summary><i>✨</i><span><b>Finitions</b><small>Grain, vignettage, bandes ciné</small></span></summary><div class="rb"><div class="chk">
+<label><input checked="" id="grain" type="checkbox"/>Grain</label><label><input checked="" id="vign" type="checkbox"/>Vignettage</label>
+<label><input id="bars" type="checkbox"/>Bandes ciné</label><label><input id="viz" type="checkbox"/>Onde sonore</label></div></div></details>
+<details class="rub"><summary><i>⭐</i><span><b>Qualité</b><small>Standard ou HD</small></span></summary><div class="rb"><div class="seg" id="qSeg"><button data-v="sd" class="on">Standard</button><button data-v="hd">HD</button></div></div></details>
+<details class="rub"><summary><i>🗣️</i><span><b>Voix off</b><small>Une voix qui parle au début du clip</small></span></summary><div class="rb">
+<div class="wandf"><textarea class="field" id="voTxt" maxlength="600" placeholder="Ex : Ce soir, Marseille ne dort pas…"></textarea><button class="wandb" data-wand="voTxt" data-pour="voix" type="button" aria-label="L'IA invente une idée">🪄</button></div>
+<select aria-label="Voix" class="field" id="voSel"><option value="">Choisis une voix…</option></select>
+<div class="row"><button class="go small" id="voGo" style="flex:1" type="button">Créer la voix</button><button class="btn red" hidden="" id="voDel" type="button">Retirer</button></div>
+<audio controls="" hidden="" id="voPrev" style="width:100%"></audio>
+<div class="info" hidden="" id="voMsg"></div></div></details>
 <div hidden id="iaTools">
-<h2 class="avt">Créer avec l'IA</h2>
 <details class="rub"><summary><i>🖼️</i><span><b>Créer une image</b><small>L'IA dessine ce que tu décris</small></span></summary><div class="rb">
 <div class="wandf"><textarea class="field" id="iaIdee" maxlength="600" placeholder="Ex : rappeur sur un toit la nuit"></textarea><button class="wandb" data-wand="iaIdee" data-pour="image" type="button" aria-label="L'IA invente une idée">🪄</button></div>
 <div class="row"><button class="go small" id="iaDraw" style="flex:1" type="button">Créer</button><button class="btn" id="iaFromLyrics" type="button">Avec les paroles</button></div>
@@ -444,44 +477,20 @@ body.sheet-open{overflow:hidden}
 <p class="hint" id="iaWho"></p>
 <button class="btn" id="iaOut" type="button">Se déconnecter</button>
 </div>
-<div class="avg" id="gStyle">
-<h2 class="avt">Tout le clip</h2>
-<details class="rub"><summary><i>🎨</i><span><b>Couleurs</b><small>Les couleurs du clip</small></span></summary><div class="rb"><div class="seg" id="gradeSeg"><button data-v="none">Naturel</button><button class="on" data-v="cine">Ciné</button><button data-v="bw">Noir et blanc</button><button data-v="warm">Chaud</button><button data-v="cold">Froid</button><button data-v="vivid">Vif</button></div></div></details>
-<details class="rub"><summary><i>🌫️</i><span><b>Ambiance</b><small>Pluie, neige, fumée, étincelles</small></span></summary><div class="rb"><div class="seg wrap" id="atmoSeg"><button class="on" data-v="none">Aucune</button><button data-v="pluie">Pluie</button><button data-v="neige">Neige</button><button data-v="fumee">Fumée</button><button data-v="poussiere">Poussière</button><button data-v="etincelles">Étincelles</button></div></div></details>
-<details class="rub"><summary><i>✂️</i><span><b>Rythme des coupes</b><small>La vitesse entre deux images</small></span></summary><div class="rb"><div class="seg" id="cutSeg"><button data-v="auto" class="on">Suit la musique</button><button data-v="4">Lent</button><button data-v="2">Normal</button><button data-v="1">Rapide</button></div></div></details>
-<details class="rub"><summary><i>🎥</i><span><b>Mouvement des photos</b><small>3D, zooms, travelling</small></span></summary><div class="rb"><div class="seg" id="moveSeg"><button class="on" data-v="3d">Cinéma 3D</button><button data-v="in">Zoom avant</button><button data-v="out">Zoom arrière</button><button data-v="pan">Travelling</button></div>
-<div class="sl"><input aria-label="Intensité 3D" id="depthAmt" max="100" min="0" type="range" value="60"/><output id="depthOut">60 %</output></div></div></details>
-<details class="rub"><summary><i>🔀</i><span><b>Transition</b><small>Le passage entre deux scènes</small></span></summary><div class="rb"><div class="seg" id="trSeg"><button class="on" data-v="fade">Fondu</button><button data-v="slide">Glissé</button><button data-v="zoom">Zoom</button><button data-v="flash">Flash</button><button data-v="black">Noir</button><button data-v="cut">Sèche</button></div></div></details>
-<details class="rub"><summary><i>⚡</i><span><b>Effets sur le beat</b><small>Ce qui bouge sur le rythme</small></span></summary><div class="rb"><div class="chk">
-<label><input checked="" data-fx="punch" type="checkbox"/>Zoom punch</label><label><input data-fx="flash" type="checkbox"/>Flash</label>
-<label><input data-fx="shake" type="checkbox"/>Secousse</label><label><input data-fx="glitch" type="checkbox"/>Glitch</label></div>
-<div class="sl"><input aria-label="Force des effets" id="fxAmt" max="100" min="0" type="range" value="50"/><output id="fxOut">50 %</output></div></div></details>
-<details class="rub"><summary><i>✨</i><span><b>Finitions</b><small>Grain, vignettage, bandes ciné</small></span></summary><div class="rb"><div class="chk">
-<label><input checked="" id="grain" type="checkbox"/>Grain</label><label><input checked="" id="vign" type="checkbox"/>Vignettage</label>
-<label><input id="bars" type="checkbox"/>Bandes ciné</label><label><input id="viz" type="checkbox"/>Onde sonore</label></div></div></details>
-<details class="rub"><summary><i>⭐</i><span><b>Qualité</b><small>Standard ou HD</small></span></summary><div class="rb"><div class="seg" id="qSeg"><button data-v="sd" class="on">Standard</button><button data-v="hd">HD</button></div></div></details>
-<h2 class="avt">Textes et voix</h2>
-<details class="rub"><summary><i>🔤</i><span><b>Titre</b><small>Titre du morceau et artiste</small></span></summary><div class="rb"><div class="row"><input aria-label="Titre" class="field" id="title" maxlength="40" style="flex:2" value="Nuit blanche"/><input aria-label="Artiste" class="field" id="artist" maxlength="30" style="flex:1" value="Mister Z"/></div></div></details>
-<details class="rub"><summary><i>🎤</i><span><b>Paroles</b><small>Les mots qui s'affichent</small></span></summary><div class="rb">
-<button class="btn" id="syncBtn" type="button">🎤 Caler les paroles avec l'IA</button>
-<label class="tgl"><input id="elPar" type="checkbox"/><span>⭐ Paroles précises (ElevenLabs)<small>Plus juste, environ 330 crédits la minute</small></span></label>
-<div class="info" hidden="" id="syncInfo"></div>
-<textarea aria-label="Paroles" class="field" id="lyrics">Dans la nuit je brille
-Le son monte, on décolle
-Tout le monde lève les mains
-C'est notre moment</textarea>
-<div class="seg" id="fontSeg"><button class="on" data-v="Inter Tight">Moderne</button><button data-v="Bebas Neue">Affiche</button><button data-v="Playfair Display">Élégante</button><button data-v="Permanent Marker">Street</button></div>
-<div class="seg" id="animSeg"><button class="on" data-v="words">Mot par mot</button><button data-v="fade">Apparition</button><button data-v="type">Machine à écrire</button></div>
-<div class="seg" id="posSeg"><button data-v="top">Haut</button><button data-v="mid">Centre</button><button class="on" data-v="low">Bas</button></div></div></details>
-<details class="rub"><summary><i>🗣️</i><span><b>Voix off</b><small>Une voix qui parle au début du clip</small></span></summary><div class="rb">
-<div class="wandf"><textarea class="field" id="voTxt" maxlength="600" placeholder="Ex : Ce soir, Marseille ne dort pas…"></textarea><button class="wandb" data-wand="voTxt" data-pour="voix" type="button" aria-label="L'IA invente une idée">🪄</button></div>
-<select aria-label="Voix" class="field" id="voSel"><option value="">Choisis une voix…</option></select>
-<div class="row"><button class="go small" id="voGo" style="flex:1" type="button">Créer la voix</button><button class="btn red" hidden="" id="voDel" type="button">Retirer</button></div>
-<audio controls="" hidden="" id="voPrev" style="width:100%"></audio>
-<div class="info" hidden="" id="voMsg"></div></div></details>
+</div>
 </div>
 <button class="btn" data-close type="button">Fermer</button>
 </div></div>
+  <div class="sheet" id="shRemix" hidden><div class="sh-in" role="dialog" aria-label="Remix">
+    <div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>🔀 Remix</b><span class="sh-pad"></span></div>
+    <div><span class="lbl">Dans quel style ?</span><div class="puces" id="rxStyles"></div></div>
+    <div id="rxVoixBox"><span class="lbl">Quelle voix ?</span><div class="seg" id="rxVoix"><button class="on" data-v="" type="button">Au choix</button><button data-v="voix d'homme" type="button">Homme</button><button data-v="voix de femme" type="button">Femme</button></div></div>
+    <textarea class="field" id="rxTxt" maxlength="300" aria-label="Ton style" placeholder="Ou écris ton style. Ex : raï et trap, flûte, 140 BPM"></textarea>
+    <p class="hint" id="rxInfo"></p>
+    <div class="info" id="rxMsg" role="status" hidden></div>
+    <button class="go" id="rxGo" type="button">Créer le remix</button>
+    <button class="link" id="rxSurprise" type="button">L'IA choisit pour moi</button>
+  </div></div>
   <!-- MON COMPTE -->
   <div class="sheet" id="shVoir" hidden><div class="sh-in" role="dialog" aria-label="Mon clip">
     <div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b id="voirT"></b><span class="sh-pad"></span></div>
@@ -531,7 +540,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20270102090000';
+const APP_V = '20270102120000';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -1019,41 +1028,46 @@ function miniatures(box, liste, choisi, clic) { box.innerHTML = ''; liste.forEac
 function renderAvance() {
   if ($('#shAvance').hidden) return;
   if (!S.media[S.sel] && S.media.length) S.sel = 0;
-  miniatures($('#avScenes'), S.media, S.media[S.sel], m => { S.sel = S.media.indexOf(m); renderReel(); }); renderSel();
+  renderSel();
 }
 const voisin = d => { const k = S.sel, j = k + d; if (!S.media[k] || !S.media[j]) return; [S.media[k], S.media[j]] = [S.media[j], S.media[k]]; S.sel = j; renderReel(); redraw(); saveMedia(); };
 $('#scG').onclick = () => voisin(-1); $('#scD').onclick = () => voisin(1);
-$('#scMod').onclick = () => openSheet('shAvance');
+$('#scMod').onclick = () => ouvrirAvance('photo');
 $('#scX').onclick = () => { const t = $('#reel').children[S.sel]; if (t) t.querySelector('.x').click(); };
+const IDEES_PHOTO = ['Mets la nuit', 'Coucher de soleil', 'Sous la pluie', 'Néons violets', 'Fond de studio noir'];
+let avMode = 'photo'; // « Modifier » une photo, ou le « Style » de tout le clip
+function ouvrirAvance(mode) { avMode = mode; const ph = mode === 'photo'; $('#avTitre').textContent = ph ? 'Modifier' : 'Style du clip'; $('#selPanel').hidden = !ph; $('#gStyle').hidden = ph; openSheet('shAvance'); $('#shAvance .sh-in').scrollTop = 0; }
+$('#wAvance').onclick = () => ouvrirAvance('clip');
+$('#avPlus').onclick = () => { const r = $('#avReste'); r.hidden = !r.hidden; $('#avPlus').textContent = r.hidden ? 'Plus de réglages' : 'Moins de réglages'; $('#avPlus').setAttribute('aria-expanded', !r.hidden); };
 function renderSel() {
   const m = S.media[S.sel], p = $('#selPanel'); if (!m) { p.innerHTML = '<p class="hint">Ajoute d\'abord une photo ou une vidéo.</p>'; return; }
   p.innerHTML = `
     ${m.type === 'video' ? `<div><span class="lbl">Vitesse</span><div class="seg" id="spSeg">${[.5, 1, 1.5, 2].map(v => `<button data-v="${v}" class="${v === m.speed ? 'on' : ''}">${v === .5 ? 'Ralenti' : v === 1 ? 'Normale' : '×' + v}</button>`).join('')}</div></div>
     <div><span class="lbl">Début de la vidéo</span><div class="sl"><input type="range" id="offR" min="0" max="${Math.max(0, (m.el.duration || 1) - 1).toFixed(1)}" step=".1" value="${m.offset}"><output id="offO">${m.offset.toFixed(1)} s</output></div></div>` : ''}
-    ${m.type === 'img' ? `<div class="rounds"><button class="rnd" id="scRt" type="button"><i>✏️</i><span>Modifier avec l'IA</span></button><button class="rnd" id="rwMove" type="button"><i>🎬</i><span>Animer la photo</span></button></div>
-    <div class="scrt" id="animBox" hidden><textarea class="field" id="animTxt" maxlength="300" placeholder="Ce qui doit bouger : il marche vers nous, la fumée monte… (facultatif)"></textarea><button class="go small" id="animGo" type="button">🎬 Animer cette photo</button></div>
-    <div class="scrt" id="scRtBox" hidden><div class="wandf"><textarea class="field" id="scRtTxt" maxlength="400" placeholder="Ce que l'IA doit changer : décor, lumière, ambiance…"></textarea><button class="wandb" data-wand="scRtTxt" data-pour="modif" type="button" aria-label="L'IA invente une idée">🪄</button></div>
-      <div class="seg" id="scRtForce"><button data-v=".4" type="button">Un peu</button><button class="on" data-v=".6" type="button">Moyen</button><button data-v=".8" type="button">Beaucoup</button></div>
-      <p class="hint">Ta photo est remplacée dans la scène, et tu pourras revenir à l'originale. La version gratuite est un peu moins nette.</p>
-      <button class="go small" id="scRtGo" type="button">Modifier cette photo</button><div class="info" id="scRtMsg" hidden></div></div>` : ''}
+    ${m.type === 'img' ? `<div class="scrt"><textarea class="field" id="scRtTxt" maxlength="400" aria-label="Ce que tu veux" placeholder="Écris ce que tu veux. Ex : mets la nuit, ou : il marche vers nous"></textarea>
+      <div class="puces" id="scIdees">${IDEES_PHOTO.map(x => `<button type="button">${x}</button>`).join('')}</div>
+      <div class="info" id="scRtMsg" role="status" hidden></div>
+      <button class="go small" id="scRtGo" type="button">✏️ Changer la photo</button>
+      <button class="btn" id="animGo" type="button">🎬 La faire bouger</button></div>` : ''}
     ${m.orig ? '<button class="btn" id="scOrig" type="button" style="width:100%">↩︎ Revenir à la photo d\'origine</button>' : ''}
-    <div class="row"><button class="btn" id="mvL">◀ Plus tôt</button><button class="btn" id="mvR">⏩ Plus tard</button><button class="btn red" id="del">Supprimer</button></div>`;
+    <button class="link" id="del" type="button">Retirer du clip</button>`;
+  { const v = document.createElement('div'); v.className = 'avvue'; { const t = thumb(m); if (m.type === 'img') { const c = m.small, k = Math.min(c.width / 4, c.height / 5); t.width = 280; t.height = 350; const f = m.foc || [.5, .4]; t.getContext('2d').drawImage(c, Math.max(0, Math.min(c.width - 4 * k, f[0] * c.width - 2 * k)), Math.max(0, Math.min(c.height - 5 * k, f[1] * c.height - 2.5 * k)), 4 * k, 5 * k, 0, 0, 280, 350); } v.append(t); } p.prepend(v); }
   const sp = $('#spSeg'); if (sp) sp.onclick = e => { const b = e.target.closest('button'); if (!b) return; m.speed = +b.dataset.v; renderSel(); saveMedia(); };
   const off = $('#offR'); if (off) off.oninput = e => { m.offset = +e.target.value; $('#offO').textContent = m.offset.toFixed(1) + ' s'; saveMedia(); try { m.el.currentTime = m.offset; } catch {} setTimeout(redraw, 120); };
-  const swap = d => { const k = S.media.indexOf(m), j = k + d; if (k < 0 || j < 0 || j >= S.media.length) return; [S.media[k], S.media[j]] = [S.media[j], S.media[k]]; S.sel = j; renderReel(); renderAvance(); redraw(); saveMedia(); };
-  const mv = $('#rwMove'); if (mv) mv.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord'); openSheet('shCompte'); return; } $('#animBox').hidden = !$('#animBox').hidden; $('#scRtBox').hidden = true; mv.classList.toggle('on', !$('#animBox').hidden); };
-  const ag = $('#animGo'); if (ag) ag.onclick = () => rwBouger(m, $('#animTxt').value.trim());
-  const sr = $('#scRt'); if (sr) sr.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord'); openSheet('shCompte'); return; } $('#scRtBox').hidden = false; $('#animBox').hidden = true; sr.classList.add('on'); setTimeout(() => $('#scRtTxt').focus(), 200); };
-  let force = .6; const fs = $('#scRtForce'); if (fs) fs.onclick = e => { const b = e.target.closest('button'); if (!b) return; force = +b.dataset.v; fs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
-  const rg = $('#scRtGo'); if (rg) rg.onclick = () => retoucherScene(S.sel, $('#scRtTxt').value.trim(), force);
+  const txt = $('#scRtTxt'), idees = $('#scIdees'), rg = $('#scRtGo'), ag = $('#animGo');
+  if (idees) idees.onclick = e => { const b = e.target.closest('button'); if (b) { txt.value = b.textContent; msg('#scRtMsg', ''); } };
+  const libre = x => { [rg, ag].forEach(b => { b.disabled = !x; }); };
+  if (rg) rg.onclick = async () => { const k = S.media.indexOf(m); if (k < 0) return; libre(false); try { await retoucherScene(k, txt.value.trim(), .6); } finally { libre(true); } };
+  if (ag) ag.onclick = async () => {
+    if (besoinConnexion()) return; libre(false); m.echec = null;
+    try { const non = await rwManque(rwCout('video')); if (non) { msg('#scRtMsg', '⚠️ ' + non); return; } msg('#scRtMsg', 'La photo prend vie… (1 à 3 minutes)'); const ok = await rwBouger(m, txt.value.trim()); if (!ok) msg('#scRtMsg', m.echec ? '⚠️ ' + m.echec : ''); } finally { libre(true); }
+  };
   const og = $('#scOrig'); if (og) og.onclick = () => {
     if (!confirm('Remettre la photo d\'origine ? La version créée par l\'IA sera retirée.')) return;
     const m2 = addPhoto(m.orig, m.name.replace(/ 🎬$/, ''), '', false); S.media.pop(); const k = S.media.indexOf(m); if (k < 0) return;
     if (m.type === 'video') { m.el.pause(); if (m.el.src.startsWith('blob:')) URL.revokeObjectURL(m.el.src); }
     S.media[k] = m2; renderReel(); renderAvance(); redraw(); saveMedia(); toast('Photo d\'origine remise');
   };
-  brancherBaguettes(p);
-  $('#mvL').onclick = () => swap(-1); $('#mvR').onclick = () => swap(1);
   $('#del').onclick = () => { const k = S.media.indexOf(m); if (k < 0 || !confirm('Retirer cette image du clip ?')) return; const gone = S.media.splice(k, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } closeSheets(); renderReel(); redraw(); saveMedia(); };
 }
 const MAX_MEDIAS = 60, nbMedias = () => S.media.filter(m => !m.demo).length;
@@ -1352,7 +1366,7 @@ async function dessin(idee) {
   finally { $('#iaDraw').disabled = $('#iaFromLyrics').disabled = false; }
 }
 $('#iaDraw').onclick = () => dessin($('#iaIdee').value.trim());
-$('#iaFromLyrics').onclick = () => { const l = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean); if (!l.length) { msg('#iaDrawMsg', 'Écris d\'abord des paroles (Modifier avancé → Paroles).'); return; } const k = S.media.filter(m => /^IA/.test(m.name)).length % l.length; dessin(`scene illustrating the lyric "${l[k]}", song "${$('#title').value.trim()}"`); };
+$('#iaFromLyrics').onclick = () => { const l = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean); if (!l.length) { msg('#iaDrawMsg', 'Écris d\'abord des paroles (Style → Paroles).'); return; } const k = S.media.filter(m => /^IA/.test(m.name)).length % l.length; dessin(`scene illustrating the lyric "${l[k]}", song "${$('#title').value.trim()}"`); };
 $('#iaSearch').onclick = async () => {
   const q = $('#iaQ').value.trim(); if (q.length < 2) { msg('#iaQMsg', 'Écris ce que tu cherches.'); return; }
   $('#iaSearch').disabled = true; msg('#iaQMsg', 'Recherche…'); $('#iaFound').innerHTML = '';
@@ -1365,12 +1379,13 @@ $('#iaSearch').onclick = async () => {
   finally { $('#iaSearch').disabled = false; }
 };
 /* Retouche d'une photo par l'IA */
-function toSquare512(el) { const iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height, k = Math.min(1, 512 / Math.max(iw, ih)), c = document.createElement('canvas'); c.width = Math.round(iw * k / 8) * 8 || 8; c.height = Math.round(ih * k / 8) * 8 || 8; c.getContext('2d').drawImage(el, 0, 0, c.width, c.height); return c; }
+function toSquare512(el) { const iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height, k = Math.min(1, 504 / Math.max(iw, ih)), c = document.createElement('canvas'); c.width = Math.round(iw * k / 8) * 8 || 8; c.height = Math.round(ih * k / 8) * 8 || 8; c.getContext('2d').drawImage(el, 0, 0, c.width, c.height); return c; }
+const petitePhoto = c => { const p = toSquare512(c); return { image: p.toDataURL('image/jpeg', .9), largeur: p.width, hauteur: p.height }; };
 const gardeSecours = (quoi, raison) => confirm(`${raison === 'panne' ? 'OpenAI n\'a pas répondu' : 'OpenAI n\'a plus de crédits'} : c'est l'IA gratuite qui a fait ${quoi}, c'est moins beau et les visages peuvent changer.\n\nLa garder quand même ?`);
 async function retoucherScene(i, consigne, force, zone = '#scRtMsg', paye) {
   const m = S.media[i]; if (!m || m.type !== 'img') return;
   if (besoinConnexion()) return;
-  if (consigne.length < 3) { msg(zone, 'Écris ce que l\'IA doit changer, ou touche la baguette 🪄 pour une idée.'); return; }
+  if (consigne.length < 3) { msg(zone, 'Écris ce que tu veux changer, ou touche une idée.'); return; }
   const go = $('#scRtGo'); if (go) go.disabled = true;
   try {
     let url = null, tache = null;
@@ -1380,7 +1395,7 @@ async function retoucherScene(i, consigne, force, zone = '#scRtMsg', paye) {
       url = await rwAttendre(d.tache, p => msg(zone, `Qualité ChatGPT : l'IA modifie ta photo… ${p ? p + ' %' : ''}`));
     } else {
       msg(zone, 'L\'IA modifie ta photo… (20 à 60 secondes)');
-      const j = await melodie({ action: 'retouche', image: toSquare512(m.small).toDataURL('image/jpeg', .85), grande: m.small.toDataURL('image/jpeg', .92), sens: sensPhoto(m.small), consigne, force }); url = j.url;
+      const j = await melodie({ action: 'retouche', ...petitePhoto(m.small), grande: m.small.toDataURL('image/jpeg', .92), sens: sensPhoto(m.small), consigne, force }); url = j.url;
       if (j.secours && !gardeSecours('cette retouche', j.raison)) { msg(zone, 'Ta photo n\'a pas été changée.'); return 'ta photo est gardée comme avant'; }
     }
     let im; try { im = await loadRemote(url); } catch (e) { throw tache ? new Error(PAS_RECU) : e; }
@@ -1665,7 +1680,7 @@ async function rwBouger2(m, consigne, accepte) {
   const iw = m.small.width, ih = m.small.height; if (iw / ih > 2.5 || iw / ih < .4) { toast('Photo trop étirée pour être animée'); return; }
   if (!accepte && !(await rwAccord('video', 'Transformer cette photo en vraie vidéo de 5 secondes.'))) return;
   if (!m.name || S.media.filter(x => x.name === m.name).length > 1) m.name = (m.name || 'Photo') + ' #' + Date.now().toString(36);
-  const bt = $('#rwMove'); if (bt) bt.disabled = true;
+  const bt = $('#animGo'); if (bt) bt.disabled = true;
   try {
     const d = await melodie({ action: 'rw_video', image: m.small.toDataURL('image/jpeg', .9), texte: consigne ? 'cinematic music video, ' + consigne : ambianceIA() });
     rwTaches.ajoute({ id: d.tache, t: 'video', nom: m.name });
@@ -1673,7 +1688,7 @@ async function rwBouger2(m, consigne, accepte) {
     const url = await rwAttendre(d.tache, p => busy(`🎬 Runway fait bouger ta photo… ${p ? p + ' %' : ''}`));
     busy(''); await rwVideoDans(url, m.name); rwTaches.retire(d.tache); return true;
   } catch (e) { busy(''); m.echec = e.message; toast(e.message); }
-  finally { const b2 = $('#rwMove'); if (b2) b2.disabled = false; }
+  finally { const b2 = $('#animGo'); if (b2) b2.disabled = false; }
 }
 // Reprend les créations payées si l'appli a été fermée entre-temps (rien n'est perdu)
 async function rwReprendre() {
@@ -1953,7 +1968,7 @@ async function nouveauProjet(fichier) {
 $('#hFichier').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) nouveauProjet(f); };
 $('#hCreer').onclick = () => { if (!besoinConnexion()) nouveauProjet(null); };
 function recap() {
-  const n = S.media.length, h = `${n > scenesVisibles() ? `<div class="warn" id="tropScenes">⚠️ Le clip est trop court pour toutes tes images : les ${n - scenesVisibles()} dernières ne seront pas montrées. Choisis une durée plus longue ou des coupes plus rapides dans « Modifier avancé ».</div>` : ''}${tropLong() ? '<div class="warn" id="tropLong">⚠️ Plus de 7 minutes : l\'atelier ne peut pas faire ce clip. Il se fera sur ton téléphone, appli ouverte jusqu\'à la fin. Choisis une durée plus courte dans « Modifier avancé » pour l\'éviter.</div>' : ''}`;
+  const n = S.media.length, h = `${n > scenesVisibles() ? `<div class="warn" id="tropScenes">⚠️ Le clip est trop court pour toutes tes images : les ${n - scenesVisibles()} dernières ne seront pas montrées. Choisis une durée plus longue ou des coupes plus rapides dans « Style ».</div>` : ''}${tropLong() ? '<div class="warn" id="tropLong">⚠️ Plus de 7 minutes : l\'atelier ne peut pas faire ce clip. Il se fera sur ton téléphone, appli ouverte jusqu\'à la fin. Choisis une durée plus courte dans « Style » pour l\'éviter.</div>' : ''}`;
   $('#recap').innerHTML = h; $('#recap').hidden = !h;
 }
 function quand(t) { const d = new Date(t), j = new Date(); const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === j.toDateString() ? 'Aujourd\'hui ' + h : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + h; }
@@ -2148,10 +2163,11 @@ function verrouiller(sec) { // rien d'autre n'est touchable tant que la musique 
   figer(); if (document.activeElement) document.activeElement.blur(); keepAwake(true); clearInterval(veT); veT = setInterval(() => { $('#veS').textContent = fmt((Date.now() - t0) / 1000); }, 1000);
 }
 function deverrouiller() { clearInterval(veT); $('#verrou').hidden = true; figer(); if (au.paused) keepAwake(false); }
-async function composer(quoi, phrase) {
+async function composer(quoi, phrase, accepte) {
   if (gmEnCours) return;
   const c = Math.ceil(quoi.sec / 60 * P().musique_min);
   if (!(await elAccord(c, phrase))) return;
+  if (accepte) accepte();
   const avant = muStyle(); if (avant) noterVersion(avant); else versions.length = 0;
   const b = $('#gmGo'), rx = $('#muRemix'); gmEnCours = true; verrouiller(quoi.sec); b.disabled = rx.disabled = true; const dit = quoi.sec > 120 ? '🎹 L\'IA compose ta musique… (plusieurs minutes pour un morceau long)' : '🎹 L\'IA compose ta musique… (30 secondes à 2 minutes)'; msg('#gmMsg', dit); montrer($('#gmMsg'));
   try {
@@ -2173,12 +2189,25 @@ $('#gmGo').onclick = async () => {
   await composer({ style, paroles: instr ? '' : paroles, sec: gmLen, instr }, `Créer une musique de ${fmt(gmLen)}.`);
 };
 // Remix : la même chanson, dans un style différent trouvé par l'IA
-$('#muRemix').onclick = async () => {
-  const q = muStyle(), b = $('#muRemix'); if (!q || gmEnCours || besoinConnexion()) return;
-  stop(); b.disabled = true; let style = '';
-  try { style = (await melodie({ action: 'idee', pour: 'remix', texte: q.style })).texte || ''; } catch {} finally { b.disabled = false; }
-  if (style.length < 5) { const l = IDEES.musique.filter(x => x !== q.style); style = l[Math.floor(Math.random() * l.length)]; }
-  await composer({ ...q, style: style.slice(0, 380) }, `Remix de ta musique (${fmt(q.sec)}) :\n« ${style.slice(0, 200)} »${q.paroles ? '\n\nLes paroles restent les mêmes.' : ''}\nTa version actuelle est gardée.`);
+const STYLES_REMIX = { Rap: 'rap français, 90 BPM, boom bap, piano, basse ronde, flow posé', Drill: 'drill sombre, 142 BPM, basses 808 glissées, hi-hats rapides, flow agressif', Trap: 'trap moderne, 140 BPM, grosses 808, hi-hats roulants, nappes sombres', Afro: 'afrobeat ensoleillé, 105 BPM, percussions, guitare claire, chant mélodique', 'Raï': 'raï moderne, 100 BPM, synthé oriental, derbouka, chant avec émotion', 'R&B': 'R&B doux, 75 BPM, piano électrique, basse chaude, chant sensuel', Pop: 'pop entraînante, 115 BPM, synthés brillants, batterie nette, refrain accrocheur', 'Électro': 'électro dansante, 126 BPM, kick puissant, synthés larges, montée et drop', Rock: 'rock énergique, 130 BPM, guitares saturées, batterie live, chant puissant', Reggaeton: 'reggaeton, 94 BPM, rythme dembow, basse profonde, ambiance club', Acoustique: 'version acoustique, 80 BPM, guitare sèche, ambiance intime, chant proche', Jazz: 'jazz, 95 BPM, contrebasse, piano, balais, cuivres doux' };
+let rxStyle = '', rxV = '';
+function rxUI() { $('#rxStyles').querySelectorAll('button').forEach(b => { const o = b.textContent === rxStyle; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); }); $('#rxGo').disabled = !rxStyle && $('#rxTxt').value.trim().length < 3; }
+Object.keys(STYLES_REMIX).forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { rxStyle = rxStyle === n ? '' : n; rxUI(); }; $('#rxStyles').append(b); });
+seg('#rxVoix', v => { rxV = v; }); $('#rxTxt').oninput = rxUI;
+$('#muRemix').onclick = () => {
+  const q = muStyle(); if (!q || gmEnCours || besoinConnexion()) return;
+  stop(); msg('#rxMsg', ''); $('#rxVoixBox').hidden = !!q.instr; $('#rxInfo').textContent = (q.instr ? '' : q.paroles ? 'Les paroles restent les mêmes. ' : 'Tu n\'avais pas écrit de paroles : celles du remix seront différentes. ') + 'Ta version actuelle est gardée.'; rxUI(); openSheet('shRemix');
+};
+$('#rxGo').onclick = async () => {
+  const q = muStyle(), ecrit = $('#rxTxt').value.trim(); if (!q || gmEnCours || (!rxStyle && ecrit.length < 3)) return;
+  const style = [rxStyle && STYLES_REMIX[rxStyle], ecrit, !q.instr && rxV].filter(Boolean).join(', ').slice(0, 380), nom = rxStyle || ecrit.slice(0, 60);
+  $('#rxGo').disabled = true; try { await composer({ ...q, style }, `Remix « ${nom} » (${fmt(q.sec)})`, closeSheets); } finally { rxUI(); }
+};
+$('#rxSurprise').onclick = async () => { // l'IA propose, on lit, puis on décide
+  const q = muStyle(), b = $('#rxSurprise'); if (!q || b.disabled) return; b.disabled = true; msg('#rxMsg', 'L\'IA cherche un style…'); let t = '';
+  try { t = (await melodie({ action: 'idee', pour: 'remix', texte: q.style })).texte || ''; } catch {}
+  if (t.length < 5) { const l = Object.values(STYLES_REMIX).filter(x => x !== q.style); t = l[Math.floor(Math.random() * l.length)]; }
+  rxStyle = ''; $('#rxTxt').value = t.slice(0, 300); msg('#rxMsg', ''); b.disabled = false; rxUI();
 };
 let voixChargees = false;
 async function chargerVoix() {
