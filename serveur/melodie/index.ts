@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
 import { limite, propre, corpsDe, box, connexionDe, db, cors, json, hex, pub } from "./commun.ts";
-import { copier, chercher, dessiner, appeler, retoucher, oaOk, oaEchec, dessinOA, retoucheOA } from "./images.ts";
+import { copier, chercher, dessiner, appeler, retoucher, oaCle, oaOk, oaEchec, dessinOA, retoucheOA } from "./images.ts";
+import { ecrire } from "./ecriture.ts";
 async function reserver(ctx: { places: number[] }, cible: string, max: number, qui: string | null = null, secondes = 86400, nombre = 1) {
  const { data, error } = await db.rpc("melodie_compter", { p_cible: cible, p_qui: qui, p_max: max, p_secondes: secondes, p_nombre: nombre });
  if (error) throw error;
@@ -581,15 +582,15 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (idee.length < 3) return json({ erreur: "Décrivez l'image en quelques mots." }, 400);
  if (!(await commun(ctx, "dessin")) || !(await reserver(ctx, "dessins", 110))) return json({ quota: true, erreur: "Limite d'images IA gratuites atteinte pour aujourd'hui. Réessayez demain." }, 429);
  const prompt = `Cinematic music video still: ${idee}. ${sens}, dramatic lighting, rich colors, high detail, no text, no letters, no watermark, no logo.`;
- const chemin = `melodie/creation/${await hex(prompt + "|" + (b.graine ?? ""))}.jpg`, adresse = pub(chemin);
+ const chemin = `melodie/creation/${await hex(prompt + "|" + (b.graine ?? ""))}.jpg`, adresse = pub(chemin); let secours = false;
  if (!(await fetch(adresse, { method: "HEAD", signal: AbortSignal.timeout(8000) })).ok) {
  let im: ArrayBuffer | Uint8Array | null = null;
  if (oaOk()) { try { im = await dessinOA(prompt, b.sens); } catch (e) { oaEchec(e); } }
- if (!im) im = await dessiner(prompt);
+ if (!im) { im = await dessiner(prompt); secours = oaCle(); }
  const { error } = await db.storage.from("photos").upload(chemin, im, { contentType: "image/jpeg", upsert: true, cacheControl: "31536000" });
  if (error) throw error;
  }
- return json({ url: adresse });
+ return json({ url: adresse, secours });
  }
  if (b.action === "retouche") {
  const image = String(b.image ?? "").replace(/^data:image\/\w+;base64,/, ""), consigne = String(b.consigne ?? "").trim().slice(0, 400);
@@ -612,44 +613,7 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (!x.ok) throw new Error("Retouche paroles " + x.status + " " + (await x.text()).slice(0, 200));
  return json(await x.json());
  }
- if (b.action === "style") {
- const mots = String(b.mots ?? "").trim().slice(0, 200);
- if (!(await commun(ctx, "style"))) return json({ erreur: "Limite atteinte pour aujourd'hui." }, 429);
- const musique = String(b.musique ?? "").trim().slice(0, 200);
- const base = mots.length >= 2 ? `À partir de ces mots : « ${mots} »` : `Sans indication de l'artiste, invente toi-même une idée originale et forte${musique ? ` qui colle à cette musique : « ${musique} »` : ""}`;
- const consigne = `Tu es réalisateur de clips musicaux. ${base}${b.titre ? ` (morceau : « ${String(b.titre).slice(0, 60)} »)` : ""}, invente le style complet d'un clip. Réponds UNIQUEMENT avec un objet JSON, sans texte autour :
-{"mots":"2 à 4 mots français qui résument l'ambiance","nom":"nom court et accrocheur du style (2 à 4 mots, français)","ambiance":"une phrase riche en français (25 mots max) qui décrit les images du clip : lieux, lumière, couleurs, personnages","grade":"none|cine|bw|warm|cold|vivid","cut":"1|2|4 (1 = coupes rapides, 4 = lentes)","trans":"fade|slide|zoom|black|cut","move":"3d|in|out|pan","font":"Inter Tight|Bebas Neue|Playfair Display|Permanent Marker","anim":"words|fade|type","pos":"top|mid|low","fx":{"punch":true,"shake":false,"glitch":false},"force":50,"grain":true,"vign":true,"bars":false,"viz":false}`;
- let m: RegExpMatchArray | null = null;
- for (const model of ["claude-haiku-5-5", "claude-sonnet-5-6"]) {
- const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(40000), headers: { ...cleClaude(), "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model, max_tokens: 2500, thinking: { type: "disabled" }, system: "Tu aides un artiste à choisir le style visuel (couleurs, effets, montage) de son propre clip musical. Les mots décrivent l'ambiance artistique du morceau, pas une action réelle. Tu réponds toujours par le JSON demandé.", messages: [{ role: "user", content: consigne }] }) });
- if (!r.ok) { console.error("style", model, r.status, (await r.text()).slice(0, 200)); continue; }
- const txt = ((await r.json()).content ?? []).map((c: { text?: string }) => c.text ?? "").join("");
- m = txt.match(/\{[\s\S]*\}/);
- try { if (m) { JSON.parse(m[0]); break; } } catch { m = null; }
- console.error("style sans JSON", model, txt.slice(0, 200));
- }
- if (!m) throw new Error("Style IA indisponible");
- const st = JSON.parse(m[0]); if (st.trans === "flash") st.trans = "zoom"; if (st.fx) st.fx.flash = false; // les éclairs restent un choix du client
- return json({ style: st });
- }
- if (b.action === "idee") {
- const quoi: Record<string, string> = {
- musique: "la description d'une musique à créer par IA pour un clip (genre, tempo en BPM, instruments, type de voix), 30 mots maximum",
- image: "l'idée d'une image pour une scène de clip musical (lieu, personnage, lumière, cadrage), 25 mots maximum",
- modif: "une modification à appliquer à une photo pour la rendre plus belle et cinématographique dans un clip (décor, lumière, couleurs), 18 mots maximum",
- voix: "un court texte de voix off pour l'introduction d'un clip musical, percutant, 30 mots maximum",
- };
- const pour = quoi[String(b.pour)] ? String(b.pour) : "image";
- const deja = String(b.texte ?? "").trim().slice(0, 400), amb = String(b.ambiance ?? "").trim().slice(0, 200), mus = String(b.musique ?? "").trim().slice(0, 200);
- const consigne = `Écris ${quoi[pour]}.${deja ? ` Améliore et complète ce que l'artiste a commencé : « ${deja} ».` : " Invente une idée originale."}${amb ? ` Ambiance du clip : « ${amb} ».` : ""}${mus ? ` Musique : « ${mus} ».` : ""} Réponds uniquement par le texte, en français, sans guillemets ni explication.`;
- for (const model of ["claude-haiku-5-5", "claude-sonnet-5-6"]) {
- const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(30000), headers: { ...cleClaude(), "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model, max_tokens: 400, thinking: { type: "disabled" }, system: "Tu aides un artiste à créer son propre clip musical. Tu proposes des idées créatives, courtes et concrètes.", messages: [{ role: "user", content: consigne }] }) });
- if (!r.ok) { console.error("idee", model, r.status, (await r.text()).slice(0, 200)); continue; }
- const txt = ((await r.json()).content ?? []).map((c: { text?: string }) => c.text ?? "").join("").trim().replace(/^["«»\s]+|["«»\s]+$/g, "");
- if (txt) return json({ texte: txt.slice(0, 600) });
- }
- return json({ erreur: "Idée indisponible, réessaie." }, 503);
- }
+ if (b.action === "style" || b.action === "realiser" || b.action === "idee") return await ecrire(b, () => commun(ctx, "style"), cleClaude());
  if (b.action === "el_solde") {
  if (!EL()) return json({ cle: false });
  return json({ cle: true, solde: await elSolde(), cout: EL_COUT });
@@ -694,10 +658,15 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (em) throw em; // sans suivi, la musique serait perdue : on rend les crédits
  const travail = (async () => {
  try {
- const r = await fetch("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", { method: "POST", headers: { ...elH(), "content-type": "application/json" }, signal: AbortSignal.timeout(380000), body: JSON.stringify({ prompt: texte, music_length_ms: sec * 1000, model_id: "music_v1", force_instrumental: !!b.instrumental }) });
+ let r!: Response;
+ for (let k = 0; k < 4; k++) { // ElevenLabs surchargé (429) ou en panne (5xx) : rien n'est payé, on réessaie un peu plus tard
+ r = await fetch("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", { method: "POST", headers: { ...elH(), "content-type": "application/json" }, signal: AbortSignal.timeout(200000), body: JSON.stringify({ prompt: texte, music_length_ms: sec * 1000, model_id: "music_v1", force_instrumental: !!b.instrumental }) });
+ if (r.ok || !(r.status === 429 || r.status >= 500) || k === 3) break;
+ console.error("musique, nouvel essai", r.status, (await r.text()).slice(0, 120)); await new Promise((ok) => setTimeout(ok, [5000, 12000, 25000][k]));
+ }
  if (!r.ok) {
  const t = await r.text(); console.error("musique", r.status, t.slice(0, 300));
- throw new Error(/bad_prompt|copyright|artist|terms/i.test(t) ? "ElevenLabs refuse cette description (nom d'artiste ou de chanson connue ?). Décris plutôt le style, l'ambiance et les instruments." : "La création de la musique a échoué. Réessaie.");
+ throw new Error(/bad_prompt|copyright|artist|terms/i.test(t) ? "ElevenLabs refuse cette description (nom d'artiste ou de chanson connue ?). Décris plutôt le style, l'ambiance et les instruments." : r.status === 429 || r.status >= 500 ? "La création est impossible pour le moment : ElevenLabs est surchargé. Rien n'a été dépensé, réessaie dans quelques minutes." : "La création de la musique a échoué. Réessaie.");
  }
  const url = await ranger("musique/" + (ctx.uid ?? "atelier"), await r.arrayBuffer(), "audio/mpeg", "mp3");
  await db.from("melodie_taches").update({ url }).eq("id", id);

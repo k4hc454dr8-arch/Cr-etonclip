@@ -191,25 +191,38 @@ nav button:disabled{opacity:.4}
 body.recording .lockable{pointer-events:none;opacity:.45}
 /* Aperçu du clip */
 .stage{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.transport input{flex:1 1 0;width:0;margin:0}
-.screen{position:relative;display:flex;justify-content:center;align-items:center;height:min(33dvh,520px)}
+.screen{position:relative;display:flex;justify-content:center;align-items:center;height:min(34dvh,520px)}body.assembler .screen{height:min(30dvh,460px)}.touches+.transport{margin-top:-8px}
 #cv{display:block;max-width:100%;max-height:100%;border-radius:18px;background:#000;box-shadow:0 0 0 1px var(--trait),0 8px 22px #000b}
 .ppr,.bigplay{flex:none;width:48px;min-height:48px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--plein);color:var(--sur-accent);box-shadow:inset 0 1px #ffffff80,0 4px 12px #0009}
 .ppr svg.i,.bigplay svg.i,.dot svg.i{fill:currentColor}
 .bigplay{position:absolute;inset:0;margin:auto;width:68px;height:68px}.bigplay svg.i{width:30px;height:30px}
 .busy{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:94%;padding:8px 14px;border:1px solid var(--trait);border-radius:14px;background:#0b0d0cee;font-size:14px;color:var(--accent-texte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .transport,.lsbar{display:flex;align-items:center;gap:12px}.lsprog{flex:1;height:6px;border-radius:3px;background:#ffffff26;overflow:hidden}.lsprog i{display:block;height:100%;width:0;background:var(--plein)}
-/* Pellicule */
-.reel{display:flex;gap:12px;overflow-x:auto;padding:4px 4px 8px;scrollbar-width:none;scroll-snap-type:x proximity}.reel::-webkit-scrollbar{display:none}
-.clipc{flex:none;width:138px;position:relative;scroll-snap-align:start}
-.clipc .th{display:block;width:138px;height:176px;padding:0;overflow:hidden;border:1px solid var(--trait-doux);border-radius:14px;background:#060807}
-.clipc canvas{width:100%;height:100%;display:block;object-fit:cover}
-.clipc.sel .th,.clipc.next .th,.clipc.next .addc{border-color:var(--accent-2);box-shadow:0 0 0 2px var(--accent-1)}
-.clipc .bd{position:absolute;left:8px;top:8px;padding:2px 8px;border-radius:9px;background:#000b;font-size:13px;font-weight:500}
-.clipc .n{margin-top:7px;text-align:center;font-size:14px;font-weight:500;color:var(--doux)}
-.clipc .x{position:absolute;right:0;top:0;width:44px;min-height:44px;padding:0;display:grid;place-items:center;background:radial-gradient(circle 15px,#a30d27 95%,#0000);box-shadow:none;border-radius:14px}.clipc .x svg.i{width:17px;height:17px}
-.clipc .acts{display:flex;gap:3px;margin-top:6px}.clipc .acts button{flex:1;min-height:44px;padding:0;display:grid;place-items:center;border-radius:13px;color:var(--accent-texte)}
-.addc{width:138px;height:176px;border:1.5px dashed var(--trait);border-radius:14px;background:#080a09;display:grid;place-items:center;cursor:pointer}.addc input{display:none}
-.addc span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--plein);color:var(--sur-accent);font-size:27px;line-height:1}.addc.ghost{opacity:.35}
+/* Petits carrés : photos et vidéos */
+.reel,.mini{display:flex;gap:9px;overflow-x:auto;padding:3px 3px 5px;scrollbar-width:none}.reel::-webkit-scrollbar,.mini::-webkit-scrollbar{display:none}
+.clipc{flex:none;width:72px;position:relative}
+.clipc .th,.mini button{display:block;flex:none;width:72px;height:72px;min-height:72px;padding:0;overflow:hidden;position:relative;border:1px solid var(--trait-doux);border-radius:14px;background:#060807}
+.clipc canvas,.mini canvas{width:100%;height:100%;display:block;object-fit:cover}
+.clipc.sel .th,.mini .on{border-color:var(--accent-2);box-shadow:0 0 0 2px var(--accent-1)}
+.clipc .n{position:absolute;left:5px;top:5px;min-width:20px;padding:0 5px;border-radius:9px;background:#000c;font-size:12px;font-weight:600;line-height:20px;text-align:center;pointer-events:none}
+.clipc .bd{position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:50%;background:#000c;display:grid;place-items:center;pointer-events:none;color:var(--accent-texte)}.clipc .bd svg.i{width:13px;height:13px}
+.clipc .x{display:none}
+.addc{width:72px;height:72px;border:1.5px dashed var(--trait);border-radius:14px;background:#080a09;display:grid;place-items:center;cursor:pointer}.addc input{display:none}
+.addc span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--plein);color:var(--sur-accent);font-size:23px;line-height:1}
+.scacts{display:flex;gap:8px}.scacts button{display:flex;align-items:center;justify-content:center;gap:8px}.scacts #scMod{flex:1}
+/* Parcours simple */
+.screen .bigplay,#bigplay{display:none!important}
+#w1,#w2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}#w1[hidden],#w2[hidden]{display:none}
+label.principal{font:italic 600 20px/1.2 Rubik,system-ui,sans-serif;cursor:pointer}
+.touches{display:flex;align-items:center;justify-content:center;gap:26px}.touches button{width:48px;padding:0;display:grid;place-items:center;border-radius:50%}.touches .ppr{width:58px;min-height:58px}.touches .ppr svg.i{width:26px;height:26px}
+.lbl+.wandf,.lbl+.seg,.lbl+.mini{margin-top:8px}.rc-l.sansbord{border-top:0;padding-top:0}.lib1{display:flex;align-items:center;justify-content:center;gap:10px}#sPrec svg,#sSuiv svg{fill:none}#w2:not([hidden]){gap:10px}.reel{padding:2px 3px}
+#gmPar{min-height:150px}#aAmb{min-height:72px}#aFaireMsg,#syMsg{scroll-margin-bottom:170px}
+.lsbar input{flex:1 1 0;width:0;margin:0}.remix{flex:none;padding:0 12px;gap:7px;color:var(--accent-texte)}
+#muLecture .ppr{width:58px;min-height:58px}#muLecture .ppr svg.i{width:26px;height:26px}#lsTime{text-align:left}
+#muPassage{display:grid;gap:10px;padding-top:12px;border-top:1px solid var(--trait-doux)}#muPassage .lbl+.seg{margin-top:0}
+.avt{margin-top:8px;font-size:18px;color:var(--accent-texte)}.avg{display:grid;gap:12px}.avg>*{min-width:0}
+.flottante #wAide:empty{display:none}.flottante .btn{flex:1;padding:0 10px}.flottante .btn+span:empty+.go{flex:1}.flottante .go{min-width:112px}
+#syListe:empty{display:none}#syListe .it .pi{width:40px;height:40px}
 /* Fabrication et résultat */
 .recap{padding:16px;display:grid;gap:2px;border:1px solid var(--trait);border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--cadre-1) 95%,#0000),color-mix(in srgb,var(--cadre-2) 95%,#0000))}
 .rc-h{display:flex;justify-content:space-between;font-size:21px;font-weight:600;padding-bottom:6px}.rc-h b{font-weight:600;color:var(--accent-texte);font-variant-numeric:tabular-nums}
@@ -233,7 +246,7 @@ body.sheet-open{overflow:hidden}
 .scsteps{list-style:none;margin:0;display:flex;gap:3px;padding:3px;border:1px solid var(--trait-doux);border-radius:16px;background:#080a09}
 .scsteps li{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:13px;font-size:15px;font-weight:500;color:var(--doux)}.scsteps i{font-style:normal}.scsteps .cur{background:var(--plein);color:var(--sur-accent);font-weight:600}.scsteps .ok{color:var(--accent-texte)}
 .rounds{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rnd{min-height:92px;display:grid;justify-items:center;align-content:center;gap:7px;font-size:15px;font-weight:500}.rnd i{font-style:normal;color:var(--accent-texte)}.rnd.on{box-shadow:0 0 0 2px var(--accent-1)}
-#chFace,#chMsg2{scroll-margin:84px 0 96px}.scrt{display:grid;gap:12px}.scnav{display:flex;gap:10px;position:sticky;bottom:-20px;margin:0 -20px -20px;padding:10px 20px 20px;background:var(--cadre-1);z-index:3}.scnav .go{flex:1}
+.scrt{display:grid;gap:12px}.scnav{display:flex;gap:10px;position:sticky;bottom:-20px;margin:0 -20px -20px;padding:10px 20px 20px;background:var(--cadre-1);z-index:3}.scnav .go{flex:1}
 .face{display:grid;gap:3px}.face small{color:var(--doux);font-size:14px}.face.ok b{color:#4fd697}
 .dot{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--plein);color:var(--sur-accent)}.dot svg.i{width:13px;height:13px}
 .credbig{display:flex;align-items:baseline;gap:10px}.credbig b{font-size:36px;font-weight:600;line-height:1;color:var(--accent-texte);font-variant-numeric:tabular-nums}.credbig small{color:var(--doux);font-size:15px}
@@ -263,7 +276,7 @@ body.sheet-open{overflow:hidden}
   requestAnimationFrame(pas);
 })();
 </script>
-<svg hidden aria-hidden="true"><symbol id="i-camera" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/> <circle cx="12" cy="13" r="3"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/> <path d="m16 9-5.5 5.5L8 12"/></symbol><symbol id="i-clapperboard" viewBox="0 0 24 24"><path d="m12.296 3.464 3.02 3.956"/> <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"/> <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/> <path d="m6.18 5.276 3.1 3.899"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/> <path d="m7 10 5 5 5-5"/></symbol><symbol id="i-factory" viewBox="0 0 24 24"><path d="M12 16h.01"/> <path d="M16 16h.01"/> <path d="M3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a.5.5 0 0 0-.769-.422l-4.462 2.844A.5.5 0 0 1 15 10.5v-2a.5.5 0 0 0-.769-.422L9.77 10.922A.5.5 0 0 1 9 10.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/> <path d="M8 16h.01"/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14"/> <path d="M5 2h14"/> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/> <circle cx="9" cy="9" r="2"/> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol><symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 19v3"/> <path d="M19 10v2a7 7 0 0 1-14 0v-2"/> <rect x="9" y="2" width="6" height="13" rx="3"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/> <circle cx="18" cy="16" r="3"/> <circle cx="6" cy="19" r="3"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/> <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/> <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/> <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/> <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/> <rect x="5" y="3" width="5" height="18" rx="1"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/> <path d="m15 5 4 4"/></symbol><symbol id="i-piano" viewBox="0 0 24 24"><path d="M10 13v4"/> <path d="M14 13v4"/> <path d="M18 13v4"/> <path d="M2 13h20"/> <path d="M22 11.5A3.5 3.5 0 0 0 18.5 8a3.52 3.52 0 0 1-3.173-2A7 7 0 0 0 2 9v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2z"/> <path d="M6 13v4"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="M12 5v14"/></symbol><symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/> <path d="M21 3v5h-5"/> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/> <path d="M8 16H3v5"/></symbol><symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/> <path d="M8.12 8.12 12 12"/> <path d="M20 4 8.12 15.88"/> <circle cx="6" cy="18" r="3"/> <path d="M14.8 14.8 20 20"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/> <circle cx="12" cy="12" r="3"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2v13"/> <path d="m16 6-4-4-4 4"/> <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d="m18 14 4 4-4 4"/> <path d="m18 2 4 4-4 4"/> <path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/> <path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/> <path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/> <path d="M20 2v4"/> <path d="M22 4h-4"/> <circle cx="4" cy="20" r="2"/></symbol><symbol id="i-speech" viewBox="0 0 24 24"><path d="M8.8 20v-4.1l1.9.2a2.3 2.3 0 0 0 2.164-2.1V8.3A5.37 5.37 0 0 0 2 8.25c0 2.8.656 3.054 1 4.55a5.8 5.8 0 0 1 .029 2.758L2 20"/> <path d="M19.8 17.8a7.5 7.5 0 0 0 .003-10.603"/> <path d="M17 15a3.5 3.5 0 0 0-.025-4.975"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/> <path d="M13 5v2"/> <path d="M13 17v2"/> <path d="M13 11v2"/></symbol><symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/> <path d="M14 11v6"/> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/> <path d="M3 6h18"/> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/> <path d="M12 9v4"/> <path d="M12 17h.01"/></symbol><symbol id="i-type" viewBox="0 0 24 24"><path d="M12 4v16"/> <path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/> <path d="M9 20h6"/></symbol><symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/> <path d="m17 8-5-5-5 5"/> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/> <circle cx="12" cy="7" r="4"/></symbol><symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/> <rect x="2" y="6" width="14" height="12" rx="2"/></symbol><symbol id="i-wand-sparkles" viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/> <path d="m14 7 3 3"/> <path d="M5 6v4"/> <path d="M19 14v4"/> <path d="M10 2v2"/> <path d="M7 8H3"/> <path d="M21 16h-4"/> <path d="M11 3H9"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></symbol></svg>
+<svg hidden aria-hidden="true"><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-skip-back" viewBox="0 0 24 24"><path d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z"/> <path d="M3 20V4"/></symbol><symbol id="i-skip-forward" viewBox="0 0 24 24"><path d="M21 4v16"/> <path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"/></symbol><symbol id="i-folder-open" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/> <circle cx="12" cy="13" r="3"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/> <path d="m16 9-5.5 5.5L8 12"/></symbol><symbol id="i-clapperboard" viewBox="0 0 24 24"><path d="m12.296 3.464 3.02 3.956"/> <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"/> <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/> <path d="m6.18 5.276 3.1 3.899"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/> <path d="m7 10 5 5 5-5"/></symbol><symbol id="i-factory" viewBox="0 0 24 24"><path d="M12 16h.01"/> <path d="M16 16h.01"/> <path d="M3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a.5.5 0 0 0-.769-.422l-4.462 2.844A.5.5 0 0 1 15 10.5v-2a.5.5 0 0 0-.769-.422L9.77 10.922A.5.5 0 0 1 9 10.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/> <path d="M8 16h.01"/></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14"/> <path d="M5 2h14"/> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/> <circle cx="9" cy="9" r="2"/> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol><symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 19v3"/> <path d="M19 10v2a7 7 0 0 1-14 0v-2"/> <rect x="9" y="2" width="6" height="13" rx="3"/></symbol><symbol id="i-music" viewBox="0 0 24 24"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/> <circle cx="18" cy="16" r="3"/> <circle cx="6" cy="19" r="3"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/> <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/> <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/> <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/> <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/> <rect x="5" y="3" width="5" height="18" rx="1"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/> <path d="m15 5 4 4"/></symbol><symbol id="i-piano" viewBox="0 0 24 24"><path d="M10 13v4"/> <path d="M14 13v4"/> <path d="M18 13v4"/> <path d="M2 13h20"/> <path d="M22 11.5A3.5 3.5 0 0 0 18.5 8a3.52 3.52 0 0 1-3.173-2A7 7 0 0 0 2 9v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2z"/> <path d="M6 13v4"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="M12 5v14"/></symbol><symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/> <path d="M21 3v5h-5"/> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/> <path d="M8 16H3v5"/></symbol><symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/> <path d="M8.12 8.12 12 12"/> <path d="M20 4 8.12 15.88"/> <circle cx="6" cy="18" r="3"/> <path d="M14.8 14.8 20 20"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/> <circle cx="12" cy="12" r="3"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2v13"/> <path d="m16 6-4-4-4 4"/> <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d="m18 14 4 4-4 4"/> <path d="m18 2 4 4-4 4"/> <path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/> <path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/> <path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/> <path d="M20 2v4"/> <path d="M22 4h-4"/> <circle cx="4" cy="20" r="2"/></symbol><symbol id="i-speech" viewBox="0 0 24 24"><path d="M8.8 20v-4.1l1.9.2a2.3 2.3 0 0 0 2.164-2.1V8.3A5.37 5.37 0 0 0 2 8.25c0 2.8.656 3.054 1 4.55a5.8 5.8 0 0 1 .029 2.758L2 20"/> <path d="M19.8 17.8a7.5 7.5 0 0 0 .003-10.603"/> <path d="M17 15a3.5 3.5 0 0 0-.025-4.975"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/> <path d="M13 5v2"/> <path d="M13 17v2"/> <path d="M13 11v2"/></symbol><symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/> <path d="M14 11v6"/> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/> <path d="M3 6h18"/> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/> <path d="M12 9v4"/> <path d="M12 17h.01"/></symbol><symbol id="i-type" viewBox="0 0 24 24"><path d="M12 4v16"/> <path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/> <path d="M9 20h6"/></symbol><symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/> <path d="m17 8-5-5-5 5"/> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/> <circle cx="12" cy="7" r="4"/></symbol><symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/> <rect x="2" y="6" width="14" height="12" rx="2"/></symbol><symbol id="i-wand-sparkles" viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/> <path d="m14 7 3 3"/> <path d="M5 6v4"/> <path d="M19 14v4"/> <path d="M10 2v2"/> <path d="M7 8H3"/> <path d="M21 16h-4"/> <path d="M11 3H9"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/></symbol></svg>
 <main class="app" id="app">
 
   <!-- ACCUEIL -->
@@ -277,14 +290,8 @@ body.sheet-open{overflow:hidden}
       </div>
     </div>
     <div class="page">
-      <button class="principal go" id="hStart" type="button">🎬 Créer un clip</button>
-      <button class="secondaire" id="hSuite" type="button">🎹 Créer ma musique</button>
-      <div class="cadre">
-        <div><h2>Clip rapide</h2><p>Ta musique. Tes images. Un vrai clip, en 4 étapes.</p></div>
-        <div class="choix" id="hDuree" role="group" aria-label="Durée du clip"><button type="button" data-v="15" aria-pressed="false">15 s</button><button type="button" data-v="30" aria-pressed="true">30 s</button><button type="button" data-v="60" aria-pressed="false">1 min</button><button type="button" data-v="0" aria-pressed="false">Toute</button></div>
-        <div class="choix" id="hQual" role="group" aria-label="Qualité"><button type="button" data-v="sd" aria-pressed="true">Standard</button><button type="button" data-v="hd" aria-pressed="false">HD</button></div>
-        <button class="arrondi" id="hRapide" type="button">✨ Commencer</button>
-      </div>
+      <label class="principal go" id="hChoisir"><input type="file" id="hFichier" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,audio/*,video/mp4,video/quicktime" hidden><span class="lib1">📁 Choisir ma musique</span></label>
+      <button class="secondaire" id="hCreer" type="button">🎹 Créer ma musique avec l'IA</button>
       <div class="cadre ligne"><span id="hCredT">Connecte-toi pour créer avec l'IA</span><button class="plein" id="hCred" type="button">Connexion</button></div>
       <div class="cadre" id="projBox" hidden>
         <h2>Mes clips en cours</h2>
@@ -306,38 +313,70 @@ body.sheet-open{overflow:hidden}
 
     <div class="stage" id="stage">
       <div class="screen" id="screen"><canvas id="cv" width="540" height="960"></canvas><button class="bigplay" id="bigplay" aria-label="Lire">▶</button><div class="busy" id="busy" hidden></div></div>
-      <div class="transport lockable"><button class="pp ppr" id="pp" aria-label="Lire ou pause">▶</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span class="time" id="time">0:00 / 0:00</span></div>
+      <div class="touches lockable"><button id="sPrec" type="button" aria-label="Image d'avant">⏮</button><button class="pp ppr" id="pp" aria-label="Lire ou pause">▶</button><button id="sSuiv" type="button" aria-label="Image d'après">⏭</button></div>
+      <div class="transport lockable"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span class="time" id="time">0:00 / 0:00</span></div>
     </div>
 
-    <div class="step lockable" id="w1">
-      <h2>Choisis ta musique</h2>
-      <label class="pick" id="aMusicBtn"><input type="file" id="aMusic" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,audio/*,video/mp4,video/quicktime"><span class="ic">🎵</span><span><b id="aMusicT">Choisir ma musique</b><small id="aMusicS">MP3, M4A ou une vidéo</small></span></label>
+    <!-- 1. MUSIQUE : choisir ou créer, puis écouter -->
+    <div class="lockable" id="w1">
+      <div class="step" id="muChoix">
+        <label class="pick" id="aMusicBtn"><input type="file" id="aMusic" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,audio/*,video/mp4,video/quicktime"><span class="ic">📁</span><span><b id="aMusicT">Choisir ma musique</b><small id="aMusicS">Dans tes fichiers : MP3, M4A ou une vidéo</small></span></label>
+        <button class="pick gen" type="button" id="muCreer"><span class="ic">🎹</span><span><b>Créer ma musique</b><small>Tu écris les paroles et le style, l'IA la compose</small></span></button>
+        <button class="pick gen" type="button" id="musGarde" hidden><span class="ic">🎹</span><span><b>Reprendre ma musique IA</b><small>Celle que tu avais mise de côté</small></span></button>
+      </div>
       <p class="hint" id="mInfo"></p>
-      <button class="pick small gen" type="button" data-sheet="shGen"><span class="ic">🎹</span><span><b>Pas de musique ? Crée-la avec l'IA</b><small>Tu décris, l'IA compose</small></span></button>
-      <button class="pick small gen" type="button" id="musGarde" hidden><span class="ic">🎹</span><span><b>Reprendre ma musique IA</b><small>Celle que tu avais mise de côté</small></span></button>
-      <button class="advb" type="button" data-sheet="shMusic">⚙️ Paramètres avancés</button>
+      <div class="step" id="muForm" hidden>
+        <div id="gmParBox"><span class="lbl">🎤 Paroles</span>
+        <div class="wandf"><textarea class="field" id="gmPar" maxlength="1100" rows="6" placeholder="Écris tes paroles, ou juste quelques mots puis touche la baguette"></textarea><button class="wandb" data-wand="gmPar" data-pour="paroles" type="button" aria-label="L'IA écrit les paroles">🪄</button></div></div>
+        <div><span class="lbl">🎵 Style</span>
+        <div class="wandf"><textarea class="field" id="gmTxt" maxlength="380" placeholder="Ex : rap sombre, piano, grosses basses, voix grave"></textarea><button class="wandb" data-wand="gmTxt" data-pour="musique" type="button" aria-label="L'IA invente un style">🪄</button></div></div>
+        <div class="seg" id="gmLen"><button class="on" data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button><button data-v="180">3 min</button></div>
+        <label class="tgl"><input id="gmInstr" type="checkbox"/><span>Sans paroles (instrumental)</span></label>
+        <button class="go" id="gmGo" type="button">🎹 Créer la musique</button>
+      </div>
+      <div class="info" hidden id="gmMsg"></div>
+      <div class="step" id="muLecture" hidden>
+        <div class="rc-l sansbord"><span class="pi">🎵</span><span><b id="muNom">Ta musique</b><small id="muDuree"></small></span></div>
+        <div class="lsbar"><button class="ppr" id="listen" type="button" aria-label="Écouter">▶</button><input type="range" id="lsSeek" min="0" max="1000" value="0" aria-label="Position dans la musique"><button class="btn remix" id="muRemix" type="button">🔀 Remix</button></div>
+        <span class="time" id="lsTime">0:00 / 0:00</span>
+        <div class="seg" id="muVersions" role="group" aria-label="Versions" hidden></div>
+        <div id="muPassage"><span class="lbl">Quelle durée pour ton clip ?</span><div class="seg" id="lenSeg"><button data-v="15">15 s</button><button data-v="30" class="on">30 s</button><button data-v="60">1 min</button><button data-v="0">Toute</button></div>
+          <div class="sl" id="fromRow" hidden><input type="range" id="fromR" min="0" max="0" step=".5" value="0" aria-label="Début du passage"><output id="fromO">0:00</output></div>
+          <p class="hint" id="extInfo"></p></div>
+        <button class="link" id="muAutre" type="button">Prendre une autre musique</button>
+      </div>
     </div>
 
-    <div class="step lockable" id="w2" hidden>
-      <div class="sthead"><h2>Tes scènes</h2><span class="count" id="scCount"></span></div>
+    <!-- 2. TON CLIP : les images, et la case où l'on écrit ce qu'on veut -->
+    <div class="lockable" id="w2" hidden>
       <div class="reel" id="reel"></div>
       <input type="file" id="aPhotos" accept="image/*,video/*" multiple hidden>
+      <div class="scacts" id="scActs" hidden><button id="scG" type="button" aria-label="Déplacer avant">◀</button><button id="scMod" type="button">✏️ Modifier</button><button id="scD" type="button" aria-label="Déplacer après">⏩</button><button class="danger" id="scX" type="button" aria-label="Retirer">🗑️</button></div>
       <div class="warn" id="scAlerte" role="alert" hidden></div>
-      <p class="hint" id="scHint">Touche <b>＋</b> pour ajouter une photo ou une vidéo. Pas de scène ? L'IA créera les images.</p>
-      <button class="advb" type="button" data-sheet="shImg">⚙️ Paramètres avancés</button>
+      <p class="hint" id="scHint">Touche <b>＋</b> pour ajouter tes photos et tes vidéos. Sans photo, écris ton idée : l'IA crée les images.</p>
+      <div class="amb"><textarea class="field" id="aAmb" maxlength="500" aria-label="Ce que tu veux dans ton clip" placeholder="Écris ce que tu veux. Ex : fais bouger la photo 1, ambiance nuit"></textarea><button class="micb" id="aMic" type="button" aria-label="Dicter">🎙️</button></div>
+      <div class="row"><button class="btn" id="aWand" type="button">🪄 Une idée</button><button class="btn plein" id="aFaire" type="button">✨ Faire avec l'IA</button></div>
+      <div class="info" id="aFaireMsg" hidden></div>
+      <div class="stylecard" id="styleCard" hidden></div>
     </div>
 
+    <!-- 3. ASSEMBLER : synchro labiale, début et fin à valider -->
     <div class="step lockable" id="w3" hidden>
-      <h2>Ambiance et style</h2>
-      <div class="amb"><textarea class="field" id="aAmb" maxlength="300" aria-label="Ambiance du clip" placeholder="2 ou 3 mots : rap, nuit, Marseille"></textarea><button class="micb" id="aMic" type="button" aria-label="Dicter">🎙️</button></div>
-      <button class="arrondi" id="aWand" type="button">🪄 Baguette magique</button>
-      <div class="stylecard" id="styleCard" hidden></div>
-      <button class="advb" type="button" data-sheet="shStyle">⚙️ Paramètres avancés</button>
+      <div id="syBox">
+        <span class="lbl" id="syQui">🎤 Qui chante ?</span>
+        <div class="mini" id="syVisages"></div>
+      </div>
+      <p class="hint" id="syAide"></p>
+      <button class="secondaire" id="syGo" type="button">Valider le début</button>
+      <div class="row" id="syPret" hidden><button class="btn" id="syEcoute" type="button">▶ Écouter</button><button class="btn" id="syRefaire" type="button">↩️ Recommencer</button></div>
+      <button class="go" id="syOk" type="button" hidden>Valider cette synchro</button>
+      <div class="warn" id="syMsg" role="alert" hidden></div>
+      <div class="lib" id="syListe"></div>
     </div>
 
     <div class="step" id="w4" hidden>
       <div id="autoLogin"><button class="link" type="button" data-sheet="shCompte">🔑 Connecte-toi pour que l'IA crée les images et les paroles</button></div>
-      <div class="recap" id="recap"></div>
+      <div class="recap" id="recap" hidden></div>
       <button class="principal go lockable" id="aGo" type="button">✨ Créer mon clip</button>
       <div class="prog" id="aProg" hidden></div>
       <button class="go" id="rec" hidden>🔁 Refaire la vidéo</button>
@@ -348,106 +387,54 @@ body.sheet-open{overflow:hidden}
       <p class="hint" id="recHint" hidden>Reste sur la page pendant la fabrication.</p>
     </div>
 
-    <footer class="wnav flottante lockable"><span id="wAide">Étape 1 sur 4</span><button class="go" id="wNext" type="button">Suivant</button></footer>
+    <footer class="wnav flottante lockable"><button class="btn" id="wAvance" type="button" data-sheet="shAvance" hidden>⚙️ Modifier avancé</button><span id="wAide"></span><button class="go" id="wNext" type="button">Suivant</button></footer>
   </section>
 
-  <!-- PARAMÈTRES AVANCÉS : MUSIQUE -->
-  <div class="sheet" id="shMusic" hidden><div class="sh-in" role="dialog" aria-label="Paramètres de la musique">
-    <div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>🎵 Musique</b><span class="sh-pad"></span></div>
-    <div class="grp"><span class="lbl">Durée du clip</span><div class="seg" id="lenSeg"><button data-v="15">15 s</button><button data-v="30" class="on">30 s</button><button data-v="60">1 min</button><button data-v="0">Toute</button></div></div>
-    <div class="grp"><span class="lbl">Passage choisi</span>
-      <div class="sl" id="fromRow" hidden><input type="range" id="fromR" min="0" max="0" step=".5" value="0" aria-label="Début du passage"><output id="fromO">0:00</output></div>
-      <p class="hint" id="extInfo"></p>
-      <div class="lsbar"><button class="ppr" id="listen" type="button" aria-label="Écouter ce passage">▶</button><div class="lsprog"><i id="lsFill"></i></div><span class="time" id="lsTime">0:00 / 0:00</span></div></div>
-    <div class="grp"><span class="lbl">Rythme des coupes</span><div class="seg" id="cutSeg"><button data-v="4">Lent</button><button data-v="2" class="on">Normal</button><button data-v="1">Rapide</button></div></div>
-    <div class="grp"><span class="lbl">Qualité</span><div class="seg" id="qSeg"><button data-v="sd" class="on">Standard</button><button data-v="hd">HD</button></div></div>
-    <button class="btn" type="button" data-close>Fermer</button>
-  </div></div>
-
- <!-- CRÉER UNE MUSIQUE (ElevenLabs) -->
-<div class="sheet" hidden="" id="shGen"><div aria-label="Créer une musique" class="sh-in" role="dialog">
-<div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>🎹 Créer ta musique</b><span class="sh-pad"></span></div>
-<div class="grp"><span class="lbl">Décris ta musique</span>
-<div class="wandf"><textarea class="field" id="gmTxt" maxlength="600" placeholder="Ex : rap trap sombre, 90 BPM, piano et grosses basses, voix grave en français"></textarea><button class="wandb" data-wand="gmTxt" data-pour="musique" type="button" aria-label="L'IA invente une idée">🪄</button></div>
-<div class="seg" id="gmLen"><button class="on" data-v="30">30 s</button><button data-v="60">1 min</button><button data-v="120">2 min</button><button data-v="180">3 min</button><button data-v="240">4 min</button><button data-v="300">5 min</button></div>
-<label class="tgl"><input id="gmInstr" type="checkbox"/><span>Sans voix (instrumental)</span></label></div>
-<button class="go" id="gmGo" type="button">🎹 Créer la musique</button>
-<div class="info" hidden="" id="gmMsg"></div>
-<p class="hint" id="elSolde1"></p>
-</div></div>
-<!-- UNE SCÈNE : modifier, puis synchro labiale -->
-<div class="sheet" hidden="" id="shScene"><div aria-label="Réglages de la scène" class="sh-in" role="dialog">
-<div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b id="scTitre">Scène</b><span class="sh-pad"></span></div>
-<ol class="scsteps" id="scSteps"><li data-k="1"><i>1</i>Modifier</li><li data-k="2"><i>2</i>Synchro labiale</li></ol>
-<div id="scP1"><div class="grp" id="selPanel"></div></div>
-<div id="scP2" hidden>
-<p class="hint">L'artiste bouge les lèvres sur la chanson, au moment exact que tu choisis.</p>
-<div class="grp" id="chFace"></div>
-<div class="grp"><span class="lbl">Moment de la chanson</span>
-<div class="sl"><input aria-label="Début du passage chanté" id="chT" max="0" min="0" step=".1" type="range" value="0"/><output id="chTO">0:00</output></div>
-<span class="lbl">Durée</span>
-<div class="seg" id="chD"><button data-v="3" type="button">3 s</button><button class="on" data-v="5" type="button">5 s</button><button data-v="8" type="button">8 s</button><button data-v="12" type="button">12 s</button></div>
-<button class="btn" id="chEcoute" type="button"><span class="dot">▶</span> Écouter ce moment</button>
-<button class="go small" id="chGo" type="button">🎤 Faire chanter l'artiste</button>
-<div class="info" hidden="" id="chMsg2"></div></div>
-</div>
-<div class="scnav"><button class="btn" id="scPrev" type="button" hidden>‹ Retour</button><button class="go small" id="scNext" type="button">Continuer →</button></div>
-</div></div>
-<!-- PARAMÈTRES AVANCÉS : IMAGES -->
-<div class="sheet" hidden="" id="shImg"><div aria-label="Paramètres des images" class="sh-in" role="dialog">
-<div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>🖼️ Images</b><span class="sh-pad"></span></div>
-<div class="grp" id="iaLogin">
+<!-- MODIFIER AVANCÉ : tous les réglages au même endroit -->
+<div class="sheet" id="shAvance" hidden><div aria-label="Modifier avancé" class="sh-in" role="dialog">
+<div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>⚙️ Modifier avancé</b><span class="sh-pad"></span></div>
+<h2 class="avt">Ta photo ou ta vidéo</h2>
+<div class="mini" id="avScenes"></div>
+<div class="grp" id="selPanel"></div>
+<div id="iaLoginPlace"><div class="grp" id="iaLogin">
 <span class="lbl">🔑 Connexion IA</span>
 <input aria-label="E-mail" autocomplete="email" class="field" id="iaMail" placeholder="ton e-mail" type="email"/>
 <button class="go small" id="iaSend" type="button">Recevoir le code</button>
 <input aria-label="Code" autocomplete="one-time-code" class="field" hidden="" id="iaCode" inputmode="numeric" placeholder="Code reçu"/>
 <button class="go small" hidden="" id="iaVerify" type="button">Valider</button>
 <div class="warn" hidden="" id="iaLoginMsg"></div>
-</div>
-<button class="link" id="imgLogin" type="button" data-sheet="shCompte">🔑 Connecte-toi pour utiliser l'IA (Mon compte)</button>
-<div hidden="" id="iaTools">
-<details class="rub" id="rtBox"><summary><i>✏️</i><span><b>Modifier une photo avec l'IA</b><small>Change le décor, la lumière, l'ambiance</small></span></summary><div class="rb">
-<div class="row"><label class="btn"><input accept="image/*" hidden="" id="rtFile" type="file"/>📷 Choisir</label><button class="btn" id="rtScene" type="button">Scène choisie</button></div>
-<div class="ia-grid" id="rtPrev"></div>
-<div class="wandf"><textarea class="field" id="rtTxt" maxlength="400" placeholder="Ce que l'IA doit changer…"></textarea><button class="wandb" data-wand="rtTxt" data-pour="modif" type="button" aria-label="L'IA invente une idée">🪄</button></div>
-<div class="seg" id="rtForce"><button data-v=".4">Un peu</button><button class="on" data-v=".6">Moyen</button><button data-v=".8">Beaucoup</button></div>
-<button class="go small" id="rtGo" type="button">Modifier</button>
-<div class="info" hidden="" id="rtMsg"></div>
-<div class="ia-grid" id="rtOut"></div>
-</div></details>
+</div></div>
+<button class="link" id="imgLogin" type="button" data-sheet="shCompte">🔑 Connecte-toi pour utiliser l'IA</button>
+<div hidden id="iaTools">
+<h2 class="avt">Créer avec l'IA</h2>
 <details class="rub"><summary><i>🖼️</i><span><b>Créer une image</b><small>L'IA dessine ce que tu décris</small></span></summary><div class="rb">
 <div class="wandf"><textarea class="field" id="iaIdee" maxlength="600" placeholder="Ex : rappeur sur un toit la nuit"></textarea><button class="wandb" data-wand="iaIdee" data-pour="image" type="button" aria-label="L'IA invente une idée">🪄</button></div>
 <div class="row"><button class="go small" id="iaDraw" style="flex:1" type="button">Créer</button><button class="btn" id="iaFromLyrics" type="button">Avec les paroles</button></div>
 <div class="info" hidden="" id="iaDrawMsg"></div>
 <div class="ia-grid" id="iaDrawn"></div>
 </div></details>
+<details class="rub" id="toutBox"><summary><i>🎬</i><span><b>Tout animer</b><small>Tes photos deviennent de vraies vidéos</small></span></summary><div class="rb">
+<p class="hint" id="toutInfo"></p>
+<button class="go small" id="rwTout" type="button">✨ Animer le clip</button>
+<button class="btn" id="rwToutTout" type="button">🎬 Animer absolument toutes les photos</button>
+<div class="info" hidden="" id="toutMsg"></div></div></details>
+
 <details class="rub"><summary><i>📷</i><span><b>Photos gratuites</b><small>Banque de photos Pixabay</small></span></summary><div class="rb">
 <div class="row"><input aria-label="Recherche" class="field" id="iaQ" maxlength="100" placeholder="Ex : ville la nuit" style="flex:1"/><button class="btn" id="iaSearch" type="button">Chercher</button></div>
 <div class="info" hidden="" id="iaQMsg"></div>
 <div class="ia-grid" id="iaFound"></div>
 </div></details>
 <div class="grp" id="rwBox"><label class="tgl"><input id="rwOn" type="checkbox"/><span>⭐ Qualité ChatGPT <small id="rwSolde"></small></span></label></div>
-<details class="rub" id="toutBox"><summary><i>🎬</i><span><b>Tout animer</b><small>Tes photos deviennent de vraies vidéos</small></span></summary><div class="rb">
-<p class="hint" id="toutInfo"></p>
-<button class="go small" id="rwTout" type="button">✨ Animer le clip</button>
-<button class="btn" id="rwToutTout" type="button">🎬 Animer absolument toutes les photos</button>
-<div class="info" hidden="" id="toutMsg"></div></div></details>
-<details class="rub" id="chantBox"><summary><i>🎤</i><span><b>L'artiste chante</b><small>Son visage bouge les lèvres sur tes paroles</small></span></summary><div class="rb">
-<p class="hint">1. Choisis une photo de face de l'artiste. 2. Dans une scène, touche « 🎤 L'artiste chante ici ».</p>
-<label class="btn"><input accept="image/*" hidden="" id="chPhoto" type="file"/>📷 Photo de l'artiste</label>
-<div class="info" hidden="" id="chMsg"></div></div></details>
 <p class="hint" id="iaWho"></p>
 <button class="btn" id="iaOut" type="button">Se déconnecter</button>
 </div>
+<div class="avg" id="gStyle">
+<h2 class="avt">Tout le clip</h2>
+<details class="rub"><summary><i>🎨</i><span><b>Couleurs</b><small>Les couleurs du clip</small></span></summary><div class="rb"><div class="seg" id="gradeSeg"><button data-v="none">Naturel</button><button class="on" data-v="cine">Ciné</button><button data-v="bw">Noir et blanc</button><button data-v="warm">Chaud</button><button data-v="cold">Froid</button><button data-v="vivid">Vif</button></div></div></details>
+<details class="rub"><summary><i>✂️</i><span><b>Rythme des coupes</b><small>La vitesse entre deux images</small></span></summary><div class="rb"><div class="seg" id="cutSeg"><button data-v="4">Lent</button><button data-v="2" class="on">Normal</button><button data-v="1">Rapide</button></div></div></details>
 <details class="rub"><summary><i>🎥</i><span><b>Mouvement des photos</b><small>3D, zooms, travelling</small></span></summary><div class="rb"><div class="seg" id="moveSeg"><button class="on" data-v="3d">3D</button><button data-v="in">Zoom avant</button><button data-v="out">Zoom arrière</button><button data-v="pan">Travelling</button></div>
 <div class="sl"><input aria-label="Intensité 3D" id="depthAmt" max="100" min="0" type="range" value="60"/><output id="depthOut">60 %</output></div></div></details>
 <details class="rub"><summary><i>🔀</i><span><b>Transition</b><small>Le passage entre deux scènes</small></span></summary><div class="rb"><div class="seg" id="trSeg"><button class="on" data-v="fade">Fondu</button><button data-v="slide">Glissé</button><button data-v="zoom">Zoom</button><button data-v="flash">Flash</button><button data-v="black">Noir</button><button data-v="cut">Sèche</button></div></div></details>
-<button class="btn" data-close="" type="button">Fermer</button>
-</div></div>
-<!-- PARAMÈTRES AVANCÉS : STYLE -->
-<div class="sheet" hidden="" id="shStyle"><div aria-label="Paramètres du style" class="sh-in" role="dialog">
-<div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>🪄 Style</b><span class="sh-pad"></span></div>
-<details class="rub"><summary><i>🎨</i><span><b>Couleurs</b><small>Les couleurs du clip</small></span></summary><div class="rb"><div class="seg" id="gradeSeg"><button data-v="none">Naturel</button><button class="on" data-v="cine">Ciné</button><button data-v="bw">Noir et blanc</button><button data-v="warm">Chaud</button><button data-v="cold">Froid</button><button data-v="vivid">Vif</button></div></div></details>
 <details class="rub"><summary><i>⚡</i><span><b>Effets sur le beat</b><small>Ce qui bouge sur le rythme</small></span></summary><div class="rb"><div class="chk">
 <label><input checked="" data-fx="punch" type="checkbox"/>Zoom punch</label><label><input data-fx="flash" type="checkbox"/>Flash</label>
 <label><input data-fx="shake" type="checkbox"/>Secousse</label><label><input data-fx="glitch" type="checkbox"/>Glitch</label></div>
@@ -455,6 +442,8 @@ body.sheet-open{overflow:hidden}
 <details class="rub"><summary><i>✨</i><span><b>Finitions</b><small>Grain, vignettage, bandes ciné</small></span></summary><div class="rb"><div class="chk">
 <label><input checked="" id="grain" type="checkbox"/>Grain</label><label><input checked="" id="vign" type="checkbox"/>Vignettage</label>
 <label><input id="bars" type="checkbox"/>Bandes ciné</label><label><input id="viz" type="checkbox"/>Onde sonore</label></div></div></details>
+<details class="rub"><summary><i>⭐</i><span><b>Qualité</b><small>Standard ou HD</small></span></summary><div class="rb"><div class="seg" id="qSeg"><button data-v="sd" class="on">Standard</button><button data-v="hd">HD</button></div></div></details>
+<h2 class="avt">Textes et voix</h2>
 <details class="rub"><summary><i>🔤</i><span><b>Titre</b><small>Titre du morceau et artiste</small></span></summary><div class="rb"><div class="row"><input aria-label="Titre" class="field" id="title" maxlength="40" style="flex:2" value="Nuit blanche"/><input aria-label="Artiste" class="field" id="artist" maxlength="30" style="flex:1" value="Mister Z"/></div></div></details>
 <details class="rub"><summary><i>🎤</i><span><b>Paroles</b><small>Les mots qui s'affichent</small></span></summary><div class="rb">
 <button class="btn" id="syncBtn" type="button">🎤 Caler les paroles avec l'IA</button>
@@ -473,7 +462,8 @@ C'est notre moment</textarea>
 <div class="row"><button class="go small" id="voGo" style="flex:1" type="button">Créer la voix</button><button class="btn red" hidden="" id="voDel" type="button">Retirer</button></div>
 <audio controls="" hidden="" id="voPrev" style="width:100%"></audio>
 <div class="info" hidden="" id="voMsg"></div></div></details>
-<button class="btn" data-close="" type="button">Fermer</button>
+</div>
+<button class="btn" data-close type="button">Fermer</button>
 </div></div>
   <!-- MON COMPTE -->
   <div class="sheet" id="shCompte" hidden><div class="sh-in" role="dialog" aria-label="Mon compte">
@@ -496,9 +486,9 @@ C'est notre moment</textarea>
 <nav class="lockable" aria-label="Étapes"><div id="dots">
   <button type="button" data-s="0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
   <button type="button" data-s="1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Musique</span></button>
-  <button type="button" data-s="2"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><span>Scènes</span></button>
-  <button type="button" data-s="3"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5L9 20H4v-5z"/><path d="M13 6l5 5"/></svg><span>Style</span></button>
-  <button type="button" data-s="4"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><span>Clip</span></button>
+  <button type="button" data-s="2"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><span>Clip</span></button>
+  <button type="button" data-s="3"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><span>Assembler</span></button>
+  <button type="button" data-s="4" hidden></button>
 </div></nav>
 <div id="tire" aria-hidden="true"><i></i></div>
 <audio id="vo" playsinline preload="auto"></audio>
@@ -518,7 +508,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20270101002000';
+const APP_V = '20270101040000';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -646,10 +636,11 @@ async function loadAudioFile(file) {
     const buf = await new Promise((res, rej) => { const p = tmp.decodeAudioData(arr, res, rej); if (p && p.then) p.then(res, rej); });
     const parolesAncienne = !!S.sync && !file._restored; // elles venaient de la musique d'avant
     analyse(buf); if (parolesAncienne) { $('#lyrics').value = ''; S.parMain = false; } if ($('#lyrics').value.startsWith('Dans la nuit je brille')) $('#lyrics').value = ''; if ($('#aGo')) $('#aGo').textContent = '✨ Créer mon clip'; if (au.src && au.src.startsWith('blob:')) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(file); au.load(); S.from = 0; S.userMusic = true; S.musicName = file.name; if (S.chants.length && !file._restored) { stopChants(); S.chants.forEach(c => { if (c.el.src.startsWith('blob:')) URL.revokeObjectURL(c.el.src); }); S.chants = []; saveChants(); toast('Nouvelle musique : l\'artiste ne chante plus sur l\'ancienne'); } extentUI();
-    const nm = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40); if (nm && $('#title').value === 'Nuit blanche') { $('#title').value = nm; if ($('#artist').value === 'Mister Z') $('#artist').value = ''; }
+    const nm = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40); if (/^Musique IA/.test(nm)) { if ($('#title').value === 'Nuit blanche') { $('#title').value = ''; $('#artist').value = ''; } } // pas de titre inventé sur le clip
+    else if (nm && $('#title').value === 'Nuit blanche') { $('#title').value = nm; if ($('#artist').value === 'Mister Z') $('#artist').value = ''; }
     if (typeof autoMusicUI === 'function') autoMusicUI(file.name, buf.duration);
     if (!file._restored && typeof etatPut === 'function') { etatPut({ id: K('musique'), name: file.name, blob: file }).then(x => { if (x === null) toast('⚠️ Mémoire du téléphone pleine : ta musique ne sera pas gardée à la réouverture.'); }).catch(() => {}); projetMaj(file.name.replace(/\.\w+$/, '')); }
-    $('#mInfo').textContent = `${file.name} · ${fmt(buf.duration)} · ${S.beats.length} temps forts détectés`;
+    $('#mInfo').textContent = '';
     stop(); draw(0);
   } catch { $('#mInfo').textContent = 'Impossible de lire ce fichier. Essaie un MP3 ou un M4A.'; }
 }
@@ -771,6 +762,9 @@ function vidPos(m, i, t) {
   if (p.boucle) return x % p.d;
   x = x % (2 * p.d); return x > p.d ? 2 * p.d - x : x;
 }
+// Une photo qui revient n'est jamais cadrée pareil : plan large, visage, détail… (zoom, côté, hauteur)
+const CADRES = [[1, 0, 0], [1.42, 0, .8], [1.2, -.9, .2], [1.75, .25, .9], [1.3, .9, .5], [1.55, -.4, .1]];
+function cadrage(i) { const n = Math.max(1, S.media.length), k = Math.floor(Math.max(0, i - sceneBase()) / n); return CADRES[k ? 1 + (k - 1 + (i - sceneBase()) % n) % (CADRES.length - 1) : 0]; }
 function drawScene(i, t, alpha, dx = 0, extraZoom = 1, main = true) {
   if (!S.media.length) return;
   const m = S.media[mediaIdx(i)], st = S.cuts[i] || 0, en = S.cuts[i + 1] || S.dur, p = Math.min(1, Math.max(0, (t - st) / Math.max(.1, en - st)));
@@ -780,13 +774,13 @@ function drawScene(i, t, alpha, dx = 0, extraZoom = 1, main = true) {
     if (au.paused && main && !ATELIER) { const want = vidPos(m, i, t); if (Math.abs(m.el.currentTime - want) > .3) try { m.el.currentTime = want; } catch {} }
     cover(m.el, 1.02 * extraZoom, 0, 0, alpha);
   } else {
-    const dir = i % 2 ? 1 : -1, mv = S.move;
+    const dir = i % 2 ? 1 : -1, mv = S.move, [cz, cx, cy] = cadrage(i);
     if (mv === '3d' && prog && m.depth) {
       const A = .05 * S.depth, a = (p - .5) * Math.PI;
-      draw3D(m, (1.08 + p * .06) * extraZoom, Math.sin(a) * A * dir, Math.cos(a * 2) * A * .35, alpha);
+      draw3D(m, (1.08 + p * .06) * extraZoom * (1 + (cz - 1) * .5), Math.sin(a) * A * dir, Math.cos(a * 2) * A * .35, alpha);
     } else {
       const z = mv === 'out' ? 1.18 - p * .14 : mv === 'pan' ? 1.15 : 1.04 + p * .14, ox = mv === 'pan' ? dir * (p - .5) * W * .12 : 0;
-      cover(m.small, z * extraZoom, ox, mv === 'pan' ? 0 : -p * 10, alpha);
+      cover(m.small, z * cz * extraZoom, ox + cx * W * (cz - 1) / 2, (mv === 'pan' ? 0 : -p * 10) + cy * H * (cz - 1) / 2, alpha);
     }
   }
   g.restore();
@@ -854,7 +848,7 @@ function ecranVide(t) {
     vgPts = vgPts.filter(q => q.v > 0);
     for (const q of vgPts) { if (!au.paused) { q.x += q.vx; q.y += q.vy; q.vy += .02 * z; q.v -= .012; } g.fillStyle = `rgba(70,245,160,${q.v})`; g.beginPath(); g.arc(q.x, q.y, 1.6 * z, 0, Math.PI * 2); g.fill(); }
   }
-  g.fillStyle = 'rgba(238,244,241,.7)'; g.font = `600 ${Math.round(12 * z)}px Inter, sans-serif`; g.textAlign = 'center'; g.fillText('Ajoute ta première scène', W / 2, H - 40 * z);
+  g.fillStyle = 'rgba(238,244,241,.7)'; g.font = `600 ${Math.round(12 * z)}px Inter, sans-serif`; g.textAlign = 'center'; g.fillText('Ajoute une photo ou une vidéo', W / 2, H - 40 * z);
 }
 function wrapLines(txt, max) { const words = txt.split(' '), rows = []; let cur = ''; for (const w of words) { const tst = cur ? cur + ' ' + w : w; if (g.measureText(tst).width > max && cur) { rows.push(cur); cur = w; } else cur = tst; } rows.push(cur); return rows; }
 // Taille du texte réduite si un mot est plus large que l'image
@@ -924,9 +918,13 @@ function play(fromStart) {
 }
 function stop() { au.pause(); keepAwake(false); $('#pp').textContent = '▶'; $('#listen').textContent = '▶'; stopChants(); $('#bigplay').hidden = false; if (activeVideo) { activeVideo.pause(); activeVideo = null; } }
 $('#pp').onclick = () => au.paused ? play() : stop(); $('#bigplay').onclick = () => play(); au.onended = () => { stop(); if (rec) finishRec(); };
-$('#seek').oninput = e => { const t = e.target.value / 1000 * S.dur; try { au.currentTime = t; } catch {} draw(t); $('#time').textContent = `${fmt(t)} / ${fmt(S.dur)}`; };
+$('#seek').oninput = e => { const t = e.target.value / 1000 * S.dur; try { au.currentTime = t; } catch {} draw(t); $('#time').textContent = `${fmt(t)} / ${fmt(S.dur)}`; lsMaj(); };
+$('#lsSeek').oninput = e => { try { au.currentTime = S.from + e.target.value / 1000 * (endT() - S.from - .1); } catch {} lsMaj(); };
+// Gauche et droite : image d'avant, image d'après
+function sauterScene(d) { let i = sceneAt(Math.min(au.currentTime + .05, endT())) + d; i = Math.max(sceneBase(), Math.min(sceneAt(endT() - .1), i)); const t = Math.max(S.from, S.cuts[i] || 0) + .02; try { au.currentTime = t; } catch {} if (au.paused) draw(t + .3); $('#seek').value = Math.round(t / S.dur * 1000); $('#time').textContent = `${fmt(t)} / ${fmt(S.dur)}`; lsMaj(); }
+$('#sPrec').onclick = () => sauterScene(-1); $('#sSuiv').onclick = () => sauterScene(1);
 const redraw = () => { if (au.paused) draw(au.currentTime); };
-function lsMaj() { const D = Math.max(.1, endT() - S.from), x = Math.min(D, Math.max(0, au.currentTime - S.from)); $('#lsFill').style.width = (x / D * 100).toFixed(1) + '%'; $('#lsTime').textContent = `${fmt(x)} / ${fmt(D)}`; }
+function lsMaj() { const D = Math.max(.1, endT() - S.from), x = Math.min(D, Math.max(0, au.currentTime - S.from)); $('#lsSeek').value = Math.round(x / D * 1000); if (typeof syTemps === 'function') syTemps(); $('#lsTime').textContent = `${fmt(x)} / ${fmt(D)}`; }
 
 /* ================= PELLICULE ================= */
 function thumb(m) { const c = document.createElement('canvas'); c.width = 70; c.height = 100; const x = c.getContext('2d'), el = m.type === 'video' ? m.el : m.small, iw = el.videoWidth || el.width, ih = el.videoHeight || el.height; if (iw) { const s = Math.max(70 / iw, 100 / ih); x.drawImage(el, (70 - iw * s) / 2, (100 - ih * s) / 2, iw * s, ih * s); } return c; }
@@ -934,76 +932,65 @@ function renderReel() {
   const r = $('#reel'); r.innerHTML = '';
   S.media.forEach((m, i) => {
     const d = document.createElement('div'); d.className = 'clipc' + (i === S.sel ? ' sel' : '');
-    const th = document.createElement('button'); th.type = 'button'; th.className = 'th'; th.setAttribute('aria-label', 'Régler la scène ' + (i + 1)); th.append(thumb(m));
-    const bd = document.createElement('span'); bd.className = 'bd'; bd.textContent = m.type === 'video' ? (m.anim ? 'animée' : 'vidéo') : 'photo';
-    const n = document.createElement('div'); n.className = 'n'; n.textContent = 'Scène ' + (i + 1);
-    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Retirer la scène ' + (i + 1));
-    x.onclick = ev => { ev.stopPropagation(); const k = S.media.indexOf(m); if (k < 0 || !confirm('Retirer la scène ' + (k + 1) + ' du clip ?')) return; const gone = S.media.splice(k, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } S.sel = -1; renderReel(); redraw(); saveMedia(); };
-    const acts = document.createElement('div'); acts.className = 'acts';
-    const ic = (t, lbl, k, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', lbl); b.dataset.act = f; b.onclick = ev => { ev.stopPropagation(); ouvrirScene(i, k, f); }; acts.append(b); };
-    if (m.type === 'img') { ic('✏️', 'Modifier avec l\'IA', 1, 'modif'); ic('🎬', 'Animer la photo', 1, 'anim'); } else ic('✂️', 'Régler la vidéo', 1, '');
-    ic('🎤', 'Synchro labiale', 2, '');
-    th.onclick = () => ouvrirScene(i, 1, '');
-    d.append(th, bd, n, x, acts); r.append(d);
+    const th = document.createElement('button'); th.type = 'button'; th.className = 'th'; th.setAttribute('aria-label', (m.type === 'video' ? 'Vidéo ' : 'Photo ') + (i + 1)); th.append(thumb(m));
+    const bd = document.createElement('span'); bd.className = 'bd'; bd.textContent = '🎥'; bd.hidden = m.type !== 'video';
+    const n = document.createElement('div'); n.className = 'n'; n.textContent = i + 1;
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Retirer l\'image ' + (i + 1));
+    x.onclick = ev => { ev.stopPropagation(); const k = S.media.indexOf(m); if (k < 0 || !confirm('Retirer cette image du clip ?')) return; const gone = S.media.splice(k, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } S.sel = -1; renderReel(); redraw(); saveMedia(); };
+    th.onclick = () => choisirScene(S.sel === i ? -1 : i);
+    d.append(th, bd, n, x); r.append(d);
   });
-  const vide = (fantome) => { const a = document.createElement('label'); a.className = 'addc' + (fantome ? ' ghost' : ''); a.setAttribute('aria-label', 'Ajouter une scène'); a.innerHTML = '<span>+</span><input type="file" accept="image/*,video/*" multiple>'; a.querySelector('input').onchange = e => importMedia(e.target.files); const w = document.createElement('div'); w.className = 'clipc addw'; const n = document.createElement('div'); n.className = 'n'; n.textContent = fantome ? '' : 'Ajouter'; w.append(a, n); r.append(w); return w; };
-  vide(false); for (let k = S.media.length + 1; k < 3; k++) vide(true);
-  const c = $('#scCount'); if (c) c.textContent = S.media.length ? S.media.length + (S.media.length > 1 ? ' scènes' : ' scène') : '';
+  const a = document.createElement('label'); a.className = 'addc'; a.setAttribute('aria-label', 'Ajouter une photo ou une vidéo'); a.innerHTML = '<span>+</span><input type="file" accept="image/*,video/*" multiple>'; a.querySelector('input').onchange = e => { mark('photos'); importMedia(e.target.files).finally(() => mark(null)); };
+  const w = document.createElement('div'); w.className = 'clipc addw'; w.append(a); r.append(w);
+  $('#scActs').hidden = !S.media[S.sel]; renderAvance(); stepsUI();
   const h = $('#scHint'); if (h) h.hidden = S.media.length > 0;
 }
 /* Feuille d'une scène : 1. Modifier  →  2. Synchro labiale. On avance dans l'ordre avec « Continuer ». */
-let scEtape = 1;
-function ouvrirScene(i, k, action) {
-  if (!S.media[i]) return;
-  S.sel = i; renderReel();
+// Toucher un carré : on voit l'image à son moment, avec les boutons pour la déplacer, la modifier ou la retirer
+function choisirScene(i) {
+  S.sel = S.media[i] ? i : -1; renderReel(); if (S.sel < 0) return;
   const k0 = S.cuts.findIndex((c, j) => j >= sceneBase() && mediaIdx(j) === i); if (k0 >= 0 && au.paused) { const tk = Math.max(S.from, S.cuts[k0]) + .4; try { au.currentTime = tk; } catch {} draw(tk); }
-  scEtape = k; majEtapeScene(); openSheet('shScene');
-  if (action === 'modif') { const b = $('#scRt'); if (b) b.click(); }
-  if (action === 'anim') { const b = $('#rwMove'); if (b) b.click(); }
 }
-function majEtapeScene() {
-  const m = S.media[S.sel]; if (!m) return;
-  $('#scTitre').textContent = `Scène ${S.sel + 1} · ${m.type === 'video' ? 'vidéo' : 'photo'}`;
-  document.querySelectorAll('#scSteps li').forEach(li => { const k = +li.dataset.k; li.className = k === scEtape ? 'cur' : k < scEtape ? 'ok' : ''; });
-  $('#scP1').hidden = scEtape !== 1; $('#scP2').hidden = scEtape !== 2;
-  $('#scPrev').hidden = scEtape === 1; $('#scNext').textContent = scEtape === 1 ? 'Continuer →' : 'Terminer ✓';
-  if (scEtape === 1) renderSel(); else renderChant();
+function miniatures(box, liste, choisi, clic) { box.innerHTML = ''; liste.forEach(m => { const b = document.createElement('button'); b.type = 'button'; b.className = m === choisi ? 'on' : ''; b.setAttribute('aria-label', (m.type === 'video' ? 'Vidéo ' : 'Photo ') + (S.media.indexOf(m) + 1)); b.setAttribute('aria-pressed', m === choisi); b.append(thumb(m)); b.onclick = () => clic(m); box.append(b); }); }
+function renderAvance() {
+  if ($('#shAvance').hidden) return;
+  if (!S.media[S.sel] && S.media.length) S.sel = 0;
+  miniatures($('#avScenes'), S.media, S.media[S.sel], m => { S.sel = S.media.indexOf(m); renderReel(); }); renderSel();
 }
-$('#scNext').onclick = () => {
-  if (scEtape === 1) { scEtape = 2; majEtapeScene(); $('#shScene .sh-in').scrollTop = 0; return; }
-  const i = S.sel; closeSheets();
-  const tuiles = $('#reel').children, suiv = tuiles[Math.min(i + 1, tuiles.length - 1)];
-  if (suiv) { suiv.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); suiv.classList.add('next'); setTimeout(() => suiv.classList.remove('next'), 2200); }
-};
-$('#scPrev').onclick = () => { scEtape = 1; majEtapeScene(); };
+const voisin = d => { const k = S.sel, j = k + d; if (!S.media[k] || !S.media[j]) return; [S.media[k], S.media[j]] = [S.media[j], S.media[k]]; S.sel = j; renderReel(); redraw(); saveMedia(); };
+$('#scG').onclick = () => voisin(-1); $('#scD').onclick = () => voisin(1);
+$('#scMod').onclick = () => openSheet('shAvance');
+$('#scX').onclick = () => { const t = $('#reel').children[S.sel]; if (t) t.querySelector('.x').click(); };
 function renderSel() {
-  const m = S.media[S.sel], p = $('#selPanel'); if (!m) { p.innerHTML = '<p class="hint">Touche une scène pour la régler.</p>'; return; }
+  const m = S.media[S.sel], p = $('#selPanel'); if (!m) { p.innerHTML = '<p class="hint">Ajoute d\'abord une photo ou une vidéo.</p>'; return; }
   p.innerHTML = `
     ${m.type === 'video' ? `<div><span class="lbl">Vitesse</span><div class="seg" id="spSeg">${[.5, 1, 1.5, 2].map(v => `<button data-v="${v}" class="${v === m.speed ? 'on' : ''}">${v === .5 ? 'Ralenti' : v === 1 ? 'Normale' : '×' + v}</button>`).join('')}</div></div>
     <div><span class="lbl">Début de la vidéo</span><div class="sl"><input type="range" id="offR" min="0" max="${Math.max(0, (m.el.duration || 1) - 1).toFixed(1)}" step=".1" value="${m.offset}"><output id="offO">${m.offset.toFixed(1)} s</output></div></div>` : ''}
     ${m.type === 'img' ? `<div class="rounds"><button class="rnd" id="scRt" type="button"><i>✏️</i><span>Modifier avec l'IA</span></button><button class="rnd" id="rwMove" type="button"><i>🎬</i><span>Animer la photo</span></button></div>
+    <div class="scrt" id="animBox" hidden><textarea class="field" id="animTxt" maxlength="300" placeholder="Ce qui doit bouger : il marche vers nous, la fumée monte… (facultatif)"></textarea><button class="go small" id="animGo" type="button">🎬 Animer cette photo</button></div>
     <div class="scrt" id="scRtBox" hidden><div class="wandf"><textarea class="field" id="scRtTxt" maxlength="400" placeholder="Ce que l'IA doit changer : décor, lumière, ambiance…"></textarea><button class="wandb" data-wand="scRtTxt" data-pour="modif" type="button" aria-label="L'IA invente une idée">🪄</button></div>
       <div class="seg" id="scRtForce"><button data-v=".4" type="button">Un peu</button><button class="on" data-v=".6" type="button">Moyen</button><button data-v=".8" type="button">Beaucoup</button></div>
       <p class="hint">Ta photo est remplacée dans la scène, et tu pourras revenir à l'originale. La version gratuite est un peu moins nette.</p>
       <button class="go small" id="scRtGo" type="button">Modifier cette photo</button><div class="info" id="scRtMsg" hidden></div></div>` : ''}
     ${m.orig ? '<button class="btn" id="scOrig" type="button" style="width:100%">↩︎ Revenir à la photo d\'origine</button>' : ''}
-    <div class="row"><button class="btn" id="mvL">◀ Plus tôt</button><button class="btn" id="mvR">Plus tard ›</button><button class="btn red" id="del">Supprimer</button></div>`;
+    <div class="row"><button class="btn" id="mvL">◀ Plus tôt</button><button class="btn" id="mvR">⏩ Plus tard</button><button class="btn red" id="del">Supprimer</button></div>`;
   const sp = $('#spSeg'); if (sp) sp.onclick = e => { const b = e.target.closest('button'); if (!b) return; m.speed = +b.dataset.v; renderSel(); saveMedia(); };
   const off = $('#offR'); if (off) off.oninput = e => { m.offset = +e.target.value; $('#offO').textContent = m.offset.toFixed(1) + ' s'; saveMedia(); try { m.el.currentTime = m.offset; } catch {} setTimeout(redraw, 120); };
-  const swap = d => { const k = S.media.indexOf(m), j = k + d; if (k < 0 || j < 0 || j >= S.media.length) return; [S.media[k], S.media[j]] = [S.media[j], S.media[k]]; S.sel = j; renderReel(); majEtapeScene(); redraw(); saveMedia(); };
-  const mv = $('#rwMove'); if (mv) mv.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord'); openSheet('shCompte'); return; } rwBouger(m); };
-  const sr = $('#scRt'); if (sr) sr.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord'); openSheet('shCompte'); return; } $('#scRtBox').hidden = false; sr.classList.add('on'); setTimeout(() => $('#scRtTxt').focus(), 200); };
+  const swap = d => { const k = S.media.indexOf(m), j = k + d; if (k < 0 || j < 0 || j >= S.media.length) return; [S.media[k], S.media[j]] = [S.media[j], S.media[k]]; S.sel = j; renderReel(); renderAvance(); redraw(); saveMedia(); };
+  const mv = $('#rwMove'); if (mv) mv.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord'); openSheet('shCompte'); return; } $('#animBox').hidden = !$('#animBox').hidden; $('#scRtBox').hidden = true; mv.classList.toggle('on', !$('#animBox').hidden); };
+  const ag = $('#animGo'); if (ag) ag.onclick = () => rwBouger(m, $('#animTxt').value.trim());
+  const sr = $('#scRt'); if (sr) sr.onclick = () => { if (!ses.get()) { toast('Connecte-toi d\'abord'); openSheet('shCompte'); return; } $('#scRtBox').hidden = false; $('#animBox').hidden = true; sr.classList.add('on'); setTimeout(() => $('#scRtTxt').focus(), 200); };
   let force = .6; const fs = $('#scRtForce'); if (fs) fs.onclick = e => { const b = e.target.closest('button'); if (!b) return; force = +b.dataset.v; fs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   const rg = $('#scRtGo'); if (rg) rg.onclick = () => retoucherScene(S.sel, $('#scRtTxt').value.trim(), force);
   const og = $('#scOrig'); if (og) og.onclick = () => {
     if (!confirm('Remettre la photo d\'origine ? La version créée par l\'IA sera retirée.')) return;
     const m2 = addPhoto(m.orig, m.name.replace(/ 🎬$/, ''), '', false); S.media.pop(); const k = S.media.indexOf(m); if (k < 0) return;
     if (m.type === 'video') { m.el.pause(); if (m.el.src.startsWith('blob:')) URL.revokeObjectURL(m.el.src); }
-    S.media[k] = m2; renderReel(); majEtapeScene(); redraw(); saveMedia(); toast('Photo d\'origine remise');
+    S.media[k] = m2; renderReel(); renderAvance(); redraw(); saveMedia(); toast('Photo d\'origine remise');
   };
   brancherBaguettes(p);
   $('#mvL').onclick = () => swap(-1); $('#mvR').onclick = () => swap(1);
-  $('#del').onclick = () => { const k = S.media.indexOf(m); if (k < 0 || !confirm('Supprimer cette scène ?')) return; const gone = S.media.splice(k, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } closeSheets(); renderReel(); redraw(); saveMedia(); };
+  $('#del').onclick = () => { const k = S.media.indexOf(m); if (k < 0 || !confirm('Retirer cette image du clip ?')) return; const gone = S.media.splice(k, 1)[0]; if (gone && gone.type === 'video') { gone.el.pause(); if (gone.el.src.startsWith('blob:')) URL.revokeObjectURL(gone.el.src); gone.el.removeAttribute('src'); gone.el.load(); } closeSheets(); renderReel(); redraw(); saveMedia(); };
 }
 const MAX_MEDIAS = 60, nbMedias = () => S.media.filter(m => !m.demo).length;
 const placeMedias = () => Math.max(0, MAX_MEDIAS - nbMedias());
@@ -1012,7 +999,7 @@ async function importMedia(files) {
   if (S.media.every(m => m.demo)) S.media = [];
   const place = Math.min(40, placeMedias()), plein = files.length > place && place < 40;
   const enTrop = Math.max(0, files.length - place); files = files.slice(0, place);
-  if (!files.length) { const t = `⚠️ ${MAX_MEDIAS} photos ou vidéos au plus par clip : ton clip est complet. Retire une scène pour en ajouter une autre.`; $('#scAlerte').hidden = false; $('#scAlerte').textContent = t; toast(t); return; }
+  if (!files.length) { const t = `⚠️ ${MAX_MEDIAS} photos ou vidéos au plus par clip : ton clip est complet. Retire une image pour en ajouter une autre.`; $('#scAlerte').hidden = false; $('#scAlerte').textContent = t; toast(t); return; }
   const toDepth = [], rates = [], lourdes = []; let nbOk = 0;
   for (const f of files) {
     if (f.size > 400e6) { rates.push(f.name + ' (plus de 400 Mo)'); continue; }
@@ -1024,12 +1011,11 @@ async function importMedia(files) {
       S.media.push({ type: 'video', el: v, name: f.name, speed: 1, offset: 0, file: f }); nbOk++; if (f.size > 45e6) lourdes.push(f);
     } else { const im = new Image(); await new Promise(r => { im.onload = r; im.onerror = r; im.src = url; }); if (im.naturalWidth) { const m = addPhoto(im, f.name, '', false); m.pending = true; toDepth.push(m); nbOk++; } else rates.push(f.name); URL.revokeObjectURL(url); im.src = ''; }
   }
-  const premier = S.media.length - nbOk; S.sel = -1; renderReel();
+  S.sel = -1; renderReel();
   if (nbOk > 0) { window.scrollTo({ top: 0, behavior: 'smooth' }); toast(`✅ ${nbOk} ${nbOk > 1 ? 'photos ou vidéos ajoutées' : 'photo ou vidéo ajoutée'} au clip`); const r = $('#reel'); setTimeout(() => r.scrollTo({ left: r.scrollWidth, behavior: 'smooth' }), 400); }
   const al = [enTrop ? (plein ? `⚠️ ${MAX_MEDIAS} photos ou vidéos au plus par clip : ${enTrop} n'${enTrop > 1 ? 'ont' : 'a'} pas été ajoutée${enTrop > 1 ? 's' : ''}.` : `⚠️ 40 photos ou vidéos à la fois : ${enTrop} n'${enTrop > 1 ? 'ont' : 'a'} pas été ajoutée${enTrop > 1 ? 's' : ''}. Ajoute-les ensuite.`) : '', rates.length ? `⚠️ Pas ajouté, illisible : ${rates.slice(0, 3).join(', ')}${rates.length > 3 ? ` et ${rates.length - 3} autres` : ''}.` : '', lourdes.length ? `⚠️ ${lourdes.map(f => f.name + ' (' + Math.round(f.size / 1e6) + ' Mo)').slice(0, 3).join(', ')} : vidéo trop lourde pour l'atelier (45 Mo maximum). Le clip se fera sur ton téléphone, appli ouverte. Raccourcis-la dans Photos pour l'éviter.` : ''].filter(Boolean).join(' ');
   $('#scAlerte').hidden = !al; $('#scAlerte').textContent = al;
   saveMedia(); redraw();
-  if (nbOk === 1 && !al && wstep === 2 && S.media[premier]) setTimeout(() => ouvrirScene(premier, 1, ''), 500);
   if (S.move !== '3d') toDepth.length = 0; // la 3D ne se calcule que si le mouvement 3D est choisi (téléphone plus fluide)
   for (let k = 0; k < toDepth.length; k++) { busy(`L'IA transforme tes photos en 3D… ${k + 1}/${toDepth.length}`); await makeDepth(toDepth[k]); toDepth[k].pending = false; renderReel(); renderSel(); redraw(); if (depthFailed) break; }
   toDepth.forEach(m => m.pending = false); if (!depthFailed) busy(''); renderReel();
@@ -1077,7 +1063,7 @@ function syncNote() {
   i.hidden = false;
   i.textContent = S.sync.length === lines.length ? `✓ ${S.sync.length} lignes calées sur la musique. Tu peux corriger les mots, garde juste le même nombre de lignes.` : `⚠ Tu as ${lines.length} lignes au lieu de ${S.sync.length} : le calage est en pause. Remets ${S.sync.length} lignes ou relance l'IA.`;
 }
-$('#lyrics').addEventListener('input', () => { S.parMain = !!$('#lyrics').value.trim(); syncNote(); }); // écrit ou corrigé par le client : on n'y touche plus
+$('#lyrics').addEventListener('input', () => { S.sansParoles = false; S.parMain = !!$('#lyrics').value.trim(); syncNote(); }); // écrit ou corrigé par le client : on n'y touche plus
 const parolesClient = () => !!S.parMain && !!$('#lyrics').value.trim();
 async function resample16k(buf, from, to) {
   const len = Math.max(1, Math.round((to - from) * 16000));
@@ -1203,7 +1189,7 @@ async function melodie(body, ms) {
   if (r.ok && (j.statut || j.fini)) return j; // F7 : l'état d'une création, même ratée, est une réponse normale : c'est l'appelant qui l'annonce
   if (!r.ok || j.erreur) throw Object.assign(new Error(j.erreur || 'Erreur, réessaie.'), { manquants: j.manquants === true }); return j;
 }
-const msg = (id, t, warn) => { const e = $(id); e.hidden = !t; e.textContent = t || ''; };
+const msg = (id, t) => { const e = $(id); if (!e) return; e.hidden = !t; e.textContent = t || ''; };
 async function iaUI() {
   const s = ses.get(); $('#iaLogin').hidden = !!s; $('#iaTools').hidden = !s; $('#autoLogin').hidden = !!s; $('#imgLogin').hidden = !!s; $('#iaOut').hidden = !s; if (!s) { COMPTE = null; $('#cpMel').hidden = true; } else if (!COMPTE) chargerCompte(); accueilUI();
   $('#cpMoi').hidden = !s; if (s) $('#cpMoi').innerHTML = `<span class="lbl">👤 Connecté</span><b>${esc(s.email || '')}</b>`; if (s) { $('#iaWho').textContent = 'Connecté : ' + (s.email || ''); rwSolde(); }
@@ -1282,7 +1268,7 @@ async function dessin(idee) {
   finally { $('#iaDraw').disabled = $('#iaFromLyrics').disabled = false; }
 }
 $('#iaDraw').onclick = () => dessin($('#iaIdee').value.trim());
-$('#iaFromLyrics').onclick = () => { const l = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean); if (!l.length) { msg('#iaDrawMsg', 'Écris d\'abord des paroles (étape Style → Paramètres avancés → Paroles).'); return; } const k = S.media.filter(m => /^IA/.test(m.name)).length % l.length; dessin(`scene illustrating the lyric "${l[k]}", song "${$('#title').value.trim()}"`); };
+$('#iaFromLyrics').onclick = () => { const l = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean); if (!l.length) { msg('#iaDrawMsg', 'Écris d\'abord des paroles (Modifier avancé → Paroles).'); return; } const k = S.media.filter(m => /^IA/.test(m.name)).length % l.length; dessin(`scene illustrating the lyric "${l[k]}", song "${$('#title').value.trim()}"`); };
 $('#iaSearch').onclick = async () => {
   const q = $('#iaQ').value.trim(); if (q.length < 2) { msg('#iaQMsg', 'Écris ce que tu cherches.'); return; }
   $('#iaSearch').disabled = true; msg('#iaQMsg', 'Recherche…'); $('#iaFound').innerHTML = '';
@@ -1295,47 +1281,28 @@ $('#iaSearch').onclick = async () => {
   finally { $('#iaSearch').disabled = false; }
 };
 /* Retouche d'une photo par l'IA */
-let rtSrc = null, rtForce = .6;
-seg('#rtForce', v => { rtForce = +v; });
-function rtShow(c, label) { rtSrc = c; $('#rtPrev').innerHTML = ''; const b = document.createElement('button'); b.type = 'button'; b.disabled = true; b.innerHTML = `<img src="${c.toDataURL('image/jpeg', .8)}" alt="Photo à modifier">`; $('#rtPrev').append(b); msg('#rtMsg', label); }
 function toSquare512(el) { const iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height, k = Math.min(1, 512 / Math.max(iw, ih)), c = document.createElement('canvas'); c.width = Math.round(iw * k / 8) * 8 || 8; c.height = Math.round(ih * k / 8) * 8 || 8; c.getContext('2d').drawImage(el, 0, 0, c.width, c.height); return c; }
-$('#rtFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.src = u; await new Promise(r => { im.onload = r; im.onerror = r; }); URL.revokeObjectURL(u); if (!im.naturalWidth) { msg('#rtMsg', 'Photo illisible.'); return; } rtShow(toSquare512(im), 'Photo prête. Écris ce que l\'IA doit changer.'); };
-$('#rtScene').onclick = () => { const m = S.media[S.sel] || S.media.find(x => x.type === 'img'); if (!m || m.type !== 'img') { msg('#rtMsg', 'Touche d\'abord une photo dans la pellicule (pas une vidéo).'); return; } rtShow(toSquare512(m.small), 'Scène ' + (S.sel + 1) + ' prête. Écris ce que l\'IA doit changer.'); };
-$('#rtGo').onclick = async () => {
-  const t = $('#rtTxt').value.trim();
-  if (!rtSrc) { msg('#rtMsg', 'Choisis d\'abord une photo.'); return; }
-  if (t.length < 3) { msg('#rtMsg', 'Écris ce que l\'IA doit changer.'); return; }
-  $('#rtGo').disabled = true; msg('#rtMsg', 'L\'IA modifie ta photo… (20 à 60 secondes)');
-  try {
-    if ($('#rwOn').checked) { try { if (await rwImage(t, rtSrc.toDataURL('image/jpeg', .9), '#rtMsg', '#rtOut', 'Retouche')) return; } catch (e) { toast(e.message); } msg('#rtMsg', 'IA gratuite : l\'IA modifie ta photo…'); }
-    const j = await melodie({ action: 'retouche', image: rtSrc.toDataURL('image/jpeg', .85), consigne: t, force: rtForce });
-    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Photo modifiée : ' + t); b.innerHTML = `<img src="${esc(j.url)}" alt="">`;
-    b.onclick = () => addRemote(j.url, 'Retouche', b); $('#rtOut').prepend(b);
-    msg('#rtMsg', 'C\'est prêt ! Elle est ajoutée au clip. Pas satisfait ? Change la phrase ou la force et recommence.'); addRemote(j.url, 'Retouche', b);
-  } catch (e) { msg('#rtMsg', e.message); }
-  finally { $('#rtGo').disabled = false; }
-};
-async function retoucherScene(i, consigne, force) {
+async function retoucherScene(i, consigne, force, zone = '#scRtMsg') {
   const m = S.media[i]; if (!m || m.type !== 'img') return;
   if (besoinConnexion()) return;
-  if (consigne.length < 3) { msg('#scRtMsg', 'Écris ce que l\'IA doit changer, ou touche la baguette 🪄 pour une idée.'); return; }
-  const go = $('#scRtGo'); go.disabled = true;
+  if (consigne.length < 3) { msg(zone, 'Écris ce que l\'IA doit changer, ou touche la baguette 🪄 pour une idée.'); return; }
+  const go = $('#scRtGo'); if (go) go.disabled = true;
   try {
     let url = null, tache = null;
     if ($('#rwOn').checked && await rwAccord('image', 'Modifier cette photo avec la qualité ChatGPT.')) {
       const d = await melodie({ action: 'rw_image', texte: consigne, image: m.small.toDataURL('image/jpeg', .9), sens: sensFmt() });
       tache = d.tache; rwTaches.ajoute({ id: d.tache, t: 'image', nom: m.name, scene: true });
-      url = await rwAttendre(d.tache, p => msg('#scRtMsg', `Qualité ChatGPT : l'IA modifie ta photo… ${p ? p + ' %' : ''}`));
+      url = await rwAttendre(d.tache, p => msg(zone, `Qualité ChatGPT : l'IA modifie ta photo… ${p ? p + ' %' : ''}`));
     } else {
-      msg('#scRtMsg', 'L\'IA modifie ta photo… (20 à 60 secondes)');
+      msg(zone, 'L\'IA modifie ta photo… (20 à 60 secondes)');
       url = (await melodie({ action: 'retouche', image: toSquare512(m.small).toDataURL('image/jpeg', .85), consigne, force })).url;
     }
     let im; try { im = await loadRemote(url); } catch (e) { throw tache ? new Error(PAS_RECU) : e; }
     const k = S.media.indexOf(m); if (tache) rwTaches.retire(tache); if (k < 0) return;
     const m2 = addPhoto(im, m.name, '', false); S.media.pop(); m2.orig = m.orig || m.small; m2._orig = m._orig; S.media[k] = m2;
-    renderReel(); if (!$('#shScene').hidden && S.sel === k) renderSel(); redraw(); saveMedia();
-    msg('#scRtMsg', '✅ Photo modifiée dans la scène. Pas satisfait ? Change la phrase et recommence.');
-  } catch (e) { msg('#scRtMsg', e.message); }
+    renderReel(); renderAvance(); redraw(); saveMedia();
+    msg(zone, '✅ Photo modifiée dans la scène. Pas satisfait ? Change la phrase et recommence.');
+  } catch (e) { msg(zone, e.message); }
   finally { const g2 = $('#scRtGo'); if (g2) g2.disabled = false; }
 }
 /* Runway (payant) : crédit vérifié, question avant chaque dépense, repli sur l'IA gratuite */
@@ -1407,67 +1374,87 @@ async function rwVideoDans(url, nom) {
   const m = { type: 'video', el: v, name: nom + ' 🎬', speed: 1, offset: 0, file: f, anim: true };
   const i = S.media.findIndex(x => x.name === nom);
   if (i >= 0) { const av = S.media[i]; if (av.type === 'img') { m.orig = av.orig || av.small; m._orig = av._orig; } S.media[i] = m; } else { if (S.media.every(x => x.demo)) S.media = []; if (!placeMedias()) { toast(`⚠️ ${MAX_MEDIAS} photos ou vidéos au plus par clip : retire une scène pour ajouter celle-ci.`); return; } S.media.push(m); }
-  renderReel(); if (!$('#shScene').hidden) majEtapeScene(); redraw(); saveMedia(); toast('✅ Ta photo bouge ! La scène est devenue une vidéo');
+  renderReel(); renderAvance(); redraw(); saveMedia(); toast('✅ Ta photo bouge ! La scène est devenue une vidéo');
 }
 /* L'artiste chante : sa photo devient un avatar, qui chante le passage de chaque scène choisie */
 let chantPret = false; try { chantPret = localStorage.getItem('melody_chant') === '1'; } catch {}
-async function photoArtiste(f) { const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(f); }); const c = document.createElement('canvas'), k = Math.min(1, 1024 / Math.max(im.width, im.height)); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c; }
-$('#chPhoto').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || besoinConnexion()) return; try { await preparerArtiste(await photoArtiste(f), '#chMsg'); } catch (err) { msg('#chMsg', err.message); } };
-async function preparerArtiste(c, zone) {
+async function preparerArtiste(c, dire) {
   {
-    msg(zone, '🎤 Préparation du visage de l\'artiste… (environ 1 minute)');
+    dire('Préparation du visage… (environ 1 minute)');
     await melodie({ action: 'chant_avatar', image: c.toDataURL('image/jpeg', .9) });
     for (let k2 = 0; k2 < 60; k2++) {
       await new Promise(r => setTimeout(r, 4000));
       const j = await melodie({ action: 'chant_avatar_etat' });
-      if (j.statut === 'READY') { chantPret = true; try { localStorage.setItem('melody_chant', '1'); } catch {} msg(zone, '✅ Le visage de l\'artiste est prêt.'); if (!$('#shScene').hidden && scEtape === 2) renderChant(); return; }
+      if (j.statut === 'READY') { chantPret = true; try { localStorage.setItem('melody_chant', '1'); } catch {} return; }
       if (j.statut === 'FAILED') throw new Error('Runway n\'a pas accepté cette photo' + (j.raison ? ' : ' + j.raison : '') + '. Essaie une photo de face, bien éclairée.');
     }
     throw new Error('La préparation prend trop de temps, réessaie.');
   }
 }
-/* Étape 2 de la scène : choisir le moment exact de la chanson */
-let chDur = 5;
-seg('#chD', v => { chDur = +v; majMoment(); });
-function majMoment() { const r = $('#chT'); const t = +r.value; $('#chTO').textContent = fmt(t) + ' → ' + fmt(Math.min(endT(), t + chDur)); $('#chGo').textContent = `🎤 Faire chanter l'artiste · ${Math.ceil(chDur / 5 * P().chant_5s)} crédits`; }
-function renderChant() {
-  const m = S.media[S.sel], f = $('#chFace'); if (!m) return;
-  f.innerHTML = chantPret
-    ? `<div class="face ok"><b>✅ Visage de l'artiste prêt</b><small>Tu peux en choisir un autre :</small></div>`
-    : `<div class="face"><b>1. Le visage de l'artiste</b><small>Une photo de face, bien éclairée.</small></div>`;
-  f.insertAdjacentHTML('beforeend', `<div class="row">${m.type === 'img' ? '<button class="btn" id="chCette" type="button" style="flex:1">Utiliser cette photo</button>' : ''}<label class="btn" style="flex:1"><input accept="image/*" hidden id="chAutre" type="file">Choisir une photo</label></div><div class="info" id="chMsg3" hidden></div>`);
-  const ce = $('#chCette'); if (ce) ce.onclick = async () => { if (besoinConnexion()) return; try { await preparerArtiste(m.small, '#chMsg3'); } catch (e) { msg('#chMsg3', e.message); } };
-  $('#chAutre').onchange = async e => { const x = e.target.files[0]; e.target.value = ''; if (!x || besoinConnexion()) return; try { await preparerArtiste(await photoArtiste(x), '#chMsg3'); } catch (er) { msg('#chMsg3', er.message); } };
-  const r = $('#chT'), i = S.sel, k0 = S.cuts.findIndex((c, j) => j >= sceneBase() && mediaIdx(j) === i);
-  r.min = S.from.toFixed(1); r.max = Math.max(S.from, endT() - 3).toFixed(1);
-  if (!r.dataset.scene || +r.dataset.scene !== i) { r.value = (k0 >= 0 ? Math.min(+r.max, Math.max(S.from, S.cuts[k0])) : S.from).toFixed(1); r.dataset.scene = i; }
-  r.oninput = () => { majMoment(); if (au.paused) { try { au.currentTime = +r.value; } catch {} draw(+r.value); } };
-  majMoment();
+/* ASSEMBLER : on valide un début, puis une fin, puis la synchro. Plusieurs synchros se préparent l'une après l'autre. */
+const sy = { debut: null, fin: null, visage: null, file: [], ecoute: 0 };
+const syPrepares = () => { try { return localStorage.getItem('melody_visage') || ''; } catch { return ''; } };
+const syCle = m => PROJ + '|' + (m && m.name);
+const syVisage = m => m.type === 'img' ? m.small : m.orig; // une photo animée garde son original : il peut toujours chanter
+const syPhotos = () => S.media.filter(m => !m.demo && syVisage(m));
+const syPrix = (a, b) => Math.ceil((b - a) / 5 * P().chant_5s);
+const syReste = () => sy.file.filter(x => x.etat !== 'rate').length;
+function syTemps() {
+  if (wstep !== 3) return; const t = Math.max(S.from, Math.min(endT(), au.currentTime));
+  if (sy.debut === null) $('#syGo').textContent = `Valider le début · ${fmt(t)}`;
+  else if (sy.fin === null) { $('#syGo').textContent = `Valider la fin · ${fmt(t)}`; $('#syGo').disabled = t - sy.debut < 3; }
 }
-let ecouteT = 0;
-// Amène un message bien en vue : ni sous le titre, ni derrière les boutons du bas
-const voirMsg = id => { const e = $(id); if (e && !e.hidden) e.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
-$('#chEcoute').onclick = () => { if (!S.userMusic) { toast('Choisis d\'abord ta musique'); return; } clearTimeout(ecouteT); if (!au.paused) { stop(); return; } const t = +$('#chT').value; try { au.currentTime = t; } catch {} play(); ecouteT = setTimeout(stop, chDur * 1000); };
-$('#chGo').onclick = () => { const m = S.media[S.sel]; if (m) chanterMoment(m, +$('#chT').value, chDur); };
-async function chanterMoment(m, debut, dur) {
-  if (besoinConnexion()) return;
-  if (!chantPret) { msg('#chMsg2', ''); msg('#chMsg3', 'Choisis d\'abord le visage de l\'artiste : touche un des deux boutons ci-dessus.'); voirMsg('#chFace'); return; }
-  if (!S.buf) { toast('Choisis d\'abord ta musique'); return; }
-  dur = Math.max(3, Math.min(30, Math.min(dur, endT() - debut)));
-  const credits = Math.ceil(dur / 5 * P().chant_5s);
-  if (!(await accord(credits, `Faire chanter l'artiste de ${fmt(debut)} à ${fmt(debut + dur)}.`))) return;
-  const go = $('#chGo'); go.disabled = true;
+function renderSync() {
+  if (wstep !== 3) return;
+  const l = syPhotos(); if (!l.includes(sy.visage)) sy.visage = l.find(m => syPrepares() === syCle(m)) || l[0] || null;
+  $('#syBox').hidden = !l.length || sy.debut !== null; miniatures($('#syVisages'), l, sy.visage, m => { sy.visage = m; renderSync(); });
+  const pret = sy.fin !== null;
+  $('#syAide').textContent = !l.length ? 'Ajoute une photo de face de l\'artiste à l\'étape Clip pour le faire chanter. Sinon, termine ton clip.'
+    : sy.debut === null ? 'Choisis une photo de face. Lance la musique, et valide au moment où il doit commencer à chanter.'
+    : !pret ? `Début à ${fmt(sy.debut)} ✓ Avance jusqu'à la fin du passage, puis valide (entre 3 et 30 secondes).`
+    : `Il chante de ${fmt(sy.debut)} à ${fmt(sy.fin)}.`;
+  $('#syQui').hidden = !l.length; $('#syGo').hidden = !l.length || pret; $('#syGo').disabled = false; $('#syPret').hidden = sy.debut === null; $('#syEcoute').hidden = !pret; $('#syOk').hidden = !pret;
+  if (pret) $('#syOk').textContent = `✅ Valider cette synchro · ${syPrix(sy.debut, sy.fin)} crédits`;
+  const box = $('#syListe'); box.innerHTML = ''; // une synchro ratée se relance sans refaire le début et la fin
+  const ligne = (t, d, etat, suppr, ic, encore) => { const e = document.createElement('div'); e.className = 'it'; e.innerHTML = `<span class="pi">${ic}</span><span><b>${fmt(t)} → ${fmt(t + d)}</b><small>${esc(etat)}</small></span>`; if (encore) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '🔁'; b.setAttribute('aria-label', 'Réessayer cette synchro'); b.onclick = encore; e.append(b); } if (suppr) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '🗑️'; b.setAttribute('aria-label', 'Retirer cette synchro'); b.onclick = suppr; e.append(b); } box.append(e); };
+  S.chants.forEach(c => ligne(c.t, c.d, 'Prête : lance la lecture pour voir', () => { if (!confirm('Retirer cette synchro ? Elle a déjà été créée, il faudra la refaire pour la retrouver.')) return; c.el.pause(); S.chants = S.chants.filter(x => x !== c); saveChants(); renderSync(); redraw(); }, '🎤'));
+  sy.file.forEach(x => ligne(x.t, x.d, x.info, x.etat === 'rate' ? () => { sy.file = sy.file.filter(y => y !== x); renderSync(); } : null, x.etat === 'rate' ? '⚠️' : '⏳', x.etat === 'rate' ? () => { if (x.etat !== 'rate') return; x.etat = 'attente'; x.info = 'En attente de son tour'; renderSync(); syTravail(); } : null));
+  syTemps(); stepsUI();
+}
+$('#syGo').onclick = () => {
+  const t = Math.max(S.from, Math.min(endT(), au.currentTime)); msg('#syMsg', '');
+  if (sy.debut === null) { if (endT() - t < 3) { msg('#syMsg', 'C\'est trop près de la fin : il faut au moins 3 secondes.'); return; } sy.debut = t; renderSync(); return; }
+  if (t - sy.debut < 3) { msg('#syMsg', 'La fin doit être au moins 3 secondes après le début.'); return; }
+  sy.fin = Math.min(t, sy.debut + 30); stop(); if (t > sy.debut + 30.05) msg('#syMsg', 'Une synchro dure 30 secondes au plus. Tu peux en ajouter une autre juste après.'); renderSync();
+};
+$('#syRefaire').onclick = () => { clearTimeout(sy.ecoute); stop(); msg('#syMsg', ''); try { au.currentTime = sy.debut; } catch {} sy.debut = sy.fin = null; renderSync(); redraw(); };
+$('#syEcoute').onclick = () => { clearTimeout(sy.ecoute); try { au.currentTime = sy.debut; } catch {} play(); sy.ecoute = setTimeout(stop, (sy.fin - sy.debut) * 1000); };
+$('#syOk').onclick = async () => {
+  if (besoinConnexion()) return; if (!S.buf) { toast('Choisis d\'abord ta musique'); return; }
+  const t = sy.debut, d = sy.fin - sy.debut, m = sy.visage; if (!m || sy.fin === null) return;
+  clearTimeout(sy.ecoute); stop();
+  if (!(await accord(syPrix(t, sy.fin), `Faire chanter l'artiste de ${fmt(t)} à ${fmt(t + d)}.`))) return;
+  if (sy.debut !== t) return; // déjà validée par un double appui
+  sy.file.push({ t, d, m, etat: 'attente', info: 'En attente de son tour' }); sy.debut = sy.fin = null; msg('#syMsg', ''); renderSync(); syTravail();
+};
+let syActif = false;
+async function syTravail() { // une seule à la fois : le visage d'abord, puis le passage chanté
+  if (syActif) return; syActif = true;
   try {
-    msg('#chMsg2', '🎤 L\'artiste apprend le passage… (1 à 3 minutes, tu peux continuer)'); voirMsg('#chMsg2');
-    const d = await melodie({ action: 'chant', audio: b64(wav16(await resample16k(S.buf, debut, debut + dur))) });
-    rwTaches.ajoute({ id: d.tache, t: 'chant', nom: 'chant:' + debut.toFixed(2) + ':' + dur });
-    const url = await rwAttendre(d.tache, p => msg('#chMsg2', `🎤 L'artiste chante… ${p ? p + ' %' : ''}`));
-    await poserChant(url, debut, dur); rwTaches.retire(d.tache);
-    msg('#chMsg2', `✅ L'artiste chante de ${fmt(debut)} à ${fmt(debut + dur)}. Lance la lecture pour voir.`); voirMsg('#chMsg2');
-  } catch (e) { msg('#chMsg2', e.message); voirMsg('#chMsg2'); }
-  finally { const g2 = $('#chGo'); if (g2) g2.disabled = false; }
+    for (let x; (x = sy.file.find(y => y.etat === 'attente'));) {
+      const dire = t => { x.info = t; renderSync(); }; x.etat = 'travail';
+      try {
+        if (!chantPret || syPrepares() !== syCle(x.m)) { await preparerArtiste(syVisage(x.m), dire); try { localStorage.setItem('melody_visage', syCle(x.m)); } catch {} }
+        dire('Il apprend le passage… (1 à 3 minutes)');
+        const j = await melodie({ action: 'chant', audio: b64(wav16(await resample16k(S.buf, x.t, x.t + x.d))) });
+        rwTaches.ajoute({ id: j.tache, t: 'chant', nom: 'chant:' + x.t.toFixed(2) + ':' + x.d.toFixed(2) });
+        const url = await rwAttendre(j.tache, p => dire(`Il chante… ${p ? p + ' %' : ''}`));
+        await poserChant(url, x.t, x.d); rwTaches.retire(j.tache); sy.file = sy.file.filter(y => y !== x); toast('🎤 Synchro prête');
+      } catch (e) { x.etat = 'rate'; x.info = e.message; toast('⚠️ Synchro pas réussie : ' + e.message); }
+      renderSync();
+    }
+  } finally { syActif = false; stepsUI(); }
 }
-// Attend une vidéo, mais jamais pour toujours (économie d'énergie de l'iPhone, fichier abîmé)
 const videoPrete = v => new Promise(ok => { if (v.readyState >= 2) return ok(); v.addEventListener('loadeddata', ok, { once: true }); v.addEventListener('error', ok, { once: true }); v.addEventListener('loadedmetadata', () => setTimeout(ok, 2500), { once: true }); setTimeout(ok, 8000); });
 async function poserChant(url, t, d, fichier) {
   let f = fichier; if (!f) { f = new File([await telecharger(url)], 'chant.mp4', { type: 'video/mp4' }); }
@@ -1495,22 +1482,6 @@ let saveCT = 0;
 function saveChants() { chantsASauver = true; clearTimeout(saveCT); saveCT = setTimeout(sauverChants, 500); }
 async function sauverChants() { clearTimeout(saveCT); chantsASauver = false; return etatPut({ id: K('chants'), l: S.chants.map(c => ({ file: c.file, t: c.t, d: c.d })) }).catch(() => {}); }
 async function restoreChants() { try { const e = await etatGet(K('chants')); if (e && e.l) for (const x of e.l) if (x.file) await poserChant('', x.t, x.d, x.file); } catch {} }
-async function chanterScene(m, i) {
-  if (besoinConnexion()) return;
-  if (!chantPret) { toast('Ajoute d\'abord la photo de l\'artiste'); $('#chantBox').open = true; $('#chantBox').scrollIntoView({ behavior: 'smooth' }); return; }
-  if (!S.buf) { toast('Choisis d\'abord ta musique'); return; }
-  const ks = sceneBase() + i, debut = S.cuts[ks] != null ? Math.max(S.from, S.cuts[ks]) : S.from, finScene = S.cuts[ks + 1] != null ? S.cuts[ks + 1] : debut + 5;
-  const dur = Math.max(3, Math.min(30, finScene - debut)), credits = Math.ceil(dur / 5 * P().chant_5s);
-  if (!(await accord(credits, `Faire chanter l'artiste sur cette scène (${dur.toFixed(1).replace('.', ',')} s de chanson).`))) return;
-  const nom = (m.name || 'Scène') + ' 🎤';
-  busy('🎤 L\'artiste apprend le passage… (1 à 3 minutes, tu peux continuer)');
-  try {
-    const d = await melodie({ action: 'chant', audio: b64(wav16(await resample16k(S.buf, debut, debut + dur))) });
-    m.name = nom; rwTaches.ajoute({ id: d.tache, t: 'video', nom });
-    const url = await rwAttendre(d.tache, p => busy(`🎤 L'artiste chante… ${p ? p + ' %' : ''}`));
-    busy(''); await rwVideoDans(url, nom); rwTaches.retire(d.tache);
-  } catch (e) { busy(''); toast(e.message); }
-}
 let rwEnCours = false;
 function photosAnimables() { return S.media.filter(m => m.type === 'img' && !m.demo && m.small && m.small.width / m.small.height <= 2.5 && m.small.width / m.small.height >= .4); }
 /* Animation maligne : on anime environ 1 photo sur 3, celles qui tombent sur les passages les plus forts,
@@ -1550,7 +1521,7 @@ async function animerPhotos(l, malin) {
     await pool(l, 3, async m => {
       try {
         if (!m.name || S.media.filter(x => x.name === m.name).length > 1) m.name = (m.name || 'Photo') + ' #' + Math.random().toString(36).slice(2, 7);
-        const d = await melodie({ action: 'rw_video', image: m.small.toDataURL('image/jpeg', .9), texte: $('#aAmb').value.trim() ? 'cinematic music video, ' + $('#aAmb').value.trim() : '' });
+        const d = await melodie({ action: 'rw_video', image: m.small.toDataURL('image/jpeg', .9), texte: ambianceIA() });
         rwTaches.ajoute({ id: d.tache, t: 'video', nom: m.name });
         const url = await rwAttendre(d.tache); await rwVideoDans(url, m.name); rwTaches.retire(d.tache);
       } catch (e) { if (e.attend) attente++; else rate++; console.error(e); if (/crédits Mélodie/.test(e.message)) throw e; }
@@ -1560,21 +1531,22 @@ async function animerPhotos(l, malin) {
   } catch (e) { msg('#toutMsg', e.message); }
   finally { rwEnCours = false; infoTout(); }
 }
-async function rwBouger(m) {
+const ambianceIA = () => { const x = S.ambIA || $('#aAmb').value.trim(); return x ? 'cinematic music video, ' + x : ''; };
+async function rwBouger(m, consigne, accepte) {
   if (rwEnCours) { toast('Une vidéo est déjà en cours de création'); return; }
-  rwEnCours = true; try { await rwBouger2(m); } finally { rwEnCours = false; }
+  rwEnCours = true; stepsUI(); try { return await rwBouger2(m, consigne, accepte); } finally { rwEnCours = false; stepsUI(); }
 }
-async function rwBouger2(m) {
+async function rwBouger2(m, consigne, accepte) {
   const iw = m.small.width, ih = m.small.height; if (iw / ih > 2.5 || iw / ih < .4) { toast('Photo trop étirée pour être animée'); return; }
-  if (!(await rwAccord('video', 'Transformer cette photo en vraie vidéo de 5 secondes.'))) return;
+  if (!accepte && !(await rwAccord('video', 'Transformer cette photo en vraie vidéo de 5 secondes.'))) return;
   if (!m.name || S.media.filter(x => x.name === m.name).length > 1) m.name = (m.name || 'Photo') + ' #' + Date.now().toString(36);
   const bt = $('#rwMove'); if (bt) bt.disabled = true;
   try {
-    const d = await melodie({ action: 'rw_video', image: m.small.toDataURL('image/jpeg', .9), texte: $('#aAmb').value.trim() ? 'cinematic music video, ' + $('#aAmb').value.trim() : '' });
+    const d = await melodie({ action: 'rw_video', image: m.small.toDataURL('image/jpeg', .9), texte: consigne ? 'cinematic music video, ' + consigne : ambianceIA() });
     rwTaches.ajoute({ id: d.tache, t: 'video', nom: m.name });
     busy('🎬 Runway fait bouger ta photo… (1 à 3 minutes, tu peux continuer)');
     const url = await rwAttendre(d.tache, p => busy(`🎬 Runway fait bouger ta photo… ${p ? p + ' %' : ''}`));
-    busy(''); await rwVideoDans(url, m.name); rwTaches.retire(d.tache);
+    busy(''); await rwVideoDans(url, m.name); rwTaches.retire(d.tache); return true;
   } catch (e) { busy(''); toast(e.message); }
   finally { const b2 = $('#rwMove'); if (b2) b2.disabled = false; }
 }
@@ -1587,7 +1559,7 @@ async function rwReprendre() {
     if (t.garde) continue; // musique mise de côté par le client
     try {
       const url = t.url || await rwAttendre(t.id);
-      if (t.t === 'voix') { await poserVoix(url, t.nom); toast('🗣️ Ta voix off est arrivée'); } else if (t.t === 'musique') { if (!(await poserMusiqueIA(url))) { rwTaches.ajoute({ ...t, garde: url }); musiqueGardee(); toast('Musique gardée : tu la retrouves à l\'étape Musique'); continue; } }
+      if (t.t === 'voix') { await poserVoix(url, t.nom); toast('🗣️ Ta voix off est arrivée'); } else if (t.t === 'musique') { if (await poserMusiqueIA(url)) { if (t.quoi) { muStyle(t.quoi); musUI(); } } else { rwTaches.ajoute({ ...t, garde: url }); musiqueGardee(); toast('Musique gardée : tu la retrouves à l\'étape Musique'); continue; } }
       else if (t.t === 'chant') { const [, a0, d0] = String(t.nom).split(':'); if (!S.chants.some(c => Math.abs(c.t - +a0) < .05)) await poserChant(url, +a0, +d0); }
       else if (t.t === 'video') await rwVideoDans(url, t.nom); else if (!(await rwMontrer(url, t.nom, '#iaDrawn'))) continue;
       rwTaches.retire(t.id);
@@ -1598,7 +1570,7 @@ $('#iaQ').addEventListener('keydown', e => { if (e.key === 'Enter') $('#iaSearch
 iaUI();
 
 /* ================= ICÔNES : un emoji en tête de texte devient une icône en traits ================= */
-const ICONES = {"🎬": "clapperboard", "🎵": "music", "🎹": "piano", "🎟": "ticket", "⚙": "settings", "🔑": "key-round", "🪄": "wand-sparkles", "🖼": "image", "📷": "camera", "✏": "pencil", "🎥": "video", "🔀": "shuffle", "🎨": "palette", "⚡": "zap", "✨": "sparkles", "🔤": "type", "🎤": "mic", "🎙": "mic", "🗣": "speech", "⭐": "star", "➕": "plus", "👤": "user", "🗑": "trash-2", "📲": "share", "⬇": "download", "🔁": "refresh-cw", "⏳": "hourglass", "✂": "scissors", "✅": "circle-check", "⚠": "triangle-alert", "▶": "play", "❚❚": "pause", "📤": "upload", "📥": "download", "🏭": "factory", "✕": "x", "‹": "chevron-left", "↩": "undo-2", "◀": "chevron-left"};
+const ICONES = {"⏩": "chevron-right", "⏮": "skip-back", "⏭": "skip-forward", "📁": "folder-open", "🏁": "flag", "🎬": "clapperboard", "🎵": "music", "🎹": "piano", "🎟": "ticket", "⚙": "settings", "🔑": "key-round", "🪄": "wand-sparkles", "🖼": "image", "📷": "camera", "✏": "pencil", "🎥": "video", "🔀": "shuffle", "🎨": "palette", "⚡": "zap", "✨": "sparkles", "🔤": "type", "🎤": "mic", "🎙": "mic", "🗣": "speech", "⭐": "star", "➕": "plus", "👤": "user", "🗑": "trash-2", "📲": "share", "⬇": "download", "🔁": "refresh-cw", "⏳": "hourglass", "✂": "scissors", "✅": "circle-check", "⚠": "triangle-alert", "▶": "play", "❚❚": "pause", "📤": "upload", "📥": "download", "🏭": "factory", "✕": "x", "‹": "chevron-left", "↩": "undo-2", "◀": "chevron-left"};
 const RE_ICONE = new RegExp('^\\s*(' + Object.keys(ICONES).join('|') + ')[\\uFE0E\\uFE0F]?\\s*', 'u');
 function iconer(e) {
   if (!e) return; const t = e.nodeType === 3 ? e : e.firstChild; if (!t || t.nodeType !== 3) return;
@@ -1613,18 +1585,30 @@ if (!ATELIER) {
 }
 
 /* ================= CLIP AUTOMATIQUE ================= */
-function autoMusicUI(name, dur) { $('#aMusicBtn').classList.add('done'); $('#aMusicT').textContent = '✓ ' + name; $('#aMusicS').textContent = fmt(dur) + ' · touche pour changer'; stepsUI(); }
+function autoMusicUI(name, dur) { $('#muNom').textContent = name.replace(/\.[^.]+$/, ''); $('#muDuree').textContent = fmt(dur); if (!gmEnCours) muMode = 'lecture'; musUI(); stepsUI(); }
+var muMode = 'choix', gmEnCours = false, demandeFaite = '';
+function musUI() {
+  $('#muChoix').hidden = muMode !== 'choix'; $('#muForm').hidden = muMode !== 'form'; $('#muLecture').hidden = muMode !== 'lecture';
+  $('#muRemix').hidden = !muStyle(); $('#gmParBox').hidden = $('#gmInstr').checked; $('#muPassage').hidden = S.dur <= 16; versionsUI(); lsMaj();
+  if (wstep === 1) stepsUI();
+}
 var wstep = 0;
 // Étape la plus loin où l'on peut aller : 1 musique, 2-3 une fois la musique choisie, 4 avec l'ambiance
-function maxStep() { return !S.userMusic ? 1 : $('#aAmb').value.trim().length >= 3 ? 4 : 3; }
+const aMoi = () => S.media.some(m => !m.demo);
+function maxStep() { return !S.userMusic ? 1 : aMoi() || $('#aAmb').value.trim().length >= 3 ? 4 : 2; }
 function stepsUI() {
   const mx = maxStep();
-  $('#aGo').disabled = mx < 4;
-  const n = $('#wNext'); if (n) { n.disabled = wstep >= 1 && wstep + 1 > mx; $('#wAide').textContent = wstep === 1 && !S.userMusic ? 'Choisis d\'abord ta musique' : wstep === 3 && mx < 4 ? 'Écris 2 ou 3 mots' : `Étape ${wstep} sur 4`; }
-  $('#wTitre').textContent = ['', 'Musique', 'Scènes', 'Style', 'Clip'][wstep] || '';
-  document.querySelectorAll('#dots button').forEach(b => { const k = +b.dataset.s; b.classList.toggle('cur', k === wstep); b.classList.toggle('done', k < wstep || (k <= mx && k !== wstep && k < mx)); b.disabled = k > mx; if (k === wstep) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('#aGo').disabled = mx < 4 || autoEnCours;
+  const n = $('#wNext'), att = syReste(), e = $('#wAide');
+  n.disabled = (wstep >= 1 && wstep + 1 > mx) || (wstep === 3 && (att > 0 || rwEnCours || iaActions));
+  n.textContent = wstep === 1 ? 'Choisir cette musique' : wstep === 2 ? 'Choisir' : '🏁 Terminer le clip';
+  $('#wAvance').hidden = wstep !== 2;
+  e.textContent = wstep === 3 ? (att ? `${att} synchro${att > 1 ? 's' : ''} en préparation…` : rwEnCours || iaActions ? 'L\'IA prépare tes images…' : S.chants.length ? `${S.chants.length} synchro${S.chants.length > 1 ? 's' : ''} ✓` : 'Synchro facultative') : '';
+  if (wstep === 1) $('.wnav').hidden = muMode !== 'lecture';
+  $('#wTitre').textContent = ['', 'Musique', 'Ton clip', 'Assembler', 'Ton clip'][wstep] || '';
+  document.querySelectorAll('#dots button').forEach(b => { const k = +b.dataset.s; const ici = k === wstep || (k === 3 && wstep === 4); b.classList.toggle('cur', ici); b.classList.toggle('done', k < wstep || (k <= mx && k !== wstep && k < mx)); b.disabled = k > mx; if (ici) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
 }
-$('#aAmb').addEventListener('input', () => { try { localStorage.setItem(LK('amb'), $('#aAmb').value); } catch {} S.styled = false; S.ambIA = null; $('#styleCard').hidden = true; stepsUI(); });
+$('#aAmb').addEventListener('input', () => { try { localStorage.setItem(LK('amb'), $('#aAmb').value); } catch {} stepsUI(); });
 try { $('#aAmb').value = localStorage.getItem(LK('amb')) || ''; } catch {}
 stepsUI();
 $('#aMusic').onchange = e => { const f = e.target.files[0]; if (f) { mark('musique'); loadAudioFile(f).finally(() => mark(null)); } e.target.value = ''; };
@@ -1661,7 +1645,7 @@ function autoStyle(amb) {
   const fx = { punch: true, flash: false, glitch: /trap|drill|électro|electro|glitch|futur/.test(a), shake: /drill|énerv|enerv|rage|hardcore/.test(a) };
   document.querySelectorAll('[data-fx]').forEach(c => { c.checked = fx[c.dataset.fx]; c.dispatchEvent(new Event('change')); });
 }
-let autoEnCours = false; // un appui rapide en double ne lance jamais deux fabrications
+var autoEnCours = false; // un appui rapide en double ne lance jamais deux fabrications
 $('#aGo').onclick = async () => {
   const go = $('#aGo'), pr = $('#aProg'), amb = $('#aAmb').value.trim();
   if (autoEnCours) return;
@@ -1676,22 +1660,23 @@ $('#aGo').onclick = async () => {
   try {
     // 1. Paroles
     mark('clip');
-    if (S.userMusic) {
+    if (S.sansParoles) set('par', '🎤 Clip sans paroles affichées ✓', 'ok');
+    else if (S.userMusic) {
       try { const r = await caler(t => set('par', '🎤 ' + t)); if (r === 'client') set('par', '🎤 Tes paroles sont gardées ✓', 'ok'); else if (r === 'ok') set('par', `🎤 Paroles calées : ${S.sync.length} lignes ✓`, 'ok'); else if (r === 'login') { $('#lyrics').value = ''; S.sync = null; set('par', '🎤 Connecte-toi pour les paroles automatiques : clip sans paroles', 'ok'); } else { $('#lyrics').value = ''; S.sync = null; set('par', '🎤 Pas de voix détectée : clip sans paroles', 'ok'); } }
       catch { $('#lyrics').value = ''; S.sync = null; set('par', '🎤 Paroles impossibles sur ce téléphone : clip sans paroles', 'ok'); }
     } else set('par', '🎤 Musique de démo : paroles d\'exemple', 'ok');
     // 2. Images
-    const own = S.media.filter(m => !m.demo).length, want = Math.max(3, Math.min(12, Math.round((endT() - S.from) / 6))), need = Math.max(0, want - own);
-    if (!need) set('img', `🖼️ Tes ${own} photos sont utilisées ✓`, 'ok');
+    const own = S.media.filter(m => !m.demo).length, want = Math.max(3, Math.min(12, Math.round((endT() - S.from) / 6))), need = own ? 0 : want; // ses photos suffisent : elles reviennent avec d'autres cadrages
+    if (!need) set('img', own > 1 ? `🖼️ Tes ${own} images sont utilisées ✓` : '🖼️ Ton image est utilisée, avec plusieurs cadrages ✓', 'ok');
     else if (!ses.get()) set('img', own ? `🖼️ ${own > 1 ? `Tes ${own} photos sont utilisées` : 'Ta photo est utilisée'} (connecte-toi pour ajouter des images IA)` : '🖼️ Connecte-toi pour les images IA : images de démo utilisées', 'ok');
     else {
       const lines = $('#lyrics').value.split('\n').map(x => x.trim()).filter(Boolean), base = S.ambIA || amb || $('#title').value.trim() || 'music video, night city';
-      const urls = new Array(need).fill(null); let done = 0, refuse = false;
+      const urls = new Array(need).fill(null); let done = 0, refuse = false, secours = false;
       set('img', `🖼️ L'IA crée ${need} images… 0/${need}`);
       await pool([...Array(need).keys()], 3, async k => {
         if (refuse) return;
         const line = lines.length ? lines[Math.floor(k * lines.length / need)] : '';
-        try { const j = await melodie({ action: 'dessin', idee: `${base}. ${SHOTS[k % SHOTS.length]}${line ? `. Mood of the lyric: "${line}"` : ''}`, sens: sensFmt(), graine: Date.now() + k }); urls[k] = j.url; }
+        try { const j = await melodie({ action: 'dessin', idee: `${base}. ${SHOTS[k % SHOTS.length]}${line ? `. Mood of the lyric: "${line}"` : ''}`, sens: sensFmt(), graine: Date.now() + k }); urls[k] = j.url; secours = secours || !!j.secours; }
         catch (e) { if (/Limite|limite/.test(e.message)) refuse = true; }
         if (refuse && !urls[k]) return;
         set('img', `🖼️ L'IA crée ${need} images… ${++done}/${need}`);
@@ -1707,7 +1692,7 @@ $('#aGo').onclick = async () => {
       const added = await addImages(got, 'IA'); saveMedia();
       if (added.length && !SANS_IA) { await depthAll(added, t => set('img', '🖼️ ' + t)); }
       if (SANS_IA) { added.forEach(m => m.pending = false); renderReel(); if (!ses.get()) $('#moveSeg button[data-v="in"]').click(); }
-      set('img', added.length ? `🖼️ ${added.length} image${added.length > 1 ? 's' : ''} ajoutée${added.length > 1 ? 's' : ''} ✓` : own ? `🖼️ Pas d'image IA cette fois : ${own > 1 ? `tes ${own} photos sont utilisées` : 'ta photo est utilisée'} ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
+      set('img', added.length ? `🖼️ ${added.length} image${added.length > 1 ? 's' : ''} ajoutée${added.length > 1 ? 's' : ''} ✓${secours ? ' (OpenAI sans crédits : IA gratuite)' : ''}` : own ? `🖼️ Pas d'image IA cette fois : ${own > 1 ? `tes ${own} photos sont utilisées` : 'ta photo est utilisée'} ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
     }
     // 3. Style
     set('sty', '🎨 Choix du style…'); if (!S.styled) autoStyle(amb); set('sty', '🎨 Style, couleurs et effets choisis ✓', 'ok');
@@ -1732,7 +1717,7 @@ $('#aGo').onclick = async () => {
 };
 
 /* ================= MON COMPTE ================= */
-$('#cpLogin').append($('#iaLogin')); $('#cpMoi').after($('#iaOut')); $('#iaWho').style.display = 'none';
+$('#cpLogin').append($('#iaLogin')); $('#iaLoginPlace').remove(); $('#cpMoi').after($('#iaOut')); $('#iaWho').style.display = 'none';
 function majCompte() {
   const c = COMPTE; $('#cpMel').hidden = !c; if (!c) return;
   $('#cpSolde').textContent = c.admin ? '∞' : c.credits.toLocaleString('fr-FR');
@@ -1789,45 +1774,38 @@ function accueilUI() {
   $('#hNb').hidden = !n; $('#hNb').textContent = n > 99 ? '99+' : n;
   $('#hCredT').textContent = !co ? 'Connecte-toi pour créer avec l\'IA' : c && !c.admin ? `Tu as ${solde} crédits` : 'Mes crédits et mon compte';
   $('#hCred').textContent = !co ? 'Connexion' : c && !c.admin ? 'Recharger' : 'Ouvrir';
-  $('#hSuite').textContent = document.querySelector('#projs .pt') ? '▶ Reprendre mon clip' : '🎹 Créer ma musique';
 }
 const ouvrirCompte = () => $('#hCompte').click();
 $('#hSolde').onclick = ouvrirCompte; $('#hCred').onclick = ouvrirCompte;
 $('#hClips').onclick = () => $('#mesClips').scrollIntoView({ behavior: 'smooth' });
-$('#hSuite').onclick = () => { const p = document.querySelector('#projs .pt'); if (p) p.click(); else openSheet('shGen'); };
-['#hDuree', '#hQual'].forEach(id => { $(id).onclick = e => { const b = e.target.closest('button'); if (b) $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); }; });
-// Les choix rapides s'appliquent au nouveau clip, à l'ouverture de l'étape Musique
-$('#hRapide').onclick = () => { try { sessionStorage.setItem('melody_choix', JSON.stringify(['#hDuree', '#hQual'].map(id => $(id + ' [aria-pressed=true]').dataset.v))); } catch {} $('#hStart').click(); };
-function choixRapide() { let c = null; try { c = JSON.parse(sessionStorage.getItem('melody_choix')); sessionStorage.removeItem('melody_choix'); } catch {} if (!c) return; [`#lenSeg button[data-v="${c[0]}"]`, `#qSeg button[data-v="${c[1]}"]`].forEach(q => { const b = $(q); if (b) b.click(); }); }
 
 /* ================= ACCUEIL, ÉTAPES ET PARAMÈTRES AVANCÉS ================= */
 let flashPret = false; setTimeout(() => { flashPret = true; }, 1500);
 function flash() { return; const f = document.getElementById('flash'); if (!f) return; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
 function goStep(n) {
   if (flashPret && n !== wstep) flash();
-  wstep = n; $('#vHome').hidden = n !== 0; $('#vWiz').hidden = n === 0;
+  wstep = n; document.body.classList.toggle('assembler', n === 3); $('#vHome').hidden = n !== 0; $('#vWiz').hidden = n === 0;
   [1, 2, 3, 4].forEach(k => { $('#w' + k).hidden = k !== n; });
-  $('#stage').hidden = n === 1 || n === 0; $('.wnav').hidden = n === 4 || n === 0; if (n === 1) choixRapide();
+  $('#stage').hidden = n === 1 || n === 0; $('.wnav').hidden = n === 4 || n === 0; if (n === 1) musUI();
   if (n !== 0) { try { localStorage.setItem(LK('step'), n); } catch {} }
-  stepsUI(); window.scrollTo(0, 0); if (n > 1) { renderReel(); redraw(); } if (n === 4) recap();
+  stepsUI(); window.scrollTo(0, 0); if (n > 1) { renderReel(); redraw(); } if (n === 3) { try { au.currentTime = S.from; } catch {} $('#seek').value = Math.round(S.from / S.dur * 1000); $('#time').textContent = `${fmt(S.from)} / ${fmt(S.dur)}`; draw(S.from + .4); renderSync(); } if (n === 4) recap();
   if (n === 0) { stop(); renderProjs(); }
 }
-// « Créer un clip » ouvre un projet tout neuf ; les anciens restent dans « Mes clips en cours »
-$('#hStart').onclick = async () => {
-  let garde = S.userMusic;
+// « Choisir » et « Créer » ouvrent un projet tout neuf ; les anciens restent dans « Mes clips en cours »
+async function nouveauProjet(fichier) {
+  let garde = S.userMusic || aMoi();
   if (!garde) { try { const [mu, me] = await Promise.all([etatGet(K('musique')), etatGet(K('medias'))]); garde = !!((mu && mu.blob) || (me && me.l && me.l.length)); } catch {} }
-  if (!garde) { goStep(1); return; }
-  await toutSauver();
-  try { localStorage.setItem('melody_proj', 'p' + Date.now()); localStorage.removeItem('melody_auto'); sessionStorage.setItem('melody_new', '1'); } catch {}
+  if (!garde) { muMode = fichier ? 'choix' : 'form'; goStep(1); if (fichier) { mark('musique'); loadAudioFile(fichier).finally(() => mark(null)); } return; }
+  await toutSauver(); const id = 'p' + Date.now();
+  if (fichier) { const x = await etatPut({ id: K('musique', id), name: fichier.name, blob: fichier }); if (x === null) { toast('⚠️ Mémoire du téléphone pleine : supprime un ancien clip en cours.'); return; } }
+  try { localStorage.setItem('melody_proj', id); localStorage.removeItem('melody_auto'); sessionStorage.setItem('melody_new', fichier ? '1' : 'creer'); } catch {}
   location.reload();
-};
+}
+$('#hFichier').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) nouveauProjet(f); };
+$('#hCreer').onclick = () => { if (!besoinConnexion()) nouveauProjet(null); };
 function recap() {
-  const nom = ($('#aMusicT').textContent || '').replace(/^✓\s*/, '') || 'Ta musique', n = S.media.length;
-  const st = S.styled ? (($('#styleCard').querySelector('b') || {}).textContent || 'Style choisi') : 'Style automatique';
-  $('#recap').innerHTML = `<div class="rc-h"><span>Ton clip</span><b>${fmt(Math.max(0, endT() - S.from))}</b></div>
-    <div class="rc-l"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></i><span><small>Musique</small><b>${esc(nom)}</b></span></div>
-    <div class="rc-l"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg></i><span><small>Scènes</small><b>${n ? n + (n > 1 ? ' scènes' : ' scène') + (S.chants.length ? ' · l\'artiste chante' : '') : 'Créées par l\'IA'}</b></span></div>
-    <div class="rc-l"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 5L9 20H4v-5z"/><path d="M13 6l5 5"/></svg></i><span><small>Style</small><b>${esc(st)}</b></span></div>${n > scenesVisibles() ? `<div class="warn" id="tropScenes">⚠️ Le clip est trop court pour toutes tes scènes : les ${n - scenesVisibles()} dernières ne seront pas montrées. Choisis une durée plus longue ou des coupes plus rapides dans « Musique ».</div>` : ''}${tropLong() ? '<div class="warn" id="tropLong">⚠️ Plus de 7 minutes : l\'atelier ne peut pas faire ce clip. Il se fera sur ton téléphone, appli ouverte jusqu\'à la fin. Choisis une durée plus courte dans « Musique » pour l\'éviter.</div>' : ''}`;
+  const n = S.media.length, h = `${n > scenesVisibles() ? `<div class="warn" id="tropScenes">⚠️ Le clip est trop court pour toutes tes images : les ${n - scenesVisibles()} dernières ne seront pas montrées. Choisis une durée plus longue ou des coupes plus rapides dans « Modifier avancé ».</div>` : ''}${tropLong() ? '<div class="warn" id="tropLong">⚠️ Plus de 7 minutes : l\'atelier ne peut pas faire ce clip. Il se fera sur ton téléphone, appli ouverte jusqu\'à la fin. Choisis une durée plus courte dans « Modifier avancé » pour l\'éviter.</div>' : ''}`;
+  $('#recap').innerHTML = h; $('#recap').hidden = !h;
 }
 function quand(t) { const d = new Date(t), j = new Date(); const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === j.toDateString() ? 'Aujourd\'hui ' + h : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + h; }
 function renderProjs() {
@@ -1855,22 +1833,26 @@ async function supprimerProjet(p) {
   if (!confirm(`Supprimer le projet « ${p.nom} » ?\nSa musique et ses photos seront effacées. Les clips déjà fabriqués restent dans « Mes clips ».`)) return;
   if (ses.get()) { try { await melodie({ action: 'supprimer_projet', projet: p.id }); } catch (e) { if (!confirm('Le serveur n\'a pas pu effacer ses copies : ' + e.message + '\n\nSupprimer quand même du téléphone ?')) return; } }
   try { await Promise.all(['musique', 'medias', 'voix', 'chants'].map(n => etatPut({ id: K(n, p.id) }))); } catch {}
-  try { ['amb', 'par', 'step', 'regl', 'mus'].forEach(n => localStorage.removeItem(LK(n, p.id))); } catch {}
+  try { ['amb', 'par', 'step', 'regl', 'mus', 'mustyle'].forEach(n => localStorage.removeItem(LK(n, p.id))); } catch {}
   rwTaches.set(rwTaches.get().filter(t => t.p !== p.id));
   PJ.save(PJ.list().filter(x => x.id !== p.id));
   if (p.id === PROJ) { reglPret = false; clearTimeout(saveT); clearTimeout(saveCT); try { localStorage.setItem('melody_proj', 'p' + Date.now()); } catch {} location.reload(); return; }
   renderProjs(); toast('Projet supprimé');
 }
-$('#wBack').onclick = () => goStep(wstep - 1);
-$('#wNext').onclick = () => { if (wstep + 1 <= maxStep()) goStep(wstep + 1); };
+$('#wBack').onclick = () => { if (wstep === 1 && muMode === 'form' && !gmEnCours) { muMode = S.userMusic ? 'lecture' : 'choix'; musUI(); return; } goStep(wstep === 4 ? 3 : wstep - 1); };
+$('#wNext').onclick = async () => {
+  if (wstep === 2 && $('#aAmb').value.trim().length >= 3 && $('#aAmb').value.trim() !== demandeFaite && ses.get()) { if (!(await demander())) return; }
+  if (wstep === 3) { goStep(4); $('#aGo').click(); return; }
+  if (wstep + 1 <= maxStep()) { stop(); goStep(wstep + 1); }
+};
 document.querySelectorAll('#dots button').forEach(b => b.onclick = () => { const k = +b.dataset.s; if (k <= maxStep()) goStep(k); });
 const pileFeuilles = [];
-function openSheet(id) { const sh = $('#' + id); if (!sh.hidden) return; sh.hidden = false; pileFeuilles.push(id); sh.parentNode.append(sh); document.body.classList.add('sheet-open'); }
+function openSheet(id) { const sh = $('#' + id); if (!sh.hidden) return; sh.hidden = false; pileFeuilles.push(id); sh.parentNode.append(sh); document.body.classList.add('sheet-open'); if (id === 'shAvance') { renderAvance(); chargerVoix(); } }
 function finScene() { if (S.sel !== -1) { S.sel = -1; renderReel(); } }
 function retourFeuille() {
   const id = pileFeuilles.pop(); if (id) $('#' + id).hidden = true;
-  if (id === 'shScene') finScene();
-  if (pileFeuilles.length) { if (pileFeuilles[pileFeuilles.length - 1] === 'shScene') majEtapeScene(); return; }
+  if (id === 'shAvance') finScene();
+  if (pileFeuilles.length) { renderAvance(); return; }
   closeSheets();
 }
 function closeSheets() { pileFeuilles.length = 0; document.querySelectorAll('.sheet').forEach(sh => { sh.hidden = true; }); document.body.classList.remove('sheet-open'); finScene(); if (!au.paused && wstep === 1) stop(); }
@@ -1883,8 +1865,8 @@ document.querySelectorAll('.sheet').forEach(sh => { sh.onclick = e => { if ((e.t
 $('#listen').onclick = () => { if (!S.userMusic) { toast('Choisis d\'abord ta musique'); return; } if (au.paused) { try { au.currentTime = S.from; } catch {} play(); } else stop(); };
 au.addEventListener('pause', () => { $('#listen').textContent = '▶ Écouter ce passage'; });
 // Une retouche manuelle du style compte comme un style choisi : l'IA ne l'écrase pas
-$('#shStyle').addEventListener('change', () => { S.styled = true; styleCard(); });
-$('#shStyle').addEventListener('click', e => { if (e.target.closest('.seg button')) { S.styled = true; setTimeout(styleCard, 0); } });
+$('#gStyle').addEventListener('change', () => { S.styled = true; styleCard(); });
+$('#gStyle').addEventListener('click', e => { if (e.target.closest('.seg button')) { S.styled = true; setTimeout(styleCard, 0); } });
 const onTxt = id => { const b = document.querySelector(id + ' button.on'); return b ? b.textContent : ''; };
 function styleCard(nom, phrase) {
   const c = $('#styleCard'); if (!S.styled) { c.hidden = true; return; }
@@ -1906,17 +1888,18 @@ function applyStyle(st) {
 }
 const IDEES_STYLE = ['rap nuit néons', 'soleil couchant plage', 'ville sous la pluie', 'désert doré road trip', 'club fumée lasers', 'noir et blanc rue', 'été insouciant entre potes', 'banlieue béton rêves'];
 const IDEES = {
+  paroles: ['[Couplet]\nJe pars de loin, j\'avance dans la nuit\nLes poches vides mais le cœur rempli\nJ\'écris ma route sur un bout de papier\nPersonne y croyait, moi j\'ai pas lâché\n[Refrain]\nOn monte, on monte, on regarde pas en bas\nLa ville s\'allume à chacun de nos pas\nOn monte, on monte, et si le ciel est noir\nOn fera la lumière avec nos histoires', '[Couplet]\nLe soleil se couche sur le bitume chaud\nLes petits rigolent, la musique monte haut\nUn message de toi sur l\'écran fissuré\nEt d\'un coup la soirée peut commencer\n[Refrain]\nReste encore un peu, la nuit est à nous\nReste encore un peu, on danse comme des fous\nDemain c\'est demain, ce soir on oublie tout\nReste encore un peu, reste encore un peu'],
   musique: ['rap trap sombre, 90 BPM, piano mélancolique, grosses basses 808, voix grave en français', 'afro pop ensoleillée, 105 BPM, guitares légères, refrain entraînant', 'drill froide, 140 BPM, cordes tendues, basses glissées', 'RnB doux de nuit, 75 BPM, nappes de synthé, voix chaude'],
   image: ['rappeur sur un toit la nuit, néons de la ville en arrière-plan', 'route déserte au coucher du soleil, voiture ancienne', 'foule dans un club, lumières vertes et fumée', 'portrait de face sous la pluie, reflets colorés'],
   modif: ['ambiance de nuit avec des néons verts et violets', 'lumière dorée de coucher de soleil, couleurs chaudes', 'style film noir et blanc très contrasté', 'pluie et reflets sur le sol, ambiance cinéma'],
   voix: ['Ce soir, la ville ne dort pas. Moi non plus.', 'On partait de rien. Regarde où on en est.', 'Écoute bien. Ce son, c\'est notre histoire.']
 };
-function musiqueInfo() { return ($('#gmTxt') && $('#gmTxt').value.trim()) || ($('#aMusicT') && $('#aMusicT').textContent.replace(/^✓\s*/, '').trim()) || ''; }
+function musiqueInfo() { return ($('#gmTxt') && $('#gmTxt').value.trim()) || (S.musicName || '') || ''; }
 async function baguette(b) {
   const champ = $('#' + b.dataset.wand), pour = b.dataset.pour; if (!champ) return;
   b.disabled = true; b.classList.add('wait');
   let txt = null;
-  if (ses.get()) { try { txt = (await melodie({ action: 'idee', pour, texte: champ.value.trim(), ambiance: $('#aAmb').value.trim(), musique: musiqueInfo() })).texte; } catch {} }
+  if (ses.get()) { try { txt = (await melodie({ action: 'idee', pour, texte: champ.value.trim(), ambiance: /paroles|musique/.test(pour) ? '' : $('#aAmb').value.trim(), musique: pour === 'paroles' ? $('#gmTxt').value.trim() : pour === 'musique' ? $('#gmPar').value.trim().slice(0, 200) : musiqueInfo() })).texte; } catch {} }
   if (!txt) { const l = IDEES[pour] || IDEES.image; txt = l[Math.floor(Math.random() * l.length)]; }
   champ.value = txt; champ.dispatchEvent(new Event('input')); b.disabled = false; b.classList.remove('wait');
 }
@@ -1924,7 +1907,7 @@ function brancherBaguettes(racine) { racine.querySelectorAll('.wandb').forEach(b
 brancherBaguettes(document);
 $('#aWand').onclick = async () => {
   const mots = $('#aAmb').value.trim(), w = $('#aWand');
-  w.disabled = true; w.classList.add('wait'); w.textContent = '🪄 L\'IA invente ton style…';
+  w.disabled = true; w.classList.add('wait'); w.textContent = '🪄 L\'IA cherche…';
   let st = null;
   if (ses.get()) { try { st = (await melodie({ action: 'style', mots, titre: $('#title').value.trim(), musique: musiqueInfo() })).style; } catch {} }
   const mots2 = mots || IDEES_STYLE[Math.floor(Math.random() * IDEES_STYLE.length)];
@@ -1932,8 +1915,41 @@ $('#aWand').onclick = async () => {
   if (!mots) { $('#aAmb').value = st && st.mots ? st.mots : mots2; $('#aAmb').dispatchEvent(new Event('input')); }
   S.ambIA = (st && st.ambiance) || null; // après l'événement « input », qui l'efface
   S.styled = true; styleCard(st ? st.nom : 'Style « ' + mots2.slice(0, 30) + ' »', st ? st.ambiance : '');
-  w.disabled = false; w.classList.remove('wait'); w.textContent = '🪄 Une autre idée'; redraw(); toast('✨ Style prêt');
+  w.disabled = false; w.classList.remove('wait'); w.textContent = '🪄 Une autre idée'; demandeFaite = $('#aAmb').value.trim(); redraw(); toast('✨ Style prêt');
 };
+
+/* La case « ce que tu veux » : l'IA lit la demande, règle le clip, et prépare les actions sur les photos */
+let demandeEnCours = false;
+async function demander() {
+  const t = $('#aAmb').value.trim(), b = $('#aFaire'); if (demandeEnCours) return false;
+  if (t.length < 3) { msg('#aFaireMsg', 'Écris ce que tu veux dans ton clip, ou touche « Une idée ».'); return false; }
+  if (besoinConnexion()) return false;
+  demandeEnCours = true; b.disabled = $('#wNext').disabled = true; msg('#aFaireMsg', '✨ L\'IA lit ta demande…'); $('#aFaireMsg').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  try {
+    let p; try { p = await melodie({ action: 'realiser', texte: t, scenes: S.media.map(m => m.type === 'video' ? 'video' : 'photo') }); if (!p.resume) throw new Error('IA indisponible'); }
+    catch (e) { autoStyle(t); S.styled = true; styleCard('Ton style', ''); demandeFaite = t; msg('#aFaireMsg', '⚠️ ' + e.message + ' : ambiance réglée d\'après tes mots.'); return true; }
+    applyStyle(sansFlash(p.style || {})); S.ambIA = p.ambiance || null; S.styled = true;
+    if (p.titre) $('#title').value = p.titre; if (p.artiste) $('#artist').value = p.artiste;
+    if (p.paroles === 'cacher') { $('#lyrics').value = ''; S.sync = null; S.sansParoles = true; }
+    styleCard('Ton clip', ''); redraw(); demandeFaite = t; msg('#aFaireMsg', '✅ ' + p.resume);
+    const l = (p.actions || []).map(a => ({ ...a, m: S.media[a.scene - 1] })).filter(a => a.m && a.m.type === 'img'), anim = l.filter(a => a.faire === 'animer'), modif = l.filter(a => a.faire === 'modifier');
+    const okA = !anim.length || await accord(anim.length * P().rw_video, `Faire bouger ${anim.length > 1 ? anim.length + ' photos' : 'la photo ' + anim[0].scene} (1 à 3 minutes chacune).`);
+    faireActions(modif, okA ? anim : [], p.images || [], p.resume); return true;
+  } finally { demandeEnCours = false; b.disabled = false; stepsUI(); }
+}
+let iaActions = false;
+async function faireActions(modif, anim, images, resume) {
+  if (!modif.length && !anim.length && !images.length) return;
+  iaActions = true; stepsUI(); try { await faireActions2(modif, anim, images, resume); } finally { iaActions = false; stepsUI(); }
+}
+async function faireActions2(modif, anim, images, resume) {
+  const dire = x => msg('#aFaireMsg', x), total = modif.length + anim.length + images.length; let k = 0; const rates = [];
+  for (const a of modif) { dire(`✏️ L'IA modifie la photo ${a.scene}… (${++k}/${total})`); const i = S.media.indexOf(a.m), av = S.media[i]; await retoucherScene(i, a.consigne, .6, null); if (S.media[i] === av) rates.push('photo ' + a.scene); else anim.forEach(x => { if (x.m === a.m) x.m = S.media[i]; }); }
+  for (const i of images) { dire(`🖼️ L'IA crée une image… (${++k}/${total})`); try { const j = await melodie({ action: 'dessin', idee: i, sens: sensFmt(), graine: Date.now() }); if (j.secours) toast('⚠️ OpenAI n\'a plus de crédits : image faite par l\'IA gratuite'); if (!(await addRemote(j.url, 'IA : ' + i.slice(0, 30)))) rates.push('une image'); } catch (e) { rates.push('une image : ' + e.message); } }
+  for (const a of anim) { dire(`🎬 La photo ${a.scene} prend vie… (${++k}/${total}, tu peux continuer)`); if (!(await rwBouger(a.m, a.consigne, true))) rates.push('photo ' + a.scene); }
+  dire(rates.length ? `⚠️ Pas réussi : ${rates.join(', ')}. Le reste est fait.` : '✅ ' + resume); renderReel(); redraw();
+}
+$('#aFaire').onclick = () => demander();
 
 /* ================= ELEVENLABS : MUSIQUE, VOIX OFF (payant, toujours une question avant) ================= */
 async function elAccord(credits, quoi) { return accord(credits, quoi); }
@@ -1958,22 +1974,48 @@ $('#musGarde').onclick = async () => {
 };
 musiqueGardee();
 let gmLen = 30; seg('#gmLen', v => { gmLen = +v; });
-$('#gmGo').onclick = async () => {
-  if (besoinConnexion()) return;
-  const t = $('#gmTxt').value.trim(), b = $('#gmGo');
-  if (t.length < 3) { msg('#gmMsg', 'Décris ta musique en quelques mots.'); return; }
-  const c = Math.ceil(gmLen / 60 * P().musique_min);
-  if (!(await elAccord(c, `Créer une musique de ${fmt(gmLen)}.`))) return;
-  b.disabled = true; msg('#gmMsg', gmLen > 120 ? '🎹 L\'IA compose ta musique… (plusieurs minutes pour un morceau long)' : '🎹 L\'IA compose ta musique… (30 secondes à 2 minutes)');
+$('#gmInstr').onchange = () => musUI();
+$('#muCreer').onclick = () => { if (besoinConnexion()) return; muMode = 'form'; musUI(); };
+$('#muAutre').onclick = () => { stop(); muMode = 'choix'; musUI(); };
+// Ce qui a servi à créer la musique est gardé avec le projet : c'est ce que le remix reprend
+function muStyle(v) { try { if (v) localStorage.setItem(LK('mustyle'), JSON.stringify(v)); const x = JSON.parse(localStorage.getItem(LK('mustyle')) || 'null'); return x && /^Musique IA/.test(S.musicName || '') ? x : v || null; } catch { return v || null; } }
+const versions = []; // versions créées depuis l'ouverture : on passe de l'une à l'autre sans rien repayer
+function versionsUI() {
+  const b = $('#muVersions'); b.hidden = versions.length < 2; b.innerHTML = '';
+  versions.forEach((v, k) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Version ' + (k + 1); x.className = v.fichier === S.musFile ? 'on' : ''; x.setAttribute('aria-pressed', v.fichier === S.musFile); x.onclick = async () => { if (v.fichier === S.musFile) return; stop(); muStyle(v.quoi); await loadAudioFile(v.fichier); play(true); }; b.append(x); });
+}
+function noterVersion(quoi) { if (S.musFile && !versions.some(v => v.fichier === S.musFile)) versions.push({ fichier: S.musFile, quoi }); versionsUI(); }
+async function composer(quoi, phrase) {
+  if (gmEnCours) return;
+  const c = Math.ceil(quoi.sec / 60 * P().musique_min);
+  if (!(await elAccord(c, phrase))) return;
+  const avant = muStyle(); if (avant) noterVersion(avant); else versions.length = 0;
+  const b = $('#gmGo'), rx = $('#muRemix'); gmEnCours = true; b.disabled = rx.disabled = true; const dit = quoi.sec > 120 ? '🎹 L\'IA compose ta musique… (plusieurs minutes pour un morceau long)' : '🎹 L\'IA compose ta musique… (30 secondes à 2 minutes)'; msg('#gmMsg', dit); montrer($('#gmMsg'));
   try {
-    const j = await melodie({ action: 'el_musique', texte: t, secondes: gmLen, instrumental: $('#gmInstr').checked });
-    if (j.tache) rwTaches.ajoute({ id: j.tache, t: 'musique', nom: 'Musique IA' });
-    const url = j.url || await rwAttendre(j.tache, p => msg('#gmMsg', `🎹 L'IA compose ta musique… ${p ? p + ' %' : ''} (si tu fermes l'appli, elle t'attendra dans ce projet)`));
+    const texte = quoi.instr || !quoi.paroles ? quoi.style : `${quoi.style}\n\nParoles à chanter exactement, dans cet ordre :\n${quoi.paroles}`;
+    const j = await melodie({ action: 'el_musique', texte: texte.slice(0, 1500), secondes: quoi.sec, instrumental: !!quoi.instr });
+    if (j.tache) rwTaches.ajoute({ id: j.tache, t: 'musique', nom: 'Musique IA', quoi });
+    const url = j.url || await rwAttendre(j.tache, p => msg('#gmMsg', dit));
     msg('#gmMsg', 'Téléchargement de ta musique…');
     await poserMusiqueIA(url, true); if (j.tache) rwTaches.retire(j.tache);
-    msg('#gmMsg', '✅ Ta musique est prête !'); closeSheets(); toast('🎹 Ta musique est prête');
-  } catch (e) { msg('#gmMsg', e.message); }
-  finally { b.disabled = false; }
+    muStyle(quoi); noterVersion(quoi); $('#lenSeg button[data-v="0"]').click();
+    msg('#gmMsg', ''); toast('🎹 Ta musique est prête'); muMode = 'lecture'; if (wstep === 1) { musUI(); window.scrollTo(0, 0); play(true); }
+  } catch (e) { msg('#gmMsg', '⚠️ ' + e.message); }
+  finally { gmEnCours = false; b.disabled = rx.disabled = false; musUI(); }
+}
+$('#gmGo').onclick = async () => {
+  if (besoinConnexion()) return;
+  const style = $('#gmTxt').value.trim(), paroles = $('#gmPar').value.trim(), instr = $('#gmInstr').checked;
+  if (style.length < 3) { msg('#gmMsg', 'Écris un style, ou touche la baguette du style pour une idée.'); return; }
+  await composer({ style, paroles: instr ? '' : paroles, sec: gmLen, instr }, `Créer une musique de ${fmt(gmLen)}.`);
+};
+// Remix : la même chanson, dans un style différent trouvé par l'IA
+$('#muRemix').onclick = async () => {
+  const q = muStyle(), b = $('#muRemix'); if (!q || gmEnCours || besoinConnexion()) return;
+  stop(); b.disabled = true; let style = '';
+  try { style = (await melodie({ action: 'idee', pour: 'remix', texte: q.style })).texte || ''; } catch {} finally { b.disabled = false; }
+  if (style.length < 5) { const l = IDEES.musique.filter(x => x !== q.style); style = l[Math.floor(Math.random() * l.length)]; }
+  await composer({ ...q, style: style.slice(0, 380) }, `Remix de ta musique (${fmt(q.sec)}) :\n« ${style.slice(0, 200)} »${q.paroles ? '\n\nLes paroles restent les mêmes.' : ''}\nTa version actuelle est gardée.`);
 };
 let voixChargees = false;
 async function chargerVoix() {
@@ -1983,7 +2025,6 @@ async function chargerVoix() {
     if (mem) sel.value = mem; } catch { voixChargees = false; }
 }
 $('#voSel').onchange = () => { try { localStorage.setItem('melody_voix', $('#voSel').value); } catch {} };
-document.querySelector('[data-sheet="shStyle"]').addEventListener('click', chargerVoix);
 function setVoix(blob, txt) {
   const vo = $('#vo'), pv = $('#voPrev');
   if (vo.src && vo.src.startsWith('blob:')) URL.revokeObjectURL(vo.src);
@@ -2382,7 +2423,7 @@ async function atelierImage(t) {
   return cv.toDataURL('image/jpeg', .9);
 }
 if (ATELIER) window.atelier = { charger: atelierCharger, image: atelierImage };
-if (location.hostname === 'localhost') window.__m = { S, vidPos, eclairs, autoStyle, nomFichier, melodie, envoyerFichiers }; // pour les tests automatiques seulement
+if (location.hostname === 'localhost') window.__m = { S, sy, cadrage, demander, vidPos, eclairs, autoStyle, nomFichier, melodie, envoyerFichiers }; // pour les tests automatiques seulement
 
 /* ================= DÉMARRAGE ================= */
 (async () => {
@@ -2400,7 +2441,7 @@ if (location.hostname === 'localhost') window.__m = { S, vidPos, eclairs, autoSt
     if (pay !== 'annule' && ses.get()) melodie({ action: 'paiement_verifier', session: pay }).then(j => { toast(j.double ? '↩️ Tu avais déjà un abonnement : celui-ci est annulé et remboursé.' : `✅ Paiement reçu : tu as ${j.credits} crédits Mélodie`); chargerCompte(); }).catch(e => toast(e.message));
     else if (pay === 'annule') toast('Paiement annulé : rien n\'a été pris.');
   }
-  let neuf = false, ouvre = false; try { neuf = sessionStorage.getItem('melody_new') === '1'; ouvre = sessionStorage.getItem('melody_open') === '1'; sessionStorage.removeItem('melody_new'); sessionStorage.removeItem('melody_open'); } catch {}
+  let neuf = false, ouvre = false; try { neuf = sessionStorage.getItem('melody_new'); if (neuf === 'creer') muMode = 'form'; ouvre = sessionStorage.getItem('melody_open') === '1'; sessionStorage.removeItem('melody_new'); sessionStorage.removeItem('melody_open'); } catch {}
   goStep(neuf ? 1 : 0);
   const mu = await etatGet(K('musique')); if (mu && mu.blob) { projetMaj(mu.name.replace(/\.\w+$/, ''), true); const f = new File([mu.blob], mu.name, { type: mu.blob.type }); f._restored = true; await loadAudioFile(f); }
   try { const v = await etatGet(K('voix')); if (v && v.blob) { setVoix(v.blob, v.txt); $('#voTxt').value = v.txt || ''; } } catch {}

@@ -96,6 +96,7 @@ export async function retoucher(image: string, consigne: string, force: number) 
 export const OA = () => (Deno.env.get("OPENAI_API_KEY") ?? "").trim();
 export const tailleOA = (sens: string) => sens === "paysage" ? "1536x1024" : sens === "carre" ? "1024x1024" : "1024x1536";
 export let oaPause = 0;
+export const oaCle = () => !!OA();
 export const oaOk = () => !!OA() && Date.now() > oaPause;
 export const oaEchec = (e: unknown) => { console.error(e); if (/429|quota|credit/i.test(String(e))) oaPause = Date.now() + 15 * 60000; };
 export async function lireOA(r: Response) {

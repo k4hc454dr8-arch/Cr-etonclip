@@ -67,6 +67,8 @@ class Appli:
     def musique(s, n='son.wav'): s.pg.set_input_files('#aMusic', F(n)); s.pause(1800)
     def photos(s, *n): s.pg.set_input_files('#aPhotos', [F(x) for x in n]); s.pause(1600 + 250 * len(n))
     def scenes(s): return s.js("__m.S.media.map(m=>[m.type,m.name])")
+    def regler(s, i=0): s.js("i=>{closeSheets();document.querySelectorAll('#reel .th')[i].click();document.querySelector('#scMod').click()}", i); s.pause(500)
+    def aller(s, t): s.js("t=>{const e=document.querySelector('#seek');e.value=t/__m.S.dur*1000;e.dispatchEvent(new Event('input',{bubbles:true}))}", t); s.pause(350)
     def attendre(s, cond, ms=15000):
         for _ in range(ms // 250):
             if s.js(cond): return True
@@ -152,11 +154,11 @@ def B8(a):
 def B9(a):
     "On peut revenir à la photo d'origine après l'IA, même après réouverture"
     a.photos('rouge.jpg'); a.rep['retouche'] = {'url': 'https://f.test/bleu.jpg'}; rouge = "(()=>{const s=__m.S.media[0].small,d=s.getContext('2d').getImageData(9,9,1,1).data;return d[0]>200&&d[2]<60})()"
-    a.js("document.querySelector('#reel .th').click()"); a.pause(500); a.clic('#scRt'); a.ecrire('#scRtTxt', 'mets la nuit'); a.clic('#scRtGo'); a.pause(2500); verifier(not a.js(rouge), 'la retouche ne marche plus')
-    a.ouvrir(); a.pause(1000); a.js("document.querySelector('#reel .th').click()"); a.pause(500); verifier(a.js("!!document.querySelector('#scOrig')"), 'aucun bouton pour revenir'); a.clic('#scOrig'); a.pause(800); verifier(a.js(rouge), "la photo d'origine n'est pas revenue")
+    a.regler(); a.clic('#scRt'); a.ecrire('#scRtTxt', 'mets la nuit'); a.clic('#scRtGo'); a.pause(2500); verifier(not a.js(rouge), 'la retouche ne marche plus')
+    a.ouvrir(); a.pause(1000); a.regler(); verifier(a.js("!!document.querySelector('#scOrig')"), 'aucun bouton pour revenir'); a.clic('#scOrig'); a.pause(800); verifier(a.js(rouge), "la photo d'origine n'est pas revenue")
 def B10(a):
     "La vitesse et le départ d'une vidéo sont gardés"
-    a.photos('petite.mp4'); a.pause(1500); a.js("document.querySelector('#reel .th').click()"); a.pause(500); a.clic('#spSeg button[data-v="2"]'); a.ecrire('#offR', '1.5'); a.pause(1800); a.ouvrir(); a.pause(1500); r = a.js("__m.S.media.map(m=>[m.speed,m.offset])"); verifier(r == [[2, 1.5]], f'après réouverture : {r}')
+    a.photos('petite.mp4'); a.pause(1500); a.regler(); a.clic('#spSeg button[data-v="2"]'); a.ecrire('#offR', '1.5'); a.pause(1800); a.ouvrir(); a.pause(1500); r = a.js("__m.S.media.map(m=>[m.speed,m.offset])"); verifier(r == [[2, 1.5]], f'après réouverture : {r}')
 def B11(a):
     "On peut supprimer son compte, et supprimer un projet efface aussi le serveur"
     a.musique(); a.photos('rouge.jpg'); a.pause(1200); a.js("[...document.querySelectorAll('#hCompte')].forEach(b=>b.click())"); a.pause(1200)
@@ -220,7 +222,7 @@ def E8(a):
     verifier(not a.envois, f'{len(a.envois)} fichiers envoyés pour rien'); verifier('7 minutes' in a.texte('#aProg'), a.texte('#aProg')[-150:]); a.js("localStorage.setItem('melody_step:p1','4')"); a.ouvrir(); a.js("document.querySelector('#projs .pt').click()"); a.pause(1500); verifier('7 minutes' in a.texte('#recap'), 'rien au récapitulatif')
 def E9(a):
     "L'appli ne parle pas d'images de démo quand elle utilise les photos du client"
-    a.commander(); a.musique(); a.photos('rouge.jpg'); a.creer(); t = a.texte('#aProg'); verifier('démo' not in t and 'ta photo est utilisée' in t, t[-200:])
+    a.commander(); a.musique(); a.photos('rouge.jpg'); a.creer(); t = a.texte('#aProg'); verifier('démo' not in t and 'Ton image est utilisée' in t, t[-200:])
 def E10(a):
     "Quand la limite de clips est atteinte, le message reste"
     a.commander(); a.rep['commander'] = {'erreur': 'LIMITE ATTEINTE'}; a.musique(); a.photos('rouge.jpg'); a.ecrire('#aAmb', 'nuit pluie'); a.ecrire('#lyrics', 'x'); a.clic('#aGo'); a.pause(8000); verifier('LIMITE ATTEINTE' in a.texte('#aProg') and 'appli ouverte' in a.texte('#aProg'), a.texte('#aProg')[-200:])
@@ -245,7 +247,7 @@ def F8(a):
     a.musique(); a.photos('rouge.jpg'); a.rep.update({'rw_video': {'tache': 't1'}, 'rw_suivi': {'fini': True, 'erreur': 'Runway a refusé'}}); a.js("document.querySelector('#toutBox').open=true"); a.pause(400); a.clic('#rwTout'); verifier(a.attendre("/crédits rendus/.test(document.querySelector('#toutMsg').textContent)&&!/en attente/.test(document.querySelector('#toutMsg').textContent)", 15000), a.texte('#toutMsg')); a.pause(1500); verifier(a.js("localStorage.getItem('melody_rw')") == '[]', 'reste en attente pour toujours')
 def H1(a):
     "Changer de projet juste après un ajout ne perd rien"
-    a.musique(); a.photos('rouge.jpg'); a.pause(1500); a.ouvrir(); a.js("document.querySelector('#projs .pt').click()"); a.pause(800); a.pg.set_input_files('#aPhotos', [F('vert.jpg')]); a.attendre("__m.S.media.length===2", 5000); a.js("document.querySelector('#title').value='Dernier mot';document.querySelector('#hStart').click()"); a.pause(6500); verifier(a.js("localStorage.getItem('melody_proj')") != 'p1', 'pas changé de projet'); a.js("localStorage.setItem('melody_proj','p1')"); a.ouvrir(); verifier(len(a.scenes()) == 2 and a.val('#title') == 'Dernier mot', f"{a.scenes()} {a.val('#title')}")
+    a.musique(); a.photos('rouge.jpg'); a.pause(1500); a.ouvrir(); a.js("document.querySelector('#projs .pt').click()"); a.pause(800); a.pg.set_input_files('#aPhotos', [F('vert.jpg')]); a.attendre("__m.S.media.length===2", 5000); a.js("document.querySelector('#title').value='Dernier mot';document.querySelector('#hCreer').click()"); a.pause(6500); verifier(a.js("localStorage.getItem('melody_proj')") != 'p1', 'pas changé de projet'); a.js("localStorage.setItem('melody_proj','p1')"); a.ouvrir(); verifier(len(a.scenes()) == 2 and a.val('#title') == 'Dernier mot', f"{a.scenes()} {a.val('#title')}")
 def H2(a):
     "Une vidéo qui ne se charge pas ne bloque pas l'ouverture du projet"
     a.musique(); a.photos('petite.mp4'); a.ecrire('#title', 'Mon titre'); a.pause(2500)
@@ -256,7 +258,7 @@ def H3(a):
     a.commander(); a.rep['commande'] = {'statut': 'fabrication', 'progres': 20}; a.musique(); a.photos('rouge.jpg'); a.ecrire('#aAmb', 'nuit pluie'); a.ecrire('#lyrics', 'x'); a.js("localStorage.setItem('melody_cmd:p1','c1')"); a.pause(1500); a.ouvrir(); a.pause(1500); a.clic('#aGo'); a.pause(6000); verifier('encore à l' in a.texte('#aProg'), a.texte('#aProg')[-200:]); verifier(not a.js("document.body.classList.contains('recording')"), 'fabrication en double')
 def M1(a):
     "Appuis rapides sur Déplacer ou Supprimer : jamais de scène fantôme, jamais la mauvaise scène"
-    a.musique(); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.pause(1000); a.js("document.querySelectorAll('#reel .th')[2].click()"); a.pause(500)
+    a.musique(); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.pause(1000); a.regler(2)
     a.js("(()=>{const l=document.querySelector('#mvL'),d=document.querySelector('#del');d.click();d.click();l.click();l.click()})()"); a.pause(1500); s = a.js("__m.S.media.map(m=>m?m.name:null)"); verifier(s == ['rouge.jpg', 'vert.jpg'], f'scènes : {s}')
 def M2(a):
     "200 appuis au hasard partout dans l'appli : aucune erreur"
@@ -382,7 +384,7 @@ def L5(a):
     "« Créer mon clip » sur iPhone : on voit que ça travaille, puis l'écran va tout seul sur le clip fini"
     a.pg.set_viewport_size({'width': 390, 'height': 700}); a.commander(); k = {'n': 0}
     def cmd(b): k['n'] += 1; return {'statut': 'fabrication', 'progres': 40} if k['n'] < 2 else {'statut': 'fini', 'video_url': 'https://f.test/petite.mp4'}
-    a.rep['commande'] = cmd; a.clic('#hStart'); a.pause(500); a.musique(); a.clic('#wNext'); a.pause(400); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.clic('#wNext'); a.pause(400); a.ecrire('#aAmb', 'nuit pluie'); a.ecrire('#lyrics', 'x'); a.pause(300); a.clic('#wNext'); a.pause(500)
+    a.rep['commande'] = cmd; a.clic('#hCreer'); a.pause(500); a.musique(); a.clic('#wNext'); a.pause(400); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.ecrire('#lyrics', 'x'); a.pause(300); a.clic('#dots [data-s="4"]'); a.pause(500)
     vu = lambda q: a.js("q=>{const e=document.querySelector(q);if(!e||e.hidden)return false;const r=e.getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=innerHeight-66}", q)
     a.js("scrollTo(0,9999)"); a.pg.locator('#aGo').tap(); a.pause(5500); verifier(vu('#aGo') and vu('#aProg') and vu('#rbar'), "l'avancement n'est pas à l'écran"); verifier('en cours' in a.texte('#aGo'), 'bouton : ' + a.texte('#aGo'))
     a.attendre("!!document.querySelector('#result a[download]')", 25000); a.pause(2600); verifier(vu('#result .pret') and vu('#result video') and vu('#result .dl'), "le clip fini n'est pas à l'écran"); verifier(a.texte('#aGo').strip().endswith('Refaire mon clip') and not a.js("document.querySelector('#aGo').disabled"), 'bouton resté bloqué')
@@ -404,14 +406,6 @@ def Z1(a):
     P('touchEnd', []); a.pause(400); verifier(a.js('scrollY') > 100, 'la page ne défile plus')
 Z1.tel = (MAC, 5)
 
-def Y4(a):
-    "Faire chanter l'artiste : le message manquant, l'avancement et la fin sont visibles, pas cachés derrière les boutons"
-    a.pg.set_viewport_size({'width': 390, 'height': 700}); a.commander(); a.musique(); a.photos('rouge.jpg'); a.pause(800); a.rep.update({'chant_avatar': {'ok': True}, 'chant_avatar_etat': {'statut': 'READY'}, 'chant': {'erreur': 'Essai refusé'}})
-    vu = lambda q: a.js("q=>{const e=document.querySelector(q);if(!e||e.hidden)return false;const r=e.getBoundingClientRect(),h=document.querySelector('#shScene .sh-head').getBoundingClientRect(),b=document.querySelector('#shScene .scnav').getBoundingClientRect();return r.height>0&&r.top>=h.bottom-1&&r.bottom<=b.top+1}", q)
-    a.clic('#dots [data-s="2"]'); a.pause(300); a.clic('#reel .th'); a.pause(400); a.clic('#scNext'); a.pause(400); a.pg.locator('#chGo').scroll_into_view_if_needed(); a.clic('#chGo'); a.pause(1200)
-    verifier('visage' in a.texte('#chMsg3') and vu('#chFace') and vu('#chMsg3'), "le message n'est pas visible"); verifier(not [b for b in a.vus if b['action'] == 'chant'], 'demande envoyée sans visage')
-    a.clic('#chCette'); verifier(a.attendre("document.querySelector('#chFace').textContent.includes('prêt')", 15000), 'visage pas prêt'); a.clic('#chGo'); a.pause(3500); verifier('Essai refusé' in a.texte('#chMsg2') and vu('#chMsg2'), "l'erreur est cachée : " + a.texte('#chMsg2'))
-Y4.tel = (MAC, 5)
 def Y1(a):
     "Design commun : rien ne déborde, boutons d'au moins 44 px, image, logo et police chargés"
     mes = "(()=>{const vu=e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&!e.closest('[hidden]')};return [document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('button,label.btn,summary')].filter(vu).filter(e=>e.getBoundingClientRect().height<43.5).map(e=>e.id||e.className||e.textContent.slice(0,15))]})()"
@@ -419,7 +413,7 @@ def Y1(a):
     for w, h in ((360, 640), (390, 844)):
         a.pg.set_viewport_size({'width': w, 'height': h})
         for n in range(5): a.clic(f'#dots [data-s="{n}"]'); a.pause(300); v = a.js(mes); verifier(v[0] <= 0 and not v[1], f'{w}, écran {n} : {v}')
-        for f in ('shMusic', 'shGen', 'shImg', 'shStyle', 'shCompte'): a.js(f"openSheet('{f}')"); a.pause(350); v = a.js(mes); verifier(v[0] <= 0 and not v[1], f'{w}, {f} : {v}'); a.js('closeSheets()')
+        for f in ('shAvance', 'shCompte'): a.js(f"openSheet('{f}')"); a.pause(350); v = a.js(mes); verifier(v[0] <= 0 and not v[1], f'{w}, {f} : {v}'); a.js('closeSheets()')
     verifier(a.js("[...document.images].filter(i=>i.classList.contains('logo')).every(i=>i.naturalWidth>0)"), 'logo absent'); verifier(a.js("document.fonts.load('600 16px Rubik').then(f=>f.length>0)"), 'police absente'); verifier(a.js("fetch('design/accueil.jpg').then(r=>r.ok)"), 'image absente')
 def Y2(a):
     "Tirer pour actualiser : seulement sur l'accueil, jamais dans les étapes ni sous une fenêtre ; rien n'est perdu"
@@ -431,12 +425,50 @@ def Y2(a):
     a.clic('#dots [data-s="1"]'); a.pause(300); verifier(not tirer(), 'actualisé pendant une étape'); a.clic('#dots [data-s="0"]'); a.pause(300); a.js("openSheet('shCompte')"); verifier(not tirer(), 'actualisé sous une fenêtre'); a.js('closeSheets()'); a.pause(300)
     verifier(tirer(), "l'accueil ne s'actualise pas"); a.pause(1200); verifier(a.js("__m.S.userMusic&&__m.S.media.filter(m=>!m.demo).length") == 3, 'musique ou photos perdues')
 def Y3(a):
-    "Clip rapide : la durée et la qualité choisies vont au nouveau clip, l'ancien garde les siennes"
-    a.musique('long.wav'); a.photos('rouge.jpg'); a.pause(1000); a.clic('#hDuree [data-v="15"]'); a.clic('#hQual [data-v="hd"]'); a.clic('#hRapide'); a.pause(3500)
-    verifier(a.js("[__m.S.len,__m.S.hd,__m.S.userMusic]") in ([15, True, False], [15, True, None]), a.js("[__m.S.len,__m.S.hd,__m.S.userMusic]")); a.clic('#dots [data-s="0"]'); a.pause(300); a.clic('#projs .pt'); a.pause(3500); verifier(a.js("[__m.S.len,!!__m.S.hd]") == [30, False], 'ancien clip modifié')
+    "Accueil : « Choisir » et « Créer » ouvrent un nouveau projet, l'ancien reste intact dans « Mes clips en cours »"
+    a.musique('long.wav'); a.photos('rouge.jpg'); a.pause(1200); a.clic('#dots [data-s="0"]'); a.pause(300); a.pg.set_input_files('#hFichier', F('son.wav')); a.pause(5500)
+    verifier(a.js("localStorage.getItem('melody_proj')") != 'p1' and a.js("__m.S.musicName") == 'son.wav' and not a.js("__m.S.media.some(m=>!m.demo)"), f"{a.js('__m.S.musicName')} {a.scenes()}"); verifier(a.js("!document.querySelector('#muLecture').hidden"), "pas d'écoute")
+    a.clic('#dots [data-s="0"]'); a.pause(300); a.clic('#hCreer'); a.pause(5500); verifier(a.js("!document.querySelector('#muForm').hidden&&!__m.S.userMusic"), 'la création ne s\'ouvre pas')
+    a.js("localStorage.setItem('melody_proj','p1')"); a.ouvrir(); verifier(a.js("__m.S.musicName") == 'long.wav' and len(a.scenes()) == 1, 'ancien projet abîmé')
 Y2.tel = (MAC, 5)
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3, Y4]
+# ---- R : le parcours simple (créer, écouter, clip, assembler)
+def R1(a):
+    "Créer : paroles et style séparés, baguettes, écoute, puis remix qui garde les paroles et la première version"
+    a.rep.update({'idee': lambda b: {'texte': {'paroles': 'PAROLES IA', 'musique': 'STYLE IA', 'remix': 'STYLE REMIX'}.get(b['pour'], '?')}, 'el_musique': {'url': 'https://f.test/long.wav'}})
+    a.clic('#hCreer'); a.pause(700); a.clic('[data-wand=gmPar]'); a.pause(600); a.clic('[data-wand=gmTxt]'); a.pause(600); verifier([a.val('#gmPar'), a.val('#gmTxt')] == ['PAROLES IA', 'STYLE IA'], f"{a.val('#gmPar')} / {a.val('#gmTxt')}")
+    a.clic('#gmGo'); a.pause(4500); m = [b for b in a.vus if b['action'] == 'el_musique']; verifier(len(m) == 1 and m[0]['texte'].startswith('STYLE IA') and 'PAROLES IA' in m[0]['texte'] and not m[0]['instrumental'], m); verifier(a.js("!document.querySelector('#muLecture').hidden&&__m.S.len===0"), "pas sur l'écran d'écoute"); verifier(a.val('#title') == '', 'titre inventé : ' + a.val('#title'))
+    a.reponses = [False]; a.clic('#muRemix'); a.pause(1500); verifier(len([b for b in a.vus if b['action'] == 'el_musique']) == 1, 'remix payé malgré « Annuler »')
+    a.clic('#muRemix'); a.pause(5000); m = [b for b in a.vus if b['action'] == 'el_musique']; verifier(len(m) == 2 and m[1]['texte'].startswith('STYLE REMIX') and 'PAROLES IA' in m[1]['texte'], m[1:]); verifier(a.js("document.querySelectorAll('#muVersions button').length") == 2, 'première version perdue')
+    a.ouvrir(); a.clic('#dots [data-s="1"]'); a.pause(300); verifier(a.js("!document.querySelector('#muRemix').hidden"), 'plus de remix après réouverture'); a.clic('#wNext'); a.pause(300); verifier(a.js("!document.querySelector('#w2').hidden"), "« Choisir cette musique » n'ouvre pas le clip")
+def R2(a):
+    "La case du clip : l'IA règle le style et anime la bonne photo, seulement après accord sur le prix"
+    a.rep.update({'realiser': {'resume': 'Nuit froide.', 'ambiance': 'nuit', 'style': {'grade': 'cold', 'cut': '1'}, 'actions': [{'scene': 2, 'faire': 'animer', 'consigne': 'IL MARCHE'}]}, 'rw_video': {'tache': 'v1'}, 'rw_suivi': {'fini': True, 'url': 'https://f.test/petite.mp4'}})
+    a.musique(); a.photos('rouge.jpg', 'vert.jpg'); a.clic('#dots [data-s="2"]'); a.ecrire('#aAmb', 'nuit froide, la 2 marche'); n = lambda: [b for b in a.vus if b['action'] == 'rw_video']
+    a.reponses = [False]; a.clic('#aFaire'); a.pause(1500); verifier(not n(), 'animation payée malgré « Annuler »'); verifier(a.js("[__m.S.grade,__m.S.cutEvery||0][0]") == 'cold', 'style pas appliqué')
+    a.clic('#aFaire'); a.pause(7500); verifier(len(n()) == 1 and 'IL MARCHE' in n()[0]['texte'], n() and n()[0]['texte']); verifier([x[0] for x in a.scenes()] == ['img', 'video'], a.scenes())
+def R3(a):
+    "Synchro : début puis fin, 3 à 30 secondes, plusieurs à la suite, le visage préparé une seule fois"
+    a.rep.update({'chant_avatar': {'ok': True}, 'chant_avatar_etat': {'statut': 'READY'}, 'chant': {'tache': 'c1'}, 'rw_suivi': {'fini': True, 'url': 'https://f.test/petite.mp4'}})
+    a.musique('long.wav'); a.clic('#lenSeg button[data-v="0"]'); a.photos('rouge.jpg'); a.clic('#dots [data-s="3"]'); a.pause(300); n = lambda x: [b for b in a.vus if b['action'] == x]
+    a.aller(10); a.clic('#syGo'); a.aller(11); verifier(a.js("document.querySelector('#syGo').disabled"), 'fin acceptée trop tôt'); a.aller(50); a.clic('#syGo'); a.pause(300); d = a.js("__m.sy.fin-__m.sy.debut"); verifier(abs(d - 30) < .01, f'{d} s'); a.clic('#syRefaire'); a.pause(200)
+    a.aller(10); a.clic('#syGo'); a.aller(16); a.clic('#syGo'); a.clic('#syOk'); a.pause(800); verifier(a.js("document.querySelector('#wNext').disabled"), 'clip terminé sans attendre la synchro')
+    a.aller(30); a.clic('#syGo'); a.aller(35); a.clic('#syGo'); a.clic('#syOk'); verifier(a.attendre("__m.S.chants.length===2", 30000), a.texte('#syListe')); verifier(len(n('chant_avatar')) == 1 and len(n('chant')) == 2, 'visage préparé deux fois')
+    v = a.js("__m.S.chants.map(c=>[Math.round(c.t),Math.round(c.d)])"); verifier(v == [[10, 6], [30, 5]], v); a.pause(500); verifier(not a.js("document.querySelector('#wNext').disabled"), 'impossible de terminer')
+def R4(a):
+    "Une seule photo : jamais d'images d'inconnus ajoutées, et des cadrages différents à chaque retour"
+    a.commander(); a.musique(); a.photos('rouge.jpg'); a.ecrire('#lyrics', 'x'); a.creer(); verifier(not [b for b in a.vus if b['action'] in ('dessin', 'banque')] and len(a.scenes()) == 1, a.scenes())
+    c = a.js("[0,1,2,3].map(i=>JSON.stringify(__m.cadrage(i+__m.S.cuts.findIndex(x=>x>=__m.S.from))))"); verifier(len(set(c)) >= 3, c)
+def R5(a):
+    "Si l'IA qui lit la case est en panne : le style est réglé d'après les mots, et on peut continuer"
+    a.rep['realiser'] = {'erreur': 'IA en panne'}; a.musique(); a.photos('rouge.jpg'); a.clic('#dots [data-s="2"]'); a.ecrire('#aAmb', 'pluie triste'); a.clic('#wNext'); a.pause(1500); verifier(a.js("__m.S.grade") == 'cold' and a.js("!document.querySelector('#w3').hidden"), 'bloqué : ' + a.texte('#aFaireMsg'))
+def Y4(a):
+    "Synchro refusée : l'erreur se voit, et on peut la relancer sans refaire le début et la fin"
+    a.rep.update({'chant_avatar': {'ok': True}, 'chant_avatar_etat': {'statut': 'READY'}, 'chant': {'erreur': 'Essai refusé'}, 'rw_suivi': {'fini': True, 'url': 'https://f.test/petite.mp4'}})
+    a.musique('long.wav'); a.photos('rouge.jpg'); a.clic('#dots [data-s="3"]'); a.pause(300); a.aller(2); a.clic('#syGo'); a.aller(8); a.clic('#syGo'); a.clic('#syOk'); verifier(a.attendre("document.querySelector('#syListe').textContent.includes('Essai refusé')", 15000), a.texte('#syListe')); verifier(not a.js("document.querySelector('#wNext').disabled"), 'clip bloqué par la synchro ratée')
+    a.rep['chant'] = {'tache': 'c1'}; a.clic('#syListe button[aria-label^="Réessayer"]'); verifier(a.attendre("__m.S.chants.length===1", 20000), a.texte('#syListe'))
+
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3, Y4, R1, R2, R3, R4, R5]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [M2]
 if __name__ == '__main__':
