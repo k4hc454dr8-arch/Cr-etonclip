@@ -548,6 +548,16 @@ def R16(a):
     verifier(a.attendre("__m.S.media.some(m=>m.type==='video')", 30000), a.texte('#aFaireMsg')); a.pause(800); verifier(len(a.dit) == 1 and 'il marche' in a.dit[0], a.dit); r = n('retouche')[0]; verifier(len(r['grande']) > len(r['image']) and r['sens'] == ('paysage' if large else 'portrait'), f"{len(r['grande'])} {r['sens']}")
     verifier(len(n('rw_video')) == 1 and sorted(x[0] for x in a.scenes()) == ['img', 'video'] and a.texte('#aFaireMsg').strip().endswith('Il marche la nuit.'), f"{a.scenes()} {a.texte('#aFaireMsg')}")
     a.ecrire('#lyrics', 'x'); a.clic('#dots [data-s="4"]'); a.pause(400); a.clic('#aGo'); verifier(a.attendre("!!document.querySelector('#result video')", 30000), a.texte('#aProg')); verifier(sorted(m['type'] for m in a.recette['medias']) == ['img', 'video'], a.recette['medias'])
+def R17(a):
+    "Mes musiques : reprises des anciens clips, écoute, et réutilisation dans un nouveau clip ou dans le même, sans repayer"
+    a.rep.update({'el_musique': {'url': 'https://f.test/long.wav'}}); a.clic('#hCreer'); a.pause(700); a.ecrire('#gmTxt', 'rap doux'); a.ecrire('#gmPar', '[Couplet]\nJe pars de loin'); a.clic('#gmGo'); a.pause(4500)
+    a.js("localStorage.removeItem('melody_musiques');localStorage.removeItem('melody_musiques_ok')"); a.ouvrir(); a.pause(3000); verifier(a.js("!document.querySelector('#hMus').hidden"), 'ancienne musique pas reprise')
+    a.clic('#hMus'); a.pause(300); verifier('Je pars de loin' in a.texte('#biListe') and 'rap doux' in a.texte('#biListe'), a.texte('#biListe')); a.clic('#biListe [data-joue]'); a.pause(700); verifier(a.js("__m.bi()") == [True, False], 'pas de son'); a.clic('#shMus .sh-x'); a.pause(300); verifier(a.js("__m.bi()") == [False, True], 'la musique continue')
+    p = a.js("localStorage.getItem('melody_proj')"); a.clic('#hMus'); a.pause(300); a.clic('#biListe [data-prend]'); a.pause(6000); verifier(a.js("localStorage.getItem('melody_proj')") != p and a.js("__m.S.userMusic&&/^Musique IA/.test(__m.S.musicName)"), 'nouveau clip sans la musique'); verifier(a.js("!document.querySelector('#muRemix').hidden"), 'remix perdu')
+    a.musique('son.wav'); a.pause(600); a.clic('#muAutre'); a.pause(200); verifier(a.js("!document.querySelector('#muBib').hidden"), 'pas proposé'); a.clic('#muBib'); a.pause(300); verifier(a.js("document.querySelectorAll('#biListe .it').length") == 2, 'doublon ou musique perdue'); a.js("[...document.querySelectorAll('#biListe .it')].find(e=>/Je pars/.test(e.textContent)).querySelector('[data-prend]').click()"); a.pause(2500)
+    verifier(a.js("/^Musique IA/.test(__m.S.musicName)&&!document.querySelector('#muLecture').hidden") and len([b for b in a.vus if b['action'] == 'el_musique']) == 1, 'repayée ou pas reprise')
+    a.clic('#muAutre'); a.clic('#muBib'); a.pause(200); a.clic('#biListe [data-jette]'); a.pause(500); verifier(a.js("document.querySelectorAll('#biListe .it').length") == 1, 'pas supprimée')
+R17.tel = (MAC, 5)
 def R12(a):
     "Photo en largeur avec le visage sur le côté : le cadre suit le visage, en aperçu comme dans les petits carrés"
     a.js("document.querySelector('#moveSeg button[data-v=in]').click()"); a.pg.set_input_files('#aPhotos', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'visage.jpg')); verifier(a.attendre("__m.S.media.some(m=>!m.demo&&m.foc)", 8000), 'visage pas trouvé')
@@ -560,7 +570,7 @@ def R13(a):
     r = a.js("([v,e])=>__m.marier(v,e.map((w,i)=>({w,s:i*.4,e:i*.4+.35})))", [v, e]); m = ' '.join(w['w'] for l in r for w in l['words']); verifier(m == 'Bitume gris sous les pieds, le ciel reste bas Les mêmes rues qui nous forment, les mêmes pas On rêve pas des tours, on compte chaque somme', m)
     s = [w['s'] for l in r for w in l['words']]; verifier(all(x <= y + .01 for x, y in zip(s, s[1:])), f'temps en désordre {s}'); verifier(a.js("([v,e])=>__m.marier(v,e.map((w,i)=>({w,s:i,e:i+.5})))", [v, 'je marche seul dans la nuit noire sans regarder derrière moi jamais'.split()]) is None, 'mauvaises paroles forcées')
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3, Y4, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R14, R15, R16, R12, R13]
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3, Y4, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R14, R15, R16, R17, R12, R13]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [M2]
 if __name__ == '__main__':

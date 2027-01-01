@@ -172,7 +172,7 @@ input[type=checkbox]{appearance:none;-webkit-appearance:none;border:1.5px solid 
 .proj .pt b,.it b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.proj small,.it small{display:block;font-size:14px;font-weight:400;color:var(--doux)}
 .proj.cur .pi{background:var(--plein);color:var(--sur-accent)}
 .px,.it button{flex:none;width:48px;padding:0;display:grid;place-items:center}
-.it{flex-wrap:wrap}.it>span:not(.pi){flex:1 1 60%;display:grid}.it .fait{flex:1 1 100%;display:flex;gap:8px}.it.clip .vig{width:64px;height:84px;min-height:0;padding:0;border-radius:12px;background:var(--cadre-2) center/cover;border:1px solid var(--trait)}.it.clip .vig span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#0009;color:#fff}.it em{justify-self:start;margin-bottom:3px;padding:1px 9px;border-radius:9px;font-style:normal;font-size:13px;font-weight:600;background:var(--plein);color:var(--sur-accent)}.it .fait .plein{flex:1;width:auto;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px}#voirV{width:100%;max-height:68dvh;border-radius:14px;background:#000}
+.it{flex-wrap:wrap}.it>span:not(.pi){flex:1 1 60%;display:grid}.it .fait{flex:1 1 100%;display:flex;gap:8px}.it.mus .ppr{width:48px;border-radius:50%;background:var(--plein);color:var(--sur-accent)}.it.clip .vig{width:64px;height:84px;min-height:0;padding:0;border-radius:12px;background:var(--cadre-2) center/cover;border:1px solid var(--trait)}.it.clip .vig span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#0009;color:#fff}.it em{justify-self:start;margin-bottom:3px;padding:1px 9px;border-radius:9px;font-style:normal;font-size:13px;font-weight:600;background:var(--plein);color:var(--sur-accent)}.it .fait .plein{flex:1;width:auto;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px}#voirV{width:100%;max-height:68dvh;border-radius:14px;background:#000}
 .it a{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;font-weight:600;text-decoration:none;background:var(--plein);color:var(--sur-accent);box-shadow:inset 0 1px #ffffff80}
 /* Les étapes */
 .wiz{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:0 16px 86px}
@@ -306,6 +306,7 @@ body.sheet-open{overflow:hidden}
     <div class="page">
       <label class="principal go" id="hChoisir"><input type="file" id="hFichier" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,audio/*" hidden><span class="lib1">📁 Choisir ma musique</span></label>
       <button class="secondaire" id="hCreer" type="button">🎹 Créer ma musique avec l'IA</button>
+      <button class="secondaire" id="hMus" type="button" hidden>🎵 Mes musiques</button>
       <div class="cadre ligne"><span id="hCredT">Connecte-toi pour créer avec l'IA</span><button class="plein" id="hCred" type="button">Connexion</button></div>
       <div class="cadre" id="projBox" hidden>
         <h2>Mes clips en cours</h2>
@@ -336,6 +337,7 @@ body.sheet-open{overflow:hidden}
       <div class="step" id="muChoix">
         <label class="pick" id="aMusicBtn"><input type="file" id="aMusic" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,audio/*"><span class="ic">📁</span><span><b id="aMusicT">Choisir ma musique</b><small id="aMusicS">Dans tes fichiers : MP3, M4A, WAV…</small></span></label>
         <button class="pick gen" type="button" id="muCreer"><span class="ic">🎹</span><span><b>Créer ma musique</b><small>Tu écris les paroles et le style, l'IA la compose</small></span></button>
+        <button class="pick gen" type="button" id="muBib" hidden><span class="ic">🎵</span><span><b>Mes musiques</b><small>Reprendre une musique déjà créée, sans repayer</small></span></button>
         <button class="pick gen" type="button" id="musGarde" hidden><span class="ic">🎹</span><span><b>Reprendre ma musique IA</b><small>Celle que tu avais mise de côté</small></span></button>
       </div>
       <p class="hint" id="mInfo"></p>
@@ -481,6 +483,11 @@ C'est notre moment</textarea>
 </div>
 <button class="btn" data-close type="button">Fermer</button>
 </div></div>
+  <div class="sheet" id="shMus" hidden><div class="sh-in" role="dialog" aria-label="Mes musiques">
+    <div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>🎵 Mes musiques</b><span class="sh-pad"></span></div>
+    <p class="hint">Écoute avec ▶, puis touche « Choisir ». C'est gratuit.</p>
+    <div class="lib" id="biListe"></div>
+  </div></div>
   <div class="sheet" id="shRemix" hidden><div class="sh-in" role="dialog" aria-label="Remix">
     <div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>🔀 Remix</b><span class="sh-pad"></span></div>
     <div><span class="lbl">Dans quel style ?</span><div class="puces" id="rxStyles"></div></div>
@@ -540,7 +547,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20270102120000';
+const APP_V = '20270102150000';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -675,7 +682,7 @@ async function loadAudioFile(file) {
     const nm = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40); if (/^Musique IA/.test(nm)) { if ($('#title').value === 'Nuit blanche') { $('#title').value = ''; $('#artist').value = ''; } } // pas de titre inventé sur le clip
     else if (nm && $('#title').value === 'Nuit blanche') { $('#title').value = nm; if ($('#artist').value === 'Mister Z') $('#artist').value = ''; }
     if (typeof autoMusicUI === 'function') autoMusicUI(file.name, buf.duration);
-    if (!file._restored && typeof etatPut === 'function') { etatPut({ id: K('musique'), name: file.name, blob: file }).then(x => { if (x === null) toast('⚠️ Mémoire du téléphone pleine : ta musique ne sera pas gardée à la réouverture.'); }).catch(() => {}); projetMaj(file.name.replace(/\.\w+$/, '')); }
+    if (!file._restored && typeof etatPut === 'function') { etatPut({ id: K('musique'), name: file.name, blob: file }).then(x => { if (x === null) toast('⚠️ Mémoire du téléphone pleine : ta musique ne sera pas gardée à la réouverture.'); }).catch(() => {}); projetMaj(file.name.replace(/\.\w+$/, '')); biAjoute(file, buf.duration); }
     $('#mInfo').textContent = '';
     stop(); draw(0);
   } catch { $('#mInfo').textContent = 'Impossible de lire ce fichier. Essaie un MP3 ou un M4A.'; }
@@ -1699,7 +1706,7 @@ async function rwReprendre() {
     if (t.garde) continue; // musique mise de côté par le client
     try {
       const url = t.url || await rwAttendre(t.id);
-      if (t.t === 'voix') { await poserVoix(url, t.nom); toast('🗣️ Ta voix off est arrivée'); } else if (t.t === 'musique') { if (await poserMusiqueIA(url)) { if (t.quoi) { muStyle(t.quoi); musUI(); } } else { rwTaches.ajoute({ ...t, garde: url }); musiqueGardee(); toast('Musique gardée : tu la retrouves à l\'étape Musique'); continue; } }
+      if (t.t === 'voix') { await poserVoix(url, t.nom); toast('🗣️ Ta voix off est arrivée'); } else if (t.t === 'musique') { if (await poserMusiqueIA(url)) { if (t.quoi) { muStyle(t.quoi); biNote(t.quoi); musUI(); } } else { rwTaches.ajoute({ ...t, garde: url }); musiqueGardee(); toast('Musique gardée : tu la retrouves à l\'étape Musique'); continue; } }
       else if (t.t === 'chant') { const [, a0, d0] = String(t.nom).split(':'); if (!S.chants.some(c => Math.abs(c.t - +a0) < .05)) await poserChant(url, +a0, +d0); }
       else if (t.t === 'video') await rwVideoDans(url, t.nom); else if (!(await rwMontrer(url, t.nom, '#iaDrawn'))) continue;
       rwTaches.retire(t.id);
@@ -1956,12 +1963,12 @@ function goStep(n) {
 $('#fabA').onclick = () => goStep(0);
 $('#fabX').onclick = () => { if (!confirm('Ne plus attendre ce clip ? Il ne sera pas ajouté à « Mes clips ». Tes photos et tes réglages restent.')) return; try { localStorage.removeItem(LK('cmd')); } catch {} serveurEnCours = false; barre(null); fabUI(); goStep(3); renderProjs(); };
 // « Choisir » et « Créer » ouvrent un projet tout neuf ; les anciens restent dans « Mes clips en cours »
-async function nouveauProjet(fichier) {
+async function nouveauProjet(fichier, quoi) {
   let garde = S.userMusic || aMoi();
   if (!garde) { try { const [mu, me] = await Promise.all([etatGet(K('musique')), etatGet(K('medias'))]); garde = !!((mu && mu.blob) || (me && me.l && me.l.length)); } catch {} }
-  if (!garde) { muMode = fichier ? 'choix' : 'form'; goStep(1); if (fichier) { mark('musique'); loadAudioFile(fichier).finally(() => mark(null)); } return; }
+  if (!garde) { muMode = fichier ? 'choix' : 'form'; goStep(1); if (fichier) { muPoser(quoi); mark('musique'); loadAudioFile(fichier).finally(() => mark(null)); } return; }
   await toutSauver(); const id = 'p' + Date.now();
-  if (fichier) { const x = await etatPut({ id: K('musique', id), name: fichier.name, blob: fichier }); if (x === null) { toast('⚠️ Mémoire du téléphone pleine : supprime un ancien clip en cours.'); return; } }
+  if (fichier) { const x = await etatPut({ id: K('musique', id), name: fichier.name, blob: fichier }); if (x === null) { toast('⚠️ Mémoire du téléphone pleine : supprime un ancien clip en cours.'); return; } muPoser(quoi, id); }
   try { localStorage.setItem('melody_proj', id); localStorage.removeItem('melody_auto'); sessionStorage.setItem('melody_new', fichier ? '1' : 'creer'); } catch {}
   location.reload();
 }
@@ -2014,12 +2021,12 @@ const pileFeuilles = [];
 function openSheet(id) { const sh = $('#' + id); if (!sh.hidden) return; sh.hidden = false; pileFeuilles.push(id); sh.parentNode.append(sh); document.body.classList.add('sheet-open'); if (id === 'shAvance') { renderAvance(); chargerVoix(); } }
 function finScene() { if (S.sel !== -1) { S.sel = -1; renderReel(); } }
 function retourFeuille() {
-  const id = pileFeuilles.pop(); if (id) $('#' + id).hidden = true; $('#voirV').pause();
+  const id = pileFeuilles.pop(); if (id) $('#' + id).hidden = true; $('#voirV').pause(); biStop();
   if (id === 'shAvance') finScene();
   if (pileFeuilles.length) { renderAvance(); return; }
   closeSheets();
 }
-function closeSheets() { pileFeuilles.length = 0; $('#voirV').pause(); document.querySelectorAll('.sheet').forEach(sh => { sh.hidden = true; }); document.body.classList.remove('sheet-open'); finScene(); if (!au.paused && wstep === 1) stop(); }
+function closeSheets() { pileFeuilles.length = 0; $('#voirV').pause(); biStop(); document.querySelectorAll('.sheet').forEach(sh => { sh.hidden = true; }); document.body.classList.remove('sheet-open'); finScene(); if (!au.paused && wstep === 1) stop(); }
 document.querySelectorAll('details.rub').forEach(d => d.addEventListener('toggle', () => { if (d.open) d.closest('.sh-in').querySelectorAll('details.rub[open]').forEach(o => { if (o !== d) o.open = false; }); }));
 document.querySelectorAll('[data-sheet]').forEach(b => b.onclick = () => openSheet(b.dataset.sheet));
 // Appuyer à côté ferme la feuille, sauf si l'appui a commencé dedans ou clavier ouvert : sur iPhone, le clavier décale l'écran et l'appui sur « Valider » tombait à côté
@@ -2137,6 +2144,46 @@ async function poserMusiqueIA(url, direct) {
   if (!direct && S.userMusic && !confirm('Ta musique IA est prête. La mettre dans ce projet à la place de la musique actuelle ?')) return false;
   await loadAudioFile(f); if (!direct) toast('🎹 Ta musique IA est arrivée'); return true;
 }
+/* MES MUSIQUES : toutes les musiques déjà créées ou choisies, à reprendre dans n'importe quel clip sans rien repayer */
+const BI = { list() { try { return JSON.parse(localStorage.getItem('melody_musiques') || '[]'); } catch { return []; } }, save(l) { try { localStorage.setItem('melody_musiques', JSON.stringify(l)); } catch {} } };
+let biSon = null, biJoue = null, biTour = 0, biFile = Promise.resolve();
+function biUI() { const n = BI.list().length; $('#hMus').hidden = $('#muBib').hidden = !n; }
+// Une musique à la fois : deux ajouts en même temps n'écrasent pas la liste
+function biAjoute(f, dur, quoi, date) { return biFile = biFile.then(async () => {
+  if (ATELIER || !f || f.size > 30e6) return; const l = BI.list(), deja = l.find(x => x.nom === f.name && x.taille === f.size);
+  if (deja) { if (quoi && !deja.quoi) { deja.quoi = quoi; BI.save(l); } return; }
+  const id = 'm' + Date.now() + Math.random().toString(36).slice(2, 6); if (await etatPut({ id: 'bib:' + id, blob: f, type: f.type }) === null) return;
+  BI.save([{ id, nom: f.name, taille: f.size, dur: dur || 0, date: date || Date.now(), quoi: quoi || null }, ...BI.list()].sort((a, b) => b.date - a.date)); biUI();
+}).catch(e => console.error(e)); }
+function biNote(quoi) { const f = S.musFile; biFile = biFile.then(() => { const l = BI.list(), x = f && l.find(y => y.nom === f.name && y.taille === f.size); if (x) { x.quoi = quoi; BI.save(l); } }); }
+// La première fois, on reprend les musiques des clips déjà commencés
+async function biReprendre() {
+  let fait = null; try { fait = localStorage.getItem('melody_musiques_ok'); } catch {} if (fait || ATELIER) return;
+  for (const p of PJ.list()) { const e = await etatGet(K('musique', p.id)); if (!e || !e.blob) continue; let q = null; try { q = /^Musique IA/.test(e.name) ? JSON.parse(localStorage.getItem(LK('mustyle', p.id)) || 'null') : null; } catch {} await biAjoute(new File([e.blob], e.name, { type: e.blob.type }), q ? q.sec : 0, q, p.date); }
+  try { localStorage.setItem('melody_musiques_ok', '1'); } catch {}
+}
+const biNom = x => { const l = x.quoi && x.quoi.paroles && x.quoi.paroles.split('\n').map(y => y.trim()).find(y => y && !/^\[/.test(y)); return l ? `« ${l.slice(0, 40)} »` : x.nom.replace(/\.\w+$/, ''); };
+function biStop() { biTour++; if (biSon) { biSon.pause(); if (biSon.src) URL.revokeObjectURL(biSon.src); biSon.removeAttribute('src'); } if (biJoue) { const b = document.querySelector(`#biListe [data-joue="${biJoue}"]`); if (b) b.textContent = '▶'; } biJoue = null; }
+function biRendu() {
+  const l = BI.list(); if (!l.length) { $('#biListe').innerHTML = '<p class="hint">Aucune musique gardée.</p>'; return; }
+  $('#biListe').innerHTML = l.map(x => `<div class="it mus"><button class="ppr" type="button" data-joue="${x.id}" aria-label="Écouter ${esc(biNom(x))}">▶</button><span><b>${esc(biNom(x))}</b><small>${esc([x.quoi && x.quoi.style && x.quoi.style.slice(0, 40), x.dur ? fmt(x.dur) : '', quand(x.date)].filter(Boolean).join(' · '))}</small></span><div class="fait"><button class="plein" type="button" data-prend="${x.id}">Choisir</button><button type="button" data-jette="${x.id}" aria-label="Supprimer ${esc(biNom(x))}">🗑️</button></div></div>`).join('');
+}
+function biOuvrir() { stop(); biRendu(); openSheet('shMus'); }
+$('#hMus').onclick = $('#muBib').onclick = biOuvrir;
+$('#biListe').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, x = BI.list().find(y => y.id === (d.joue || d.prend || d.jette)); if (!x) return;
+  if (d.joue) {
+    const memes = biJoue === x.id; biStop(); if (memes) return; const tour = biTour; biSon = biSon || new Audio(); const g = await etatGet('bib:' + x.id); if (tour !== biTour) return; if (!g || !g.blob) { toast('Cette musique n\'est plus lisible'); return; }
+    biJoue = x.id; biSon.src = URL.createObjectURL(g.blob); biSon.onended = biStop; b.textContent = '❚❚'; biSon.play().catch(biStop); return;
+  }
+  if (d.jette) { if (!confirm(`Supprimer « ${x.nom.replace(/\.\w+$/, '')} » de tes musiques ?\nLes clips qui l'utilisent ne changent pas.`)) return; biStop(); await etatPut({ id: 'bib:' + x.id }); BI.save(BI.list().filter(y => y.id !== x.id)); biUI(); biRendu(); return; }
+  b.disabled = true; const g = await etatGet('bib:' + x.id); b.disabled = false; if (!g || !g.blob) { toast('Cette musique n\'est plus lisible'); return; }
+  const f = new File([g.blob], x.nom, { type: g.type || g.blob.type }); closeSheets();
+  if (wstep === 0) { nouveauProjet(f, x.quoi); return; }
+  versions.length = 0; muPoser(x.quoi); mark('musique'); try { await loadAudioFile(f); } finally { mark(null); } window.scrollTo(0, 0);
+};
+function muPoser(quoi, id) { try { if (quoi) localStorage.setItem(LK('mustyle', id), JSON.stringify(quoi)); else localStorage.removeItem(LK('mustyle', id)); } catch {} }
+biUI();
 function musiqueGardee() { $('#musGarde').hidden = !rwTaches.get().some(t => t.garde && (!t.p || t.p === PROJ)); }
 $('#musGarde').onclick = async () => {
   const t = rwTaches.get().find(x => x.garde && (!x.p || x.p === PROJ)); if (!t) return musiqueGardee();
@@ -2177,7 +2224,7 @@ async function composer(quoi, phrase, accepte) {
     const url = j.url || await rwAttendre(j.tache, p => msg('#gmMsg', dit));
     msg('#gmMsg', 'Téléchargement de ta musique…');
     await poserMusiqueIA(url, true); if (j.tache) rwTaches.retire(j.tache);
-    muStyle(quoi); noterVersion(quoi); $('#lenSeg button[data-v="0"]').click();
+    muStyle(quoi); biNote(quoi); noterVersion(quoi); $('#lenSeg button[data-v="0"]').click();
     msg('#gmMsg', ''); toast('🎹 Ta musique est prête'); muMode = 'lecture'; if (wstep === 1) { musUI(); window.scrollTo(0, 0); play(true); }
   } catch (e) { msg('#gmMsg', '⚠️ ' + e.message); }
   finally { gmEnCours = false; deverrouiller(); b.disabled = rx.disabled = false; musUI(); }
@@ -2643,7 +2690,7 @@ async function atelierImage(t) {
   return cv.toDataURL('image/jpeg', .9);
 }
 if (ATELIER) window.atelier = { charger: atelierCharger, image: atelierImage };
-if (location.hostname === 'localhost') window.__m = { dbPut, visageDe, marier, S, sy, cadrage, demander, vidPos, eclairs, autoStyle, nomFichier, melodie, envoyerFichiers }; // pour les tests automatiques seulement
+if (location.hostname === 'localhost') window.__m = { bi: () => [biJoue !== null, !biSon || biSon.paused], dbPut, visageDe, marier, S, sy, cadrage, demander, vidPos, eclairs, autoStyle, nomFichier, melodie, envoyerFichiers }; // pour les tests automatiques seulement
 
 /* ================= DÉMARRAGE ================= */
 (async () => {
@@ -2674,6 +2721,7 @@ if (location.hostname === 'localhost') window.__m = { dbPut, visageDe, marier, S
   if (LEGER && S.userMusic) goStep(maxStep());
   else if (ouvre) { let k = 1; try { k = +localStorage.getItem(LK('step')) || 1; } catch {} goStep(Math.min(k, maxStep())); }
   else if (wstep === 0) renderProjs();
+  setTimeout(biReprendre, 3000);
   if (ses.get()) { rwReprendre(); setTimeout(reprendreCommande, 1500); setTimeout(reprendreAutres, 2500); }
 })();
 /* ================= TIRER POUR ACTUALISER ================= */
