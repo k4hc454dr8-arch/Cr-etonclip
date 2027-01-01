@@ -191,7 +191,7 @@ nav button:disabled{opacity:.4}
 body.recording .lockable{pointer-events:none;opacity:.45}
 /* Aperçu du clip */
 .stage{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.transport input{flex:1 1 0;width:0;margin:0}
-.screen{position:relative;display:flex;justify-content:center;align-items:center;height:min(34dvh,520px)}body.assembler .screen{height:min(30dvh,460px)}.touches+.transport{margin-top:-8px}
+.screen{position:relative;display:flex;justify-content:center;align-items:center;height:min(34dvh,520px)}.touches+.transport{margin-top:-8px}
 #cv{display:block;max-width:100%;max-height:100%;border-radius:18px;background:#000;box-shadow:0 0 0 1px var(--trait),0 8px 22px #000b}
 .ppr,.bigplay{flex:none;width:48px;min-height:48px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--plein);color:var(--sur-accent);box-shadow:inset 0 1px #ffffff80,0 4px 12px #0009}
 .ppr svg.i,.bigplay svg.i,.dot svg.i{fill:currentColor}
@@ -211,6 +211,12 @@ body.recording .lockable{pointer-events:none;opacity:.45}
 .addc span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--plein);color:var(--sur-accent);font-size:23px;line-height:1}
 .scacts{display:flex;gap:8px}.scacts button{display:flex;align-items:center;justify-content:center;gap:8px}.scacts #scMod{flex:1}
 /* Parcours simple */
+body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);z-index:4;background:color-mix(in srgb,var(--fond) 78%,var(--ton))} /* rien ne passe sous l'heure */
+/* Clip et Assembler : l'aperçu prend la place qui reste, pour que tout le nécessaire tienne au-dessus de la barre */
+body.clip .screen{height:clamp(150px,calc(100dvh - 502px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),520px)}
+body.assembler .screen{height:clamp(150px,calc(100dvh - 512px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),520px)}
+body.debout .wiz{position:relative}body.debout .wtop{position:absolute;left:16px;top:0;z-index:2}body.debout .wtop h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}body.debout .stage{padding-top:14px}
+#syVisages button{width:60px;height:60px;min-height:60px}
 .screen .bigplay,#bigplay{display:none!important}
 #w1,#w2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}#w1[hidden],#w2[hidden]{display:none}
 label.principal{font:italic 600 20px/1.2 Rubik,system-ui,sans-serif;cursor:pointer}
@@ -290,7 +296,7 @@ body.sheet-open{overflow:hidden}
       </div>
     </div>
     <div class="page">
-      <label class="principal go" id="hChoisir"><input type="file" id="hFichier" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,audio/*,video/mp4,video/quicktime" hidden><span class="lib1">📁 Choisir ma musique</span></label>
+      <label class="principal go" id="hChoisir"><input type="file" id="hFichier" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,audio/*" hidden><span class="lib1">📁 Choisir ma musique</span></label>
       <button class="secondaire" id="hCreer" type="button">🎹 Créer ma musique avec l'IA</button>
       <div class="cadre ligne"><span id="hCredT">Connecte-toi pour créer avec l'IA</span><button class="plein" id="hCred" type="button">Connexion</button></div>
       <div class="cadre" id="projBox" hidden>
@@ -320,7 +326,7 @@ body.sheet-open{overflow:hidden}
     <!-- 1. MUSIQUE : choisir ou créer, puis écouter -->
     <div class="lockable" id="w1">
       <div class="step" id="muChoix">
-        <label class="pick" id="aMusicBtn"><input type="file" id="aMusic" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,audio/*,video/mp4,video/quicktime"><span class="ic">📁</span><span><b id="aMusicT">Choisir ma musique</b><small id="aMusicS">Dans tes fichiers : MP3, M4A ou une vidéo</small></span></label>
+        <label class="pick" id="aMusicBtn"><input type="file" id="aMusic" accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,audio/*"><span class="ic">📁</span><span><b id="aMusicT">Choisir ma musique</b><small id="aMusicS">Dans tes fichiers : MP3, M4A, WAV…</small></span></label>
         <button class="pick gen" type="button" id="muCreer"><span class="ic">🎹</span><span><b>Créer ma musique</b><small>Tu écris les paroles et le style, l'IA la compose</small></span></button>
         <button class="pick gen" type="button" id="musGarde" hidden><span class="ic">🎹</span><span><b>Reprendre ma musique IA</b><small>Celle que tu avais mise de côté</small></span></button>
       </div>
@@ -508,7 +514,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20270101040000';
+const APP_V = '20270101100000';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -1410,7 +1416,7 @@ function renderSync() {
   $('#syBox').hidden = !l.length || sy.debut !== null; miniatures($('#syVisages'), l, sy.visage, m => { sy.visage = m; renderSync(); });
   const pret = sy.fin !== null;
   $('#syAide').textContent = !l.length ? 'Ajoute une photo de face de l\'artiste à l\'étape Clip pour le faire chanter. Sinon, termine ton clip.'
-    : sy.debut === null ? 'Choisis une photo de face. Lance la musique, et valide au moment où il doit commencer à chanter.'
+    : sy.debut === null ? 'Prends une photo de face, puis valide le moment où il commence à chanter.'
     : !pret ? `Début à ${fmt(sy.debut)} ✓ Avance jusqu'à la fin du passage, puis valide (entre 3 et 30 secondes).`
     : `Il chante de ${fmt(sy.debut)} à ${fmt(sy.fin)}.`;
   $('#syQui').hidden = !l.length; $('#syGo').hidden = !l.length || pret; $('#syGo').disabled = false; $('#syPret').hidden = sy.debut === null; $('#syEcoute').hidden = !pret; $('#syOk').hidden = !pret;
@@ -1784,11 +1790,11 @@ let flashPret = false; setTimeout(() => { flashPret = true; }, 1500);
 function flash() { return; const f = document.getElementById('flash'); if (!f) return; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
 function goStep(n) {
   if (flashPret && n !== wstep) flash();
-  wstep = n; document.body.classList.toggle('assembler', n === 3); $('#vHome').hidden = n !== 0; $('#vWiz').hidden = n === 0;
+  wstep = n; const cl = document.body.classList; cl.toggle('assembler', n === 3); cl.toggle('clip', n === 2); cl.toggle('debout', (n === 2 || n === 3) && fmtV !== '169'); $('#vHome').hidden = n !== 0; $('#vWiz').hidden = n === 0;
   [1, 2, 3, 4].forEach(k => { $('#w' + k).hidden = k !== n; });
   $('#stage').hidden = n === 1 || n === 0; $('.wnav').hidden = n === 4 || n === 0; if (n === 1) musUI();
   if (n !== 0) { try { localStorage.setItem(LK('step'), n); } catch {} }
-  stepsUI(); window.scrollTo(0, 0); if (n > 1) { renderReel(); redraw(); } if (n === 3) { try { au.currentTime = S.from; } catch {} $('#seek').value = Math.round(S.from / S.dur * 1000); $('#time').textContent = `${fmt(S.from)} / ${fmt(S.dur)}`; draw(S.from + .4); renderSync(); } if (n === 4) recap();
+  stepsUI(); window.scrollTo(0, 0); if (n > 1) { renderReel(); redraw(); if (au.paused) $('#time').textContent = `${fmt(Math.min(au.currentTime, S.dur))} / ${fmt(S.dur)}`; } if (n === 3) { try { au.currentTime = S.from; } catch {} $('#seek').value = Math.round(S.from / S.dur * 1000); $('#time').textContent = `${fmt(S.from)} / ${fmt(S.dur)}`; draw(S.from + .4); renderSync(); } if (n === 4) recap();
   if (n === 0) { stop(); renderProjs(); }
 }
 // « Choisir » et « Créer » ouvrent un projet tout neuf ; les anciens restent dans « Mes clips en cours »
@@ -1863,7 +1869,7 @@ let appuiDehors = null;
 document.addEventListener('pointerdown', e => { const a = document.activeElement; appuiDehors = a && a.matches('input:not([type=range]):not([type=checkbox]),textarea') ? null : e.target; }, true);
 document.querySelectorAll('.sheet').forEach(sh => { sh.onclick = e => { if ((e.target === sh && appuiDehors === sh) || (e.target !== sh && e.target.closest('.sh-x,[data-close]'))) retourFeuille(); }; });
 $('#listen').onclick = () => { if (!S.userMusic) { toast('Choisis d\'abord ta musique'); return; } if (au.paused) { try { au.currentTime = S.from; } catch {} play(); } else stop(); };
-au.addEventListener('pause', () => { $('#listen').textContent = '▶ Écouter ce passage'; });
+au.addEventListener('pause', () => { $('#listen').textContent = '▶'; });
 // Une retouche manuelle du style compte comme un style choisi : l'IA ne l'écrase pas
 $('#gStyle').addEventListener('change', () => { S.styled = true; styleCard(); });
 $('#gStyle').addEventListener('click', e => { if (e.target.closest('.seg button')) { S.styled = true; setTimeout(styleCard, 0); } });

@@ -468,7 +468,18 @@ def Y4(a):
     a.musique('long.wav'); a.photos('rouge.jpg'); a.clic('#dots [data-s="3"]'); a.pause(300); a.aller(2); a.clic('#syGo'); a.aller(8); a.clic('#syGo'); a.clic('#syOk'); verifier(a.attendre("document.querySelector('#syListe').textContent.includes('Essai refusé')", 15000), a.texte('#syListe')); verifier(not a.js("document.querySelector('#wNext').disabled"), 'clip bloqué par la synchro ratée')
     a.rep['chant'] = {'tache': 'c1'}; a.clic('#syListe button[aria-label^="Réessayer"]'); verifier(a.attendre("__m.S.chants.length===1", 20000), a.texte('#syListe'))
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3, Y4, R1, R2, R3, R4, R5]
+def R6(a):
+    "Écran d'iPhone 11 : case de l'IA et « Valider le début » visibles sans descendre, rien sous l'heure, bouton lecture net, durée juste, fichiers audio seulement"
+    a.pg.set_viewport_size({'width': 375, 'height': 812}); a.cx.new_cdp_session(a.pg).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': 47, 'bottom': 34, 'left': 0, 'right': 0}})
+    a.musique('long.wav'); a.photos('rouge.jpg', 'vert.jpg'); a.pause(800)
+    vu = lambda q: a.js("q=>document.querySelector(q).getBoundingClientRect().bottom<=document.querySelector('.wnav').getBoundingClientRect().top", q)
+    a.clic('#dots [data-s="1"]'); a.pause(300); a.clic('#listen'); a.pause(700); a.clic('#listen'); a.pause(500); verifier(a.texte('#listen').strip() in ('', '▶'), 'texte dans le bouton : ' + a.texte('#listen'))
+    a.clic('#dots [data-s="2"]'); a.pause(400); verifier(vu('#aFaire'), 'bouton IA caché'); d = a.js("__m.S.dur"); verifier(a.texte('#time').endswith(f'{int(d // 60)}:{int(d % 60):02d}'), a.texte('#time'))
+    a.clic('#dots [data-s="3"]'); a.pause(400); verifier(vu('#syGo'), '« Valider le début » caché'); a.aller(5); a.clic('#syGo'); a.aller(10); a.clic('#syGo'); a.pause(300); verifier(vu('#syOk'), '« Valider cette synchro » caché')
+    verifier(a.js("getComputedStyle(document.body,'::after').height") == '47px', "le contenu passe sous l'heure"); verifier(not a.js("[...document.querySelectorAll('#hFichier,#aMusic')].some(e=>/video|mp4|mov/.test(e.accept))"), 'photothèque proposée'); verifier('gradient' in a.js("getComputedStyle(document.body,'::before').backgroundImage"), 'fond vert perdu')
+R6.tel = (MAC, 5)
+
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3, Y4, R1, R2, R3, R4, R5, R6]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [M2]
 if __name__ == '__main__':
