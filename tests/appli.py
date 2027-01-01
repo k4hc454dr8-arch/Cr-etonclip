@@ -419,13 +419,13 @@ def Y1(a):
         for f in ('shAvance', 'shCompte'): a.js(f"openSheet('{f}')"); a.pause(350); v = a.js(mes); verifier(v[0] <= 0 and not v[1], f'{w}, {f} : {v}'); a.js('closeSheets()')
     verifier(a.js("[...document.images].filter(i=>i.classList.contains('logo')).every(i=>i.naturalWidth>0)"), 'logo absent'); verifier(a.js("document.fonts.load('600 16px Rubik').then(f=>f.length>0)"), 'police absente'); verifier(a.js("fetch('design/accueil.jpg').then(r=>r.ok)"), 'image absente')
 def Y2(a):
-    "Tirer pour actualiser : seulement sur l'accueil, jamais dans les étapes ni sous une fenêtre ; rien n'est perdu"
+    "Tirer vers le bas recharge l'appli partout, et on retrouve la même étape ; jamais sous une fenêtre ni pendant une écriture ; rien n'est perdu"
     a.musique(); a.photos('rouge.jpg', 'vert.jpg', 'bleu.jpg'); a.pause(1000); c = a.cx.new_cdp_session(a.pg)
     def tirer():
         a.js("window.__meme=1;scrollTo(0,0)"); P = lambda t, y: c.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': 200, 'y': y}] if y else []}); P('touchStart', 240)
         for k in range(1, 16): P('touchMove', 240 + k * 20); a.pause(16)
         P('touchEnd', 0); a.pause(2500); return not a.js('window.__meme')
-    a.clic('#dots [data-s="1"]'); a.pause(300); verifier(not tirer(), 'actualisé pendant une étape'); a.clic('#dots [data-s="0"]'); a.pause(300); a.js("openSheet('shCompte')"); verifier(not tirer(), 'actualisé sous une fenêtre'); a.js('closeSheets()'); a.pause(300)
+    a.clic('#dots [data-s="2"]'); a.pause(300); verifier(tirer(), "l'écran Clip ne se recharge pas"); a.pause(1500); verifier(a.js("!document.querySelector('#w2').hidden"), 'étape perdue'); a.js("__m.sy.debut=1"); verifier(not tirer(), 'rechargé pendant un réglage'); a.js("__m.sy.debut=null"); a.clic('#dots [data-s="0"]'); a.pause(300); a.js("openSheet('shCompte')"); verifier(not tirer(), 'actualisé sous une fenêtre'); a.js('closeSheets()'); a.pause(300)
     verifier(tirer(), "l'accueil ne s'actualise pas"); a.pause(1200); verifier(a.js("__m.S.userMusic&&__m.S.media.filter(m=>!m.demo).length") == 3, 'musique ou photos perdues')
 def Y3(a):
     "Accueil : « Choisir » et « Créer » ouvrent un nouveau projet, l'ancien reste intact dans « Mes clips en cours »"
@@ -522,6 +522,22 @@ def R11(a):
     a.clic('#dots [data-s="3"]'); a.pause(400); verifier(a.js("!document.querySelector('#fab').hidden&&document.querySelector('#aGo').hidden") and '40' in a.texte('#fabT'), a.texte('#fabT')); a.clic('#fabA'); a.pause(300); verifier('En fabrication' in a.texte('#projs'), a.texte('#projs'))
     a.clic('#dots [data-s="3"]'); a.pause(200); a.clic('#fabX'); a.pause(300); verifier(a.js("document.querySelector('#fab').hidden&&!document.querySelector('#w3').hidden"), 'impossible de reprendre le montage')
 
+def R14(a):
+    "Création du clip : écran bloqué dès l'appui, quittable seulement une fois parti à l'atelier, libéré à la fin"
+    a.commander(); a.rep['commande'] = {'statut': 'fabrication', 'progres': 40}; a.musique(); a.photos('rouge.jpg'); a.ecrire('#lyrics', 'x'); a.clic('#dots [data-s="4"]'); a.pause(400); a.clic('#aGo'); a.pause(60)
+    g = a.pg.viewport_size; plein = "([w,h])=>{for(let x=8;x<w;x+=24)for(let y=8;y<h;y+=24)if(!document.elementFromPoint(x,y).closest('#fab'))return false;return document.querySelector('main').inert&&document.querySelector('nav').inert}"
+    verifier(a.js(plein, [g['width'], g['height']]), "l'écran n'est pas bloqué"); verifier(a.js("document.querySelector('#seek').value") == '0', 'barre de lecture restée au milieu')
+    verifier(a.attendre("!document.querySelector('#fabA').hidden", 20000), 'pas de sortie une fois parti'); a.pause(5000); verifier(a.js(plein, [g['width'], g['height']]) and '40' in a.texte('#fabT'), a.texte('#fabT')); a.clic('#fabA'); a.pause(300); verifier(not a.js("document.querySelector('main').inert") and 'En fabrication' in a.texte('#projs'), 'accueil bloqué')
+    a.clic('#dots [data-s="3"]'); a.pause(300); verifier(a.js("!document.querySelector('#fab').hidden"), 'écran de fabrication perdu'); a.rep['commande'] = {'statut': 'fini', 'video_url': 'https://f.test/petite.mp4'}
+    verifier(a.attendre("!!document.querySelector('#result video')&&document.querySelector('#fab').hidden", 20000) and not a.js("document.querySelector('main').inert"), 'reste bloqué à la fin')
+R14.tel = (MAC, 5)
+def R15(a):
+    "Mes clips : le plus récent d'abord et marqué, date et heure, image du clip, bouton lisible, lecture au toucher"
+    a.js("(async()=>{const b=await (await fetch('https://f.test/petite.mp4')).blob();for(const [i,h] of [[1,3],[2,1],[3,2]])await __m.dbPut({id:'k'+i,name:'Musique IA.mp4',dur:30,blob:new Blob([b],{type:'video/mp4'}),date:Date.now()-h*3600000})})()"); a.pause(500); a.ouvrir(); a.pause(1500)
+    verifier(a.js("[...document.querySelectorAll('#lib [data-voir]')].map(e=>e.dataset.voir).join()") == 'k2,k3,k1', 'mauvais ordre'); verifier(a.js("[...document.querySelectorAll('#lib .it')].map(e=>!!e.querySelector('em')).join()") == 'true,false,false', 'dernier clip pas marqué'); verifier(a.js("[...document.querySelectorAll('#lib small')].every(e=>/\\d\\d:\\d\\d · 0:30/.test(e.textContent))"), a.texte('#lib'))
+    verifier(a.js("[...document.querySelectorAll('#lib .fait>*')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1)"), 'texte coupé'); verifier(a.attendre("[...document.querySelectorAll('#lib .vig')].every(e=>e.style.backgroundImage)", 15000), "pas d'image")
+    a.js("document.querySelector('#lib .vig').click()"); a.pause(600); verifier(a.js("!document.querySelector('#shVoir').hidden&&document.querySelector('#voirV').src.startsWith('blob:')"), 'ne se regarde pas'); a.js("closeSheets()"); verifier(a.js("document.querySelector('#voirV').paused"), 'continue en fond')
+R15.tel = (MAC, 5)
 def R12(a):
     "Photo en largeur avec le visage sur le côté : le cadre suit le visage, en aperçu comme dans les petits carrés"
     a.js("document.querySelector('#moveSeg button[data-v=in]').click()"); a.pg.set_input_files('#aPhotos', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'visage.jpg')); verifier(a.attendre("__m.S.media.some(m=>!m.demo&&m.foc)", 8000), 'visage pas trouvé')
@@ -534,7 +550,7 @@ def R13(a):
     r = a.js("([v,e])=>__m.marier(v,e.map((w,i)=>({w,s:i*.4,e:i*.4+.35})))", [v, e]); m = ' '.join(w['w'] for l in r for w in l['words']); verifier(m == 'Bitume gris sous les pieds, le ciel reste bas Les mêmes rues qui nous forment, les mêmes pas On rêve pas des tours, on compte chaque somme', m)
     s = [w['s'] for l in r for w in l['words']]; verifier(all(x <= y + .01 for x, y in zip(s, s[1:])), f'temps en désordre {s}'); verifier(a.js("([v,e])=>__m.marier(v,e.map((w,i)=>({w,s:i,e:i+.5})))", [v, 'je marche seul dans la nuit noire sans regarder derrière moi jamais'.split()]) is None, 'mauvaises paroles forcées')
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3, Y4, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13]
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3, Y4, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R14, R15, R12, R13]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [M2]
 if __name__ == '__main__':

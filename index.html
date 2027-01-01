@@ -106,7 +106,7 @@ nav button[aria-current=page]::before{top:-1px}nav button[aria-current=page]::af
 .demarrage i{width:150px;height:4px;border-radius:2px;overflow:hidden;background:#ffffff26}.demarrage i::after{content:"";display:block;height:100%;background:var(--plein);animation:charge 1.7s ease-out both}@keyframes charge{from{transform:translateX(-100%)}}
 
 /* Tirer pour actualiser */
-#tire{position:fixed;left:50%;top:env(safe-area-inset-top);z-index:4;width:60px;height:60px;opacity:0;transform:translate(-50%,-74px);pointer-events:none;display:grid;place-items:center}
+#tire{position:fixed;left:50%;top:env(safe-area-inset-top);z-index:70;width:60px;height:60px;opacity:0;transform:translate(-50%,-74px);pointer-events:none;display:grid;place-items:center}
 #tire::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--accent-2) calc(var(--p,0)*360deg),var(--trait-doux) 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,#0000 calc(100% - 4px),#000 calc(100% - 3px))}
 #tire i{width:38px;height:32px;background:var(--logo) 50%/contain no-repeat}
 #tire.tourne::before{background:conic-gradient(var(--accent-2),var(--trait-doux) 75%);animation:rond .8s linear infinite}@keyframes rond{to{transform:rotate(1turn)}}
@@ -172,7 +172,8 @@ input[type=checkbox]{appearance:none;-webkit-appearance:none;border:1.5px solid 
 .proj .pt b,.it b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.proj small,.it small{display:block;font-size:14px;font-weight:400;color:var(--doux)}
 .proj.cur .pi{background:var(--plein);color:var(--sur-accent)}
 .px,.it button{flex:none;width:48px;padding:0;display:grid;place-items:center}
-.it{flex-wrap:wrap}.it>span:not(.pi){flex:1 1 60%;display:grid}.it .fait{flex:1 1 100%;display:flex;gap:8px}.it a{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;font-weight:600;text-decoration:none;background:var(--plein);color:var(--sur-accent);box-shadow:inset 0 1px #ffffff80}
+.it{flex-wrap:wrap}.it>span:not(.pi){flex:1 1 60%;display:grid}.it .fait{flex:1 1 100%;display:flex;gap:8px}.it.clip .vig{width:64px;height:84px;min-height:0;padding:0;border-radius:12px;background:var(--cadre-2) center/cover;border:1px solid var(--trait)}.it.clip .vig span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#0009;color:#fff}.it em{justify-self:start;margin-bottom:3px;padding:1px 9px;border-radius:9px;font-style:normal;font-size:13px;font-weight:600;background:var(--plein);color:var(--sur-accent)}.it .fait .plein{flex:1;width:auto;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px}#voirV{width:100%;max-height:68dvh;border-radius:14px;background:#000}
+.it a{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;font-weight:600;text-decoration:none;background:var(--plein);color:var(--sur-accent);box-shadow:inset 0 1px #ffffff80}
 /* Les étapes */
 .wiz{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:0 16px 86px}
 .wtop{display:flex;align-items:center;gap:12px;padding-top:14px}.wtop h1{margin:0}
@@ -211,12 +212,12 @@ body.recording .lockable{pointer-events:none;opacity:.45}
 .addc span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--plein);color:var(--sur-accent);font-size:23px;line-height:1}
 .scacts{display:flex;gap:8px}.scacts button{display:flex;align-items:center;justify-content:center;gap:8px}.scacts #scMod{flex:1}
 /* Parcours simple */
-#verrou{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--fond) 88%,#0000);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);touch-action:none;overscroll-behavior:contain}#verrou[hidden]{display:none}
+#verrou,.voile{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--fond) 88%,#0000);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);touch-action:none;overscroll-behavior:contain}#verrou[hidden],.voile[hidden]{display:none}
 .ve{display:grid;justify-items:center;gap:14px;max-width:320px;text-align:center}.ve h2,.ve p{margin:0}.ve p{color:var(--texte-2,#b9c9c1)}
 .vb{display:flex;align-items:center;gap:7px;height:84px}.vb i{width:9px;height:100%;border-radius:5px;background:var(--plein);animation:vb 1.1s ease-in-out infinite alternate}.vb i:nth-child(2n){animation-delay:-.45s;animation-duration:.8s}.vb i:nth-child(3n){animation-delay:-.8s;animation-duration:1.3s}@keyframes vb{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){.vb i{animation:none;transform:scaleY(.6)}}
 #cv{max-height:var(--eh,min(34dvh,520px))}
-.stage.cache{display:none}.sytit{margin:0;font-size:18px}.fab{display:grid;gap:12px;justify-items:center;text-align:center;padding:22px 16px}.fab p{margin:0}.fab .bar{width:100%}
+.stage.cache{display:none}.sytit{margin:0;font-size:18px}#fab .bar,#fab .btn{width:100%}#fab .ve{width:100%}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);z-index:4;background:color-mix(in srgb,var(--fond) 78%,var(--ton))} /* rien ne passe sous l'heure */
 /* Clip et Assembler : l'aperçu prend la place qui reste, pour que tout le nécessaire tienne au-dessus de la barre */
 body.clip{--eh:clamp(150px,calc(100dvh - 502px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),520px)}
@@ -390,7 +391,6 @@ body.sheet-open{overflow:hidden}
     </div>
 
     <div class="step" id="w4" hidden>
-      <div class="fab" id="fab" hidden><h2 class="sytit">🏭 Ton clip se fabrique</h2><p id="fabT"></p><div class="bar"><i id="fabB"></i></div><p class="hint">Tu peux fermer l'appli ou préparer un autre clip. Celui-ci arrivera tout seul dans « Mes clips ».</p><button class="btn" id="fabA" type="button">Retour à l'accueil</button><button class="link" id="fabX" type="button">Ne plus attendre ce clip</button></div>
       <div id="autoLogin"><button class="link" type="button" data-sheet="shCompte">🔑 Connecte-toi pour que l'IA crée les images et les paroles</button></div>
       <div class="recap" id="recap" hidden></div>
       <button class="principal go lockable" id="aGo" type="button">✨ Créer mon clip</button>
@@ -483,6 +483,10 @@ C'est notre moment</textarea>
 <button class="btn" data-close type="button">Fermer</button>
 </div></div>
   <!-- MON COMPTE -->
+  <div class="sheet" id="shVoir" hidden><div class="sh-in" role="dialog" aria-label="Mon clip">
+    <div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b id="voirT"></b><span class="sh-pad"></span></div>
+    <video id="voirV" controls playsinline></video>
+  </div></div>
   <div class="sheet" id="shCompte" hidden><div class="sh-in" role="dialog" aria-label="Mon compte">
     <div class="sh-head"><button class="sh-x" type="button" aria-label="Retour">‹</button><b>⚙️ Mon compte</b><span class="sh-pad"></span></div>
     <div id="cpLogin"></div>
@@ -501,6 +505,7 @@ C'est notre moment</textarea>
   </div></div>
 </main>
 <div id="verrou" role="alertdialog" aria-modal="true" aria-labelledby="veT" hidden><div class="ve"><div class="vb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h2 id="veT">L'IA crée ta musique</h2><p id="veP">Entre 30 secondes et 2 minutes. Reste ici, elle arrive.</p><span class="time" id="veS">0:00</span></div></div>
+<div class="voile" id="fab" role="alertdialog" aria-modal="true" aria-labelledby="fabH" hidden><div class="ve"><div class="vb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h2 id="fabH">On prépare ton clip</h2><p id="fabT"></p><div class="bar"><i id="fabB"></i></div><span class="time" id="fabS"></span><p class="hint" id="fabP"></p><button class="btn" id="fabA" type="button" hidden>Retour à l'accueil</button><button class="link" id="fabX" type="button" hidden>Ne plus attendre ce clip</button></div></div>
 <nav class="lockable" aria-label="Étapes"><div id="dots">
   <button type="button" data-s="0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
   <button type="button" data-s="1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Musique</span></button>
@@ -526,7 +531,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20270101190000';
+const APP_V = '20270101220000';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -1775,8 +1780,8 @@ $('#aGo').onclick = async () => {
   initAudio(); try { await au.play(); au.pause(); } catch {} // débloque le son tant que le doigt vient de toucher l'écran (iPhone)
   if (serveurEnCours || rec) { pr.hidden = false; pr.innerHTML = `<div class="ok">${rec ? '🎬 Ton clip est déjà en fabrication sur ton téléphone : garde l\'appli ouverte ↓' : '🏭 Ton clip est encore à l\'atelier : il arrivera dans « Mes clips » dès qu\'il sera prêt.'}</div>`; autoEnCours = false; go.disabled = false; return; }
   pr.hidden = false; pr.innerHTML = steps.map(([k, t]) => `<div id="ap-${k}">${t}</div>`).join('');
-  const set = (k, t, st) => { const e = $('#ap-' + k); e.className = st || 'on'; e.textContent = t; };
-  go.disabled = true; go.textContent = '⏳ Création en cours…'; $('#result').innerHTML = ''; stop(); document.body.classList.add('busy-auto'); setTimeout(() => montrer($('#aGo')), 60);
+  const set = (k, t, st) => { const e = $('#ap-' + k); e.className = st || 'on'; e.textContent = t; fabUI(t); };
+  go.disabled = true; go.textContent = '⏳ Création en cours…'; $('#result').innerHTML = ''; stop(); syAller(S.from); fabLocal = false; fabUI('On prépare ton clip…'); document.body.classList.add('busy-auto'); setTimeout(() => montrer($('#aGo')), 60);
   try {
     // 1. Paroles
     mark('clip');
@@ -1828,6 +1833,7 @@ $('#aGo').onclick = async () => {
         if (/visage/i.test(e.message)) { set('fin', '⚠️ ' + e.message, 'ok'); return; }
         if (e.message !== 'ATELIER_DEBRANCHE') raison = enFrancais(e.message); if (raison) set('fin', '⚠️ ' + raison + ' : fabrication sur le téléphone à la place…', 'on'); }
     }
+    fabLocal = true; fabUI();
     if (syPrevus().length) toast('⚠️ Sans l\'atelier, l\'artiste ne chantera pas dans ce clip. Tes synchros sont gardées : réessaie plus tard.');
     window.scrollTo({ top: 0, behavior: 'smooth' }); await new Promise(r => setTimeout(r, 600)); // sur le téléphone, on regarde le clip se dessiner
     await recLocal();
@@ -1835,7 +1841,7 @@ $('#aGo').onclick = async () => {
     const pb = $('#recWarn').hidden ? '' : $('#recWarn').textContent;
     set('fin', pb ? '⚠️ ' + pb : raison ? `⚠️ ${raison}. Ton clip se fabrique donc sur ton téléphone : garde l'appli ouverte ↓` : '🎬 Vidéo en cours de fabrication : elle apparaîtra dans « Ton clip » ↓', 'ok');
   } catch (e) { console.error(e); set('fin', 'Un problème est survenu : ' + (enFrancais(e.message) || 'réessaie'), 'ok'); }
-  finally { autoEnCours = false; if (!rec) mark(null); go.disabled = false; go.textContent = '🔁 Refaire mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); fabUI(); }
+  finally { autoEnCours = false; if (!rec) { mark(null); keepAwake(false); } go.disabled = false; go.textContent = '🔁 Refaire mon clip'; document.body.classList.remove('busy-auto'); stepsUI(); fabUI(); }
 };
 
 /* ================= MON COMPTE ================= */
@@ -1905,15 +1911,30 @@ $('#hClips').onclick = () => $('#mesClips').scrollIntoView({ behavior: 'smooth' 
 let flashPret = false; setTimeout(() => { flashPret = true; }, 1500);
 function flash() { return; const f = document.getElementById('flash'); if (!f) return; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
 const cmdEnCours = (id = PROJ) => { try { return localStorage.getItem(LK('cmd', id)); } catch { return null; } };
-function fabUI(t, p) { const v = wstep === 4 && !!cmdEnCours() && !autoEnCours; $('#fab').hidden = !v; if (t) $('#fabT').textContent = t.replace(/^[^\p{L}]+/u, '').replace(', tu peux fermer l\'appli', ''); $('#stage').classList.toggle('cache', v); if (p != null) $('#fabB').style.width = Math.max(3, p) + '%'; if (wstep === 4) { $('#aGo').hidden = v; if (v) { $('#aProg').hidden = true; $('#recap').hidden = true; } } }
+// Pendant la fabrication, un seul écran et rien d'autre à toucher. Une fois le clip parti à l'atelier, on peut le quitter.
+let fabTic = 0, fabLocal = false;
+const figer = () => { const x = !$('#verrou').hidden || !$('#fab').hidden; document.querySelectorAll('main,nav').forEach(e => { e.inert = x; }); };
+const fabDebut = () => { try { return +localStorage.getItem(LK('fabt')) || 0; } catch { return 0; } };
+function fabNote(id) { try { localStorage.setItem(LK('cmd'), id); localStorage.setItem(LK('fabt'), Date.now()); } catch {} }
+function fabTemps() { const d = fabDebut(); $('#fabS').textContent = d && cmdEnCours() ? fmt((Date.now() - d) / 1000) : ''; }
+function fabUI(t, p) {
+  const parti = !!cmdEnCours(), v = wstep === 4 && !ATELIER && !rec && !fabLocal && (parti || autoEnCours), e = $('#fab'), avant = !e.hidden; e.hidden = !v;
+  if (t) $('#fabT').textContent = t.replace(/^[^\p{L}]+/u, '').replace(', tu peux fermer l\'appli', '');
+  $('#fabH').textContent = parti ? 'Ton clip se fabrique' : 'On prépare ton clip'; $('#fabP').textContent = parti ? 'Tu peux fermer l\'appli : il arrivera tout seul dans «\u00a0Mes\u00a0clips\u00a0».' : 'Reste ici, c\'est bientôt parti.';
+  $('#fabA').hidden = $('#fabX').hidden = !parti; $('#stage').classList.toggle('cache', v);
+  const ch = parti && syPrevus().length ? syPrevus().reduce((a, x) => a + x.d, 0) : 0;
+  if (p != null) { const q = !ch ? p : p <= 2 ? Math.min(84, (Date.now() - (fabDebut() || Date.now())) / 1000 / (ch * 90) * 84) : 85 + p * .15; $('#fabB').style.width = Math.max(3, q) + '%'; } else if (!parti) $('#fabB').style.width = '3%';
+  if (wstep === 4) { $('#aGo').hidden = v && !autoEnCours; if (v && !autoEnCours) { $('#aProg').hidden = true; $('#recap').hidden = true; } }
+  if (v === avant) return; figer(); clearInterval(fabTic); if (v) { stop(); fabTemps(); fabTic = setInterval(fabTemps, 1000); if (autoEnCours) keepAwake(true); }
+}
 function goStep(n) {
-  if (n === 3 && cmdEnCours() && !autoEnCours) n = 4;
+  if (n === 3 && cmdEnCours()) n = 4;
   if (flashPret && n !== wstep) flash();
   wstep = n; const cl = document.body.classList; cl.toggle('assembler', n === 3); cl.toggle('clip', n === 2); cl.toggle('debout', (n === 2 || n === 3) && fmtV !== '169'); $('#vHome').hidden = n !== 0; $('#vWiz').hidden = n === 0;
   [1, 2, 3, 4].forEach(k => { $('#w' + k).hidden = k !== n; });
   $('#stage').hidden = n === 1 || n === 0; $('.wnav').hidden = n === 4 || n === 0; if (n === 1) musUI();
   if (n !== 0) { try { localStorage.setItem(LK('step'), n); } catch {} }
-  stepsUI(); window.scrollTo(0, 0); if (n > 1) { renderReel(); redraw(); if (au.paused) $('#time').textContent = `${fmt(Math.min(au.currentTime, S.dur))} / ${fmt(S.dur)}`; } if (n === 3) { try { au.currentTime = S.from; } catch {} $('#seek').value = Math.round(S.from / S.dur * 1000); $('#time').textContent = `${fmt(S.from)} / ${fmt(S.dur)}`; draw(S.from + .4); sy.debut = sy.fin = null; sy.ajout = false; renderSync(); } else clearTimeout(sy.ecoute); if (n === 4) { recap(); fabUI(); }
+  stepsUI(); window.scrollTo(0, 0); if (n > 1) { renderReel(); redraw(); if (au.paused) $('#time').textContent = `${fmt(Math.min(au.currentTime, S.dur))} / ${fmt(S.dur)}`; } if (n === 3) { try { au.currentTime = S.from; } catch {} $('#seek').value = Math.round(S.from / S.dur * 1000); $('#time').textContent = `${fmt(S.from)} / ${fmt(S.dur)}`; draw(S.from + .4); sy.debut = sy.fin = null; sy.ajout = false; renderSync(); } else clearTimeout(sy.ecoute); if (n === 4) recap(); fabUI();
   if (n === 0) { stop(); renderProjs(); }
 }
 $('#fabA').onclick = () => goStep(0);
@@ -1960,7 +1981,7 @@ async function supprimerProjet(p) {
   if (!confirm(`Supprimer le projet « ${p.nom} » ?\nSa musique et ses photos seront effacées. Les clips déjà fabriqués restent dans « Mes clips ».`)) return;
   if (ses.get()) { try { await melodie({ action: 'supprimer_projet', projet: p.id }); } catch (e) { if (!confirm('Le serveur n\'a pas pu effacer ses copies : ' + e.message + '\n\nSupprimer quand même du téléphone ?')) return; } }
   try { await Promise.all(['musique', 'medias', 'voix', 'chants'].map(n => etatPut({ id: K(n, p.id) }))); } catch {}
-  try { ['amb', 'par', 'step', 'regl', 'mus', 'mustyle', 'faite'].forEach(n => localStorage.removeItem(LK(n, p.id))); } catch {}
+  try { ['amb', 'par', 'step', 'regl', 'mus', 'mustyle', 'faite', 'fabt'].forEach(n => localStorage.removeItem(LK(n, p.id))); } catch {}
   rwTaches.set(rwTaches.get().filter(t => t.p !== p.id));
   PJ.save(PJ.list().filter(x => x.id !== p.id));
   if (p.id === PROJ) { reglPret = false; clearTimeout(saveT); clearTimeout(saveCT); try { localStorage.setItem('melody_proj', 'p' + Date.now()); } catch {} location.reload(); return; }
@@ -1977,12 +1998,12 @@ const pileFeuilles = [];
 function openSheet(id) { const sh = $('#' + id); if (!sh.hidden) return; sh.hidden = false; pileFeuilles.push(id); sh.parentNode.append(sh); document.body.classList.add('sheet-open'); if (id === 'shAvance') { renderAvance(); chargerVoix(); } }
 function finScene() { if (S.sel !== -1) { S.sel = -1; renderReel(); } }
 function retourFeuille() {
-  const id = pileFeuilles.pop(); if (id) $('#' + id).hidden = true;
+  const id = pileFeuilles.pop(); if (id) $('#' + id).hidden = true; $('#voirV').pause();
   if (id === 'shAvance') finScene();
   if (pileFeuilles.length) { renderAvance(); return; }
   closeSheets();
 }
-function closeSheets() { pileFeuilles.length = 0; document.querySelectorAll('.sheet').forEach(sh => { sh.hidden = true; }); document.body.classList.remove('sheet-open'); finScene(); if (!au.paused && wstep === 1) stop(); }
+function closeSheets() { pileFeuilles.length = 0; $('#voirV').pause(); document.querySelectorAll('.sheet').forEach(sh => { sh.hidden = true; }); document.body.classList.remove('sheet-open'); finScene(); if (!au.paused && wstep === 1) stop(); }
 document.querySelectorAll('details.rub').forEach(d => d.addEventListener('toggle', () => { if (d.open) d.closest('.sh-in').querySelectorAll('details.rub[open]').forEach(o => { if (o !== d) o.open = false; }); }));
 document.querySelectorAll('[data-sheet]').forEach(b => b.onclick = () => openSheet(b.dataset.sheet));
 // Appuyer à côté ferme la feuille, sauf si l'appui a commencé dedans ou clavier ouvert : sur iPhone, le clavier décale l'écran et l'appui sur « Valider » tombait à côté
@@ -2123,9 +2144,9 @@ function noterVersion(quoi) { if (S.musFile && !versions.some(v => v.fichier ===
 let veT = 0;
 function verrouiller(sec) { // rien d'autre n'est touchable tant que la musique n'est pas là
   const t0 = Date.now(), e = $('#verrou'); $('#veP').textContent = sec > 120 ? 'Un morceau long demande plusieurs minutes. Reste ici, il arrive.' : 'Entre 30 secondes et 2 minutes. Reste ici, elle arrive.'; $('#veS').textContent = '0:00'; e.hidden = false;
-  document.querySelectorAll('main,nav').forEach(x => { x.inert = true; }); if (document.activeElement) document.activeElement.blur(); keepAwake(true); clearInterval(veT); veT = setInterval(() => { $('#veS').textContent = fmt((Date.now() - t0) / 1000); }, 1000);
+  figer(); if (document.activeElement) document.activeElement.blur(); keepAwake(true); clearInterval(veT); veT = setInterval(() => { $('#veS').textContent = fmt((Date.now() - t0) / 1000); }, 1000);
 }
-function deverrouiller() { clearInterval(veT); $('#verrou').hidden = true; document.querySelectorAll('main,nav').forEach(x => { x.inert = false; }); if (au.paused) keepAwake(false); }
+function deverrouiller() { clearInterval(veT); $('#verrou').hidden = true; figer(); if (au.paused) keepAwake(false); }
 async function composer(quoi, phrase) {
   if (gmEnCours) return;
   const c = Math.ceil(quoi.sec / 60 * P().musique_min);
@@ -2329,13 +2350,33 @@ async function restoreMedia() {
   }
   if (out.length) { S.media = out; S.sel = -1; renderReel(); redraw(); out.forEach(reperer); }
 }
-const libUrls = {};
+const libUrls = {}, vigs = {};
+// Une image de chaque clip, pour le reconnaître : prise une seule fois, un clip à la fois (mémoire de l'iPhone)
+let vigEnCours = false;
+async function vignettes() {
+  if (vigEnCours || LEGER || ATELIER) return; vigEnCours = true; const vus = new Set();
+  try {
+    for (let c; (c = S.clips.find(x => !vigs[x.id] && !vus.has(x.id)));) {
+      vus.add(c.id); const g = await etatGet('vig:' + c.id); let u = g && g.u;
+      if (!u) { while (autoEnCours || rec || !$('#fab').hidden) await new Promise(r => setTimeout(r, 2000)); u = await imageDe(c.blob, Math.min(2, (c.dur || 2) / 2)); if (u) etatPut({ id: 'vig:' + c.id, u }); }
+      if (u) { vigs[c.id] = u; const e = [...document.querySelectorAll('#lib [data-voir]')].find(x => x.dataset.voir === c.id); if (e) e.style.backgroundImage = `url(${u})`; }
+    }
+  } finally { vigEnCours = false; }
+}
+async function imageDe(blob, t) {
+  const v = document.createElement('video'), u = URL.createObjectURL(blob); v.muted = true; v.playsInline = true; v.preload = 'auto';
+  try {
+    await new Promise((ok, non) => { v.onseeked = ok; v.onerror = non; v.onloadeddata = () => { v.currentTime = t; }; setTimeout(non, 8000); v.src = u; v.load(); });
+    const c = document.createElement('canvas'), k = 168 / Math.max(1, Math.min(v.videoWidth, v.videoHeight)); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .75);
+  } catch { return null; } finally { v.onerror = null; v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); }
+}
+function voirClip(c) { const v = $('#voirV'); stop(); $('#voirT').textContent = quand(c.date || +c.id); v.src = libUrls[c.id]; openSheet('shVoir'); v.play().catch(() => {}); }
 function renderLib() {
   Object.keys(libUrls).forEach(k => { if (!S.clips.some(c => c.id === k)) { URL.revokeObjectURL(libUrls[k]); delete libUrls[k]; } });
   if (!S.clips.length) { $('#lib').innerHTML = '<p class="hint">Aucun clip pour l\'instant.</p>'; accueilUI(); return; }
-  $('#lib').innerHTML = S.clips.map(c => { const u = libUrls[c.id] || (libUrls[c.id] = URL.createObjectURL(c.blob)); return `<div class="it"><span class="pi">🎬</span><span><b>${esc(c.name)}</b><small>${fmt(c.dur)}</small></span><div class="fait">${MOBILE && canShare(c.blob, c.name) ? `<button class="plein" data-share="${esc(c.id)}">⬇ Enregistrer</button>` : `<a href="${u}" download="${esc(c.name)}">⬇ Télécharger</a>`}<button data-del="${esc(c.id)}" aria-label="Supprimer ${esc(c.name)}">🗑️</button></div></div>`; }).join(''); voirPlus($('#lib')); accueilUI();
+  S.clips.sort((a, b) => (b.date || 0) - (a.date || 0)); $('#lib').innerHTML = S.clips.map((c, i) => { const u = libUrls[c.id] || (libUrls[c.id] = URL.createObjectURL(c.blob)); const n = c.name.replace(/\.\w+$/, ''); return `<div class="it clip"><button class="vig" type="button" data-voir="${esc(c.id)}" aria-label="Regarder ${esc(n)}"${vigs[c.id] ? ` style="background-image:url(${vigs[c.id]})"` : ''}><span>▶</span></button><span>${i ? '' : '<em>Le plus récent</em>'}<b>${esc(n)}</b><small>${quand(c.date || +c.id)} · ${fmt(c.dur)}</small></span><div class="fait">${MOBILE && canShare(c.blob, c.name) ? `<button class="plein" data-share="${esc(c.id)}">⬇ Enregistrer</button>` : `<a href="${u}" download="${esc(c.name)}">⬇ Télécharger</a>`}<button data-del="${esc(c.id)}" aria-label="Supprimer ${esc(c.name)}">🗑️</button></div></div>`; }).join(''); voirPlus($('#lib')); accueilUI(); vignettes();
 }
-$('#lib').onclick = async e => { const sh = e.target.closest('[data-share]'); if (sh) { const c = S.clips.find(x => x.id === sh.dataset.share); if (c) partager(c.blob, c.name); return; } const b = e.target.closest('[data-del]'); if (!b) return; if (!confirm('Supprimer ce clip de ton téléphone ?')) return; await dbDel(b.dataset.del); S.clips = S.clips.filter(c => c.id !== b.dataset.del); renderLib(); };
+$('#lib').onclick = async e => { const vo = e.target.closest('[data-voir]'); if (vo) { const c = S.clips.find(x => x.id === vo.dataset.voir); if (c) voirClip(c); return; } const sh = e.target.closest('[data-share]'); if (sh) { const c = S.clips.find(x => x.id === sh.dataset.share); if (c) partager(c.blob, c.name); return; } const b = e.target.closest('[data-del]'); if (!b) return; if (!confirm('Supprimer ce clip de ton téléphone ?')) return; await dbDel(b.dataset.del); etatPut({ id: 'vig:' + b.dataset.del }); S.clips = S.clips.filter(c => c.id !== b.dataset.del); renderLib(); };
 
 /* ================= FABRICATION SUR LE SERVEUR =================
    Le téléphone envoie la musique et les images, puis une « recette ». L'atelier fabrique la vidéo
@@ -2426,7 +2467,7 @@ async function suivreCommande(id, say, discret, cle) {
     if (c.statut === 'fini' && c.video_url) return c;
     if (c.statut === 'erreur') throw Object.assign(new Error(c.erreur || 'La fabrication a échoué'), { fini: true });
     const p = c.statut === 'attente' ? 0 : c.progres || 0;
-    if (!discret) { barre(Math.max(3, p)); fabUI(null, p); } say && say(c.statut === 'attente' ? '🏭 L\'atelier démarre… (environ 1 minute)' : p <= 2 && syPrevus().length ? `🎤 L'artiste apprend à chanter… (environ ${Math.max(5, Math.round(syPrevus().reduce((a, x) => a + x.d, 0) * 2))} min, tu peux fermer l'appli)` : `🏭 L'atelier fabrique ton clip… ${p} %`);
+    if (!discret) { barre(Math.max(3, p)); fabUI(null, p); } say && say(c.statut === 'attente' ? '🏭 L\'atelier démarre… (environ 1 minute)' : p <= 2 && syPrevus().length ? (x => `🎤 L'artiste apprend à chanter… (de ${Math.max(4, Math.round(x))} à ${Math.max(8, Math.round(x * 2))} min, tu peux fermer l'appli)`)(syPrevus().reduce((a, x) => a + x.d, 0)) : `🏭 L'atelier fabrique ton clip… ${p} %`);
   }
   throw new Error('L\'atelier met trop de temps');
 }
@@ -2457,13 +2498,13 @@ async function fabriquerServeur(say) {
       if (!e.manquants) throw e;
       oublierEnvois(); say('📤 Tes fichiers avaient été effacés du serveur : on les renvoie…'); ({ id } = await melodie({ action: 'commander', recette: await recetteClip(say) }));
     }
-    try { localStorage.setItem(LK('cmd'), id); } catch {}
+    fabNote(id);
     $('#recHint').textContent = 'Tu peux fermer l\'appli : ton clip continue de se fabriquer et sera récupéré à la prochaine ouverture.';
     let c; try { c = await suivreCommande(id, say); }
     catch (e) {
       if (!e.fini || !/introuvable|illisible|Téléchargement impossible/i.test(e.message)) throw e;
       oublierEnvois(); say('📤 Un fichier manquait : on renvoie tout…'); // une seule fois
-      const { id: id2 } = await melodie({ action: 'commander', recette: await recetteClip(say) }); try { localStorage.setItem(LK('cmd'), id2); } catch {}
+      const { id: id2 } = await melodie({ action: 'commander', recette: await recetteClip(say) }); fabNote(id2);
       c = await suivreCommande(id2, say);
     }
     await recupererClip(c, say);
@@ -2572,7 +2613,7 @@ async function atelierImage(t) {
   return cv.toDataURL('image/jpeg', .9);
 }
 if (ATELIER) window.atelier = { charger: atelierCharger, image: atelierImage };
-if (location.hostname === 'localhost') window.__m = { visageDe, marier, S, sy, cadrage, demander, vidPos, eclairs, autoStyle, nomFichier, melodie, envoyerFichiers }; // pour les tests automatiques seulement
+if (location.hostname === 'localhost') window.__m = { dbPut, visageDe, marier, S, sy, cadrage, demander, vidPos, eclairs, autoStyle, nomFichier, melodie, envoyerFichiers }; // pour les tests automatiques seulement
 
 /* ================= DÉMARRAGE ================= */
 (async () => {
@@ -2607,17 +2648,18 @@ if (location.hostname === 'localhost') window.__m = { visageDe, marier, S, sy, c
 })();
 /* ================= TIRER POUR ACTUALISER ================= */
 {
-  const rond = document.getElementById("tire"), seuil = 78;
+  const rond = document.getElementById("tire"), seuil = 78, fab = document.getElementById("fab");
   let y0 = 0, x0 = 0, tire = 0, actif = false, fini = false;
   // Rend la page à déplacer, ou null là où actualiser ferait perdre un travail en cours.
-  const page = () => (wstep === 0 && $('#verrou').hidden && !ATELIER && !rec && !autoEnCours && !serveurEnCours && !document.querySelector(".sheet:not([hidden])") ? document.querySelector("main") : null);
+  const libre = () => $('#verrou').hidden && !ATELIER && !rec && !document.querySelector(".sheet:not([hidden])") && !rwEnCours && !iaActions && !gmEnCours && sy.debut === null && (cmdEnCours() ? true : !autoEnCours && !serveurEnCours) && !(wstep === 1 && muMode === 'form');
+  const page = () => (!libre() ? null : !fab.hidden ? fab.firstElementChild : wstep ? document.getElementById("vWiz") : document.querySelector("main"));
   const place = (t, anim = "") => {
     const p = page();
     rond.style.transition = anim;
     rond.style.transform = `translate(-50%,${t - 74}px)`;
     rond.style.opacity = Math.min(1, t / 60);
     rond.style.setProperty("--p", Math.min(1, t / seuil));
-    if (p) { p.style.transition = anim; p.style.transform = t ? `translateY(${t}px)` : ""; }
+    if (p && p.id !== "vWiz") { p.style.transition = anim; p.style.transform = t ? `translateY(${t}px)` : ""; }
   };
   addEventListener("touchstart", (e) => {
     actif = !fini && e.touches.length === 1 && scrollY <= 0 && !!page() && !document.querySelector("dialog[open]") && !e.target.closest("input,textarea");
@@ -2639,7 +2681,7 @@ if (location.hostname === 'localhost') window.__m = { visageDe, marier, S, sy, c
     fini = true;
     place(seuil, "transform .2s");
     rond.classList.add("tourne");
-    setTimeout(async () => { await toutSauver(); location.reload(); }, 500);
+    setTimeout(async () => { await toutSauver(); if (wstep) try { sessionStorage.setItem('melody_open', '1'); } catch {} location.reload(); }, 500);
   };
   addEventListener("touchend", lache);
   addEventListener("touchcancel", () => { tire = Math.min(tire, 1); lache(); });
