@@ -597,13 +597,13 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (consigne.length < 3) return json({ erreur: "Dites ce que l'IA doit changer sur la photo." }, 400);
  if (image.length < 1000 || image.length > 1400000) return json({ erreur: "Photo illisible ou trop lourde." }, 400);
  if (!(await commun(ctx, "retouche"))) return json({ erreur: "Limite de retouches gratuites atteinte pour aujourd'hui. Réessayez demain." }, 429);
- let png: ArrayBuffer | Uint8Array | null = null;
+ let png: ArrayBuffer | Uint8Array | null = null, secours = false;
  if (oaOk()) { try { png = await retoucheOA(image, consigne, b.sens); } catch (e) { oaEchec(e); } }
- if (!png) png = await retoucher(image, consigne, Number(b.force) || 0.6);
+ if (!png) { png = await retoucher(image, consigne, Number(b.force) || 0.6); secours = oaCle(); }
  const chemin = `melodie/retouche/${ctx.uid}/${await hex(image.slice(0, 5000) + consigne + Date.now())}.png`;
  const { error } = await db.storage.from("photos").upload(chemin, png, { contentType: "image/png", upsert: true, cacheControl: "31536000" });
  if (error) throw error;
- return json({ url: pub(chemin) });
+ return json({ url: pub(chemin), secours });
  }
  if (b.action === "paroles") {
  const audio = String(b.audio ?? "").replace(/^data:audio\/\w+;base64,/, "");

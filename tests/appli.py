@@ -447,6 +447,7 @@ def R2(a):
     a.musique(); a.photos('rouge.jpg', 'vert.jpg'); a.clic('#dots [data-s="2"]'); a.ecrire('#aAmb', 'nuit froide, la 2 marche'); n = lambda: [b for b in a.vus if b['action'] == 'rw_video']
     a.reponses = [False]; a.clic('#aFaire'); a.pause(1500); verifier(not n(), 'animation payée malgré « Annuler »'); verifier(a.js("[__m.S.grade,__m.S.cutEvery||0][0]") == 'cold', 'style pas appliqué')
     a.clic('#aFaire'); a.pause(7500); verifier(len(n()) == 1 and 'IL MARCHE' in n()[0]['texte'], n() and n()[0]['texte']); verifier([x[0] for x in a.scenes()] == ['img', 'video'], a.scenes())
+    a.pause(1200); k = len([b for b in a.vus if b['action'] == 'realiser']); a.ouvrir(); a.pause(1000); a.clic('#dots [data-s="2"]'); a.clic('#wNext'); a.pause(900); verifier(len([b for b in a.vus if b['action'] == 'realiser']) == k and a.js("!document.querySelector('#w3').hidden"), 'demande relue après réouverture')
 def R3(a):
     "Synchro : début puis fin, 3 à 30 secondes, plusieurs à la suite, le visage préparé une seule fois"
     a.rep.update({'chant_avatar': {'ok': True}, 'chant_avatar_etat': {'statut': 'READY'}, 'chant': {'tache': 'c1'}, 'rw_suivi': {'fini': True, 'url': 'https://f.test/petite.mp4'}})
@@ -479,7 +480,18 @@ def R6(a):
     verifier(a.js("getComputedStyle(document.body,'::after').height") == '47px', "le contenu passe sous l'heure"); verifier(not a.js("[...document.querySelectorAll('#hFichier,#aMusic')].some(e=>/video|mp4|mov/.test(e.accept))"), 'photothèque proposée'); verifier('gradient' in a.js("getComputedStyle(document.body,'::before').backgroundImage"), 'fond vert perdu')
 R6.tel = (MAC, 5)
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3, Y4, R1, R2, R3, R4, R5, R6]
+def R7(a):
+    "Plus de crédits Runway ou OpenAI : l'appli le dit avant, ne lance rien, et ne met pas une image moins belle sans accord"
+    a.rep.update({'rw_solde': {'cle': True, 'solde': 3.25, 'cout': {'image': 5, 'video': 16}}, 'realiser': {'resume': 'ok', 'style': {}, 'actions': [{'scene': 1, 'faire': 'animer', 'consigne': 'x', 'dit': 'il marche'}]}})
+    n = lambda x: [b for b in a.vus if b['action'] == x]
+    a.musique('long.wav'); a.photos('rouge.jpg'); a.clic('#dots [data-s="2"]'); a.ecrire('#aAmb', 'fais bouger'); a.clic('#aFaire'); a.pause(1500); m = a.texte('#aFaireMsg'); verifier('crédits Runway' in m and 'reste 3' in m and not n('rw_video') and not a.dit, f'{m} {a.dit}')
+    verifier(str(n('realiser')[0]['vues'][0]).startswith('data:image/jpeg'), "l'IA ne voit pas la photo")
+    a.regler(); a.clic('#rwMove'); a.pause(300); a.clic('#animGo'); a.pause(1200); verifier(not n('rw_video') and not a.dit, 'animation demandée sans crédits'); a.js('closeSheets()'); a.pause(300)
+    a.rep['rw_solde'] = {'cle': True, 'solde': 1, 'cout': {'image': 5, 'video': 16}}; a.clic('#dots [data-s="3"]'); a.pause(300); a.aller(2); a.clic('#syGo'); a.aller(10); a.clic('#syGo'); a.clic('#syOk'); a.pause(1000); verifier('crédits Runway' in a.texte('#syMsg') and not n('chant') and not n('chant_avatar'), a.texte('#syMsg'))
+    a.rep.update({'realiser': {'resume': 'ok', 'style': {}, 'actions': [{'scene': 1, 'faire': 'modifier', 'consigne': 'de nuit'}], 'images': ['une rue']}, 'retouche': {'url': 'https://f.test/bleu.jpg', 'secours': True}, 'dessin': {'url': 'https://f.test/vert.jpg', 'secours': True}})
+    a.clic('#dots [data-s="2"]'); a.ecrire('#aAmb', 'mets la nuit et ajoute une image de rue'); a.reponses = [True, False, False]; a.clic('#aFaire'); a.pause(3500); verifier(a.scenes() == [['img', 'rouge.jpg']] and 'de nuit' in a.dit[0] and 'une rue' in a.dit[0], f'{a.scenes()} {a.dit}')
+
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3, Y4, R1, R2, R3, R4, R5, R6, R7]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [M2]
 if __name__ == '__main__':
