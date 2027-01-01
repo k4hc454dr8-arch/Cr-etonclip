@@ -17,7 +17,7 @@ permissions:
 jobs:
   fabriquer:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120   # un passage chanté de 5 secondes demande environ 10 minutes de calcul
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

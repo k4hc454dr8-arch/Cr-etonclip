@@ -272,10 +272,12 @@ async function atelier(b: Record<string, any>) {
  if (b.action === "atelier_lire") { await maj({ statut: "fabrication", progres: 1 }); return json({ recette: c.recette }); }
  if (b.action === "atelier_etat") { await maj({ progres: Math.max(1, Math.min(99, Math.round(Number(b.progres) || 0))) }); return json({ ok: true }); }
  if (b.action === "atelier_depot") {
- const chemin = `clips/${crypto.randomUUID()}.mp4`; // au hasard : le numéro de commande est visible sur GitHub, pas l'adresse du clip
+ const x = b.chant; // un passage chanté terminé : gardé avec la commande, l'appli le récupère
+ if (x && !(Number(x.t) >= 0 && Number(x.d) > 0 && (c.recette?._chants ?? []).length < 4)) return json({ erreur: "Passage chanté illisible." }, 400);
+ const chemin = `${x ? "chant" : "clips"}/${crypto.randomUUID()}.mp4`; // au hasard : le numéro de commande est visible sur GitHub, pas l'adresse du clip
  const { data, error } = await db.storage.from("melodie").createSignedUploadUrl(chemin, { upsert: true });
  if (error) throw error;
- await maj({ recette: { ...c.recette, _clip: chemin } });
+ await maj({ recette: x ? { ...c.recette, _chants: [...(c.recette?._chants ?? []), { chemin, t: Number(x.t), d: Number(x.d) }] } : { ...c.recette, _clip: chemin } });
  return json({ url: data.signedUrl });
  }
  if (b.action === "atelier_fini") {
@@ -298,6 +300,7 @@ async function lancerAtelier(id: string) {
 }
 // Seules les adresses de notre propre stockage (dossiers melodie et photos) sont acceptées
 const STOCKAGE = /^https:\/\/ojvtvkfuhqxzgktinoli\.supabase\.co\/storage\/v1\/object\/public\/(melodie|photos)\/[^?#\s\\]+$/;
+const total = (l: { d: number }[]) => { let n = 0; for (const x of l) n += Number(x.d); return n; };
 const DUREE_MAX = 420; // 7 minutes, comme dans l'appli
 function recetteOk(r: Record<string, any>) {
  const url = (u: unknown) => typeof u === "string" && u.length <= 1000 && STOCKAGE.test(u) && !/\/\.\.?(\/|$)|%2e|%2f/i.test(u);
@@ -311,6 +314,7 @@ function recetteOk(r: Record<string, any>) {
  if (medias.some((m: any) => !url(m.url) || (m.depth && !url(m.depth)))) return "Une image n'est pas dans le stockage.";
  if (r.voix && !url(r.voix.url)) return "Voix off illisible.";
  if (r.chants != null && (!Array.isArray(r.chants) || r.chants.length > 30 || r.chants.some((c: any) => !url(c.url) || !(Number(c.d) > 0) || !(Number(c.t) >= 0)))) return "Passage chanté illisible.";
+ if (r.synchros != null && (!Array.isArray(r.synchros) || r.synchros.length > 4 || r.synchros.some((c: any) => !url(c.url) || !(Number(c.d) >= 2.9 && Number(c.d) <= 10.1) || !(Number(c.t) >= 0)) || total(r.synchros) > 20.5)) return "Synchro illisible (20 secondes chantées au plus par clip).";
  if (r.musique && r.musique.url != null) {
  const len = r.musique.len;
  if (typeof len !== "number" || !Number.isFinite(len) || len < 1) return "Durée du clip illisible (entre 1 seconde et 7 minutes).";
@@ -539,7 +543,7 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (b.action === "commander") {
  const r = b.recette ?? {}, pb = recetteOk(r);
  if (pb) return json({ erreur: pb }, 400);
- const objets = [r.musique?.url, r.voix?.url, ...(r.medias ?? []).flatMap((m: any) => [m.url, m.depth]), ...(r.chants ?? []).map((c: any) => c.url)].filter(Boolean).map((x: string) => { const m = /\/public\/(melodie|photos)\/(.+)$/.exec(x)!; return { seau: m[1], nom: decodeURIComponent(m[2]) }; });
+ const objets = [r.musique?.url, r.voix?.url, ...(r.medias ?? []).flatMap((m: any) => [m.url, m.depth]), ...(r.chants ?? []).map((c: any) => c.url), ...(r.synchros ?? []).map((c: any) => c.url)].filter(Boolean).map((x: string) => { const m = /\/public\/(melodie|photos)\/(.+)$/.exec(x)!; return { seau: m[1], nom: decodeURIComponent(m[2]) }; });
  const { data: absents, error: ea } = await db.rpc("melodie_absents", { p_objets: objets });
  if (ea) throw ea;
  if (absents) return json({ erreur: "Des fichiers de ce clip ne sont plus sur le serveur (ils sont effacés après 7 jours).", manquants: true }, 410);
@@ -547,7 +551,7 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (el) throw el;
  if (libre < DEPOT.fichier) return json({ erreur: "Le stockage de Mélodie est plein pour le moment. Réessaie plus tard." }, 507);
  if (!(await reserver(ctx, "melodie:clip", 200))) return json({ erreur: "Limite de clips atteinte pour aujourd'hui." }, 429);
- delete r._paye; delete r._clip; // seul le serveur écrit ce champ
+ delete r._paye; delete r._clip; delete r._chants; // seul le serveur écrit ce champ
  const prixMus = Math.ceil(Math.max(10, Math.min(300, Number(r.musique_ia?.secondes) || 30)) / 60 * PRIX.musique_min);
  if (r.musique_ia && !(r.musique && r.musique.url)) { const refMus = await payer(ctx, prixMus, "Musique IA (clip commandé)"); if (refMus) r._paye = { credits: prixMus, ref: refMus }; }
  const rendreMus = () => r._paye ? rendre(ctx.uid, r._paye.credits, r._paye.ref) : Promise.resolve();
@@ -558,7 +562,7 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  return json({ id: c.id });
  }
  if (b.action === "commande") {
- const { data: c } = await db.from("melodie_commandes").select("id, demandeur, statut, progres, video_url, erreur, created_at, updated_at").eq("id", String(b.id ?? "")).maybeSingle();
+ const { data: c } = await db.from("melodie_commandes").select("id, demandeur, statut, progres, video_url, erreur, created_at, updated_at, faits:recette->_chants").eq("id", String(b.id ?? "")).maybeSingle();
  if (!c) return json({ erreur: "Commande inconnue." }, 404);
  if (!ctx.admin && c.demandeur !== ctx.uid) return json({ erreur: "Commande inconnue." }, 404);
  const muet = Date.now() - new Date(c.updated_at).getTime();
@@ -568,7 +572,8 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  const { data: x } = await db.from("melodie_commandes").update({ statut: "erreur", erreur: mort }).eq("id", c.id).eq("statut", c.statut).eq("updated_at", c.updated_at).select("demandeur, recette").maybeSingle();
  if (x) { const pm = x.recette?._paye; if (pm) await rendre(x.demandeur, pm.credits, pm.ref); return json({ ...c, statut: "erreur", erreur: mort }); }
  }
- return json(c);
+ const { faits, ...reste } = c as Record<string, any>;
+ return json({ ...reste, chants: (faits ?? []).map((x: any) => ({ url: db.storage.from("melodie").getPublicUrl(x.chemin).data.publicUrl, t: x.t, d: x.d })) });
  }
  if (b.action === "banque") {
  const q = String(b.q ?? "").trim().slice(0, 100), sens = b.sens === "paysage" || b.sens === "portrait" ? b.sens : "";

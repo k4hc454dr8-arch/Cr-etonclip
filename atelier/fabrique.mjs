@@ -88,6 +88,24 @@ async function preparer(R, base) {
   for (const c of R.chants || []) c.url = await video(c.url);
 }
 
+// Synchro labiale gratuite : chaque passage est calculé ici, puis rangé pour ne pas avoir à le refaire
+const script = (nom, args) => new Promise((ok, ko) => { const p = spawn('bash', [path.join(RACINE, 'atelier/synchro', nom), ...args]); let t = ''; p.stdout.on('data', d => t += d); p.stderr.on('data', d => t = (t + d).slice(-2000)); p.on('error', ko); p.on('close', c => c === 0 ? ok() : ko(new Error(c === 3 ? 'on ne voit pas bien le visage sur la photo choisie pour chanter. Prends une photo de face, bien éclairée' : 'synchro ' + c + ' ' + t.slice(-300)))); });
+async function envoyer(fichier, extra) {
+  const { url } = await api('atelier_depot', extra), up = await fetch(url, { method: 'PUT', headers: { 'content-type': 'video/mp4', 'x-upsert': 'true' }, body: fs.readFileSync(fichier), signal: AbortSignal.timeout(300000) });
+  if (!up.ok) throw new Error('Envoi de la vidéo refusé (' + up.status + ') ' + (await up.text()).slice(0, 200));
+}
+async function synchros(R, base) {
+  const l = R.synchros || []; if (!l.length) return;
+  journal(`Synchro : ${l.length} passage(s)`); await script('installer.sh', []);
+  const musique = await telecharger(R.musique.url, path.join(TMP, 'musique-synchro')); R.chants = R.chants || []; let k = 0;
+  for (const x of l) {
+    const photo = await telecharger(x.url, path.join(TMP, `photo-${++k}.jpg`)), nom = `chant-${k}.mp4`;
+    await script('chanter.sh', [photo, musique, String(+x.t), String(+x.d), path.join(TMP, nom)]); journal(`Passage ${k}/${l.length} chanté ✓`);
+    try { await envoyer(path.join(TMP, nom), { chant: { t: +x.t, d: +x.d } }); } catch (e) { journal('Passage pas rangé :', e.message); }
+    R.chants.push({ url: `${base}/_prep/${nom}`, t: +x.t, d: +x.d });
+  }
+}
+
 async function principal() {
   if (!ID) throw new Error('Numéro de commande manquant');
   fs.mkdirSync(TMP, { recursive: true });
@@ -98,6 +116,7 @@ async function principal() {
 
   const srv = await serveur(), port = srv.address().port;
   await preparer(R, `http://127.0.0.1:${port}`);
+  if (R.synchros?.length) { await api('atelier_etat', { progres: etape = 2 }); await synchros(R, `http://127.0.0.1:${port}`); }
   await api('atelier_etat', { progres: etape = 3 });
   const nav = await puppeteer.launch({ headless: true, protocolTimeout: 900000, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await nav.newPage();
@@ -140,9 +159,7 @@ async function principal() {
   await api('atelier_etat', { progres: etape = 96 });
 
   if (process.env.ATELIER_API_TEST) { journal('Test terminé'); return; }
-  const { url } = await api('atelier_depot');
-  const up = await fetch(url, { method: 'PUT', headers: { 'content-type': 'video/mp4', 'x-upsert': 'true' }, body: fs.readFileSync(sortie), signal: AbortSignal.timeout(300000) });
-  if (!up.ok) throw new Error('Envoi de la vidéo refusé (' + up.status + ') ' + (await up.text()).slice(0, 200));
+  await envoyer(sortie);
   clearInterval(vie); await api('atelier_fini');
   journal('Clip rangé ✓');
 }

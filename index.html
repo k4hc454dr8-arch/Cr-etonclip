@@ -376,6 +376,7 @@ body.sheet-open{overflow:hidden}
       <button class="secondaire" id="syGo" type="button">Valider le début</button>
       <div class="row" id="syPret" hidden><button class="btn" id="syEcoute" type="button">▶ Écouter</button><button class="btn" id="syRefaire" type="button">↩️ Recommencer</button></div>
       <button class="go" id="syOk" type="button" hidden>Valider cette synchro</button>
+      <button class="link" id="syRapide" type="button" hidden>⚡ Tout de suite, avec Runway (payant)</button>
       <div class="warn" id="syMsg" role="alert" hidden></div>
       <div class="lib" id="syListe"></div>
     </div>
@@ -437,8 +438,9 @@ body.sheet-open{overflow:hidden}
 <div class="avg" id="gStyle">
 <h2 class="avt">Tout le clip</h2>
 <details class="rub"><summary><i>🎨</i><span><b>Couleurs</b><small>Les couleurs du clip</small></span></summary><div class="rb"><div class="seg" id="gradeSeg"><button data-v="none">Naturel</button><button class="on" data-v="cine">Ciné</button><button data-v="bw">Noir et blanc</button><button data-v="warm">Chaud</button><button data-v="cold">Froid</button><button data-v="vivid">Vif</button></div></div></details>
-<details class="rub"><summary><i>✂️</i><span><b>Rythme des coupes</b><small>La vitesse entre deux images</small></span></summary><div class="rb"><div class="seg" id="cutSeg"><button data-v="4">Lent</button><button data-v="2" class="on">Normal</button><button data-v="1">Rapide</button></div></div></details>
-<details class="rub"><summary><i>🎥</i><span><b>Mouvement des photos</b><small>3D, zooms, travelling</small></span></summary><div class="rb"><div class="seg" id="moveSeg"><button class="on" data-v="3d">3D</button><button data-v="in">Zoom avant</button><button data-v="out">Zoom arrière</button><button data-v="pan">Travelling</button></div>
+<details class="rub"><summary><i>🌫️</i><span><b>Ambiance</b><small>Pluie, neige, fumée, étincelles</small></span></summary><div class="rb"><div class="seg wrap" id="atmoSeg"><button class="on" data-v="none">Aucune</button><button data-v="pluie">Pluie</button><button data-v="neige">Neige</button><button data-v="fumee">Fumée</button><button data-v="poussiere">Poussière</button><button data-v="etincelles">Étincelles</button></div></div></details>
+<details class="rub"><summary><i>✂️</i><span><b>Rythme des coupes</b><small>La vitesse entre deux images</small></span></summary><div class="rb"><div class="seg" id="cutSeg"><button data-v="auto" class="on">Suit la musique</button><button data-v="4">Lent</button><button data-v="2">Normal</button><button data-v="1">Rapide</button></div></div></details>
+<details class="rub"><summary><i>🎥</i><span><b>Mouvement des photos</b><small>3D, zooms, travelling</small></span></summary><div class="rb"><div class="seg" id="moveSeg"><button class="on" data-v="3d">Cinéma 3D</button><button data-v="in">Zoom avant</button><button data-v="out">Zoom arrière</button><button data-v="pan">Travelling</button></div>
 <div class="sl"><input aria-label="Intensité 3D" id="depthAmt" max="100" min="0" type="range" value="60"/><output id="depthOut">60 %</output></div></div></details>
 <details class="rub"><summary><i>🔀</i><span><b>Transition</b><small>Le passage entre deux scènes</small></span></summary><div class="rb"><div class="seg" id="trSeg"><button class="on" data-v="fade">Fondu</button><button data-v="slide">Glissé</button><button data-v="zoom">Zoom</button><button data-v="flash">Flash</button><button data-v="black">Noir</button><button data-v="cut">Sèche</button></div></div></details>
 <details class="rub"><summary><i>⚡</i><span><b>Effets sur le beat</b><small>Ce qui bouge sur le rythme</small></span></summary><div class="rb"><div class="chk">
@@ -514,7 +516,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20270101130000';
+const APP_V = '20270101170000';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -531,7 +533,7 @@ const cv = $('#cv'), g = cv.getContext('2d'), au = $('#au');
 let W = cv.width, H = cv.height;
 
 const S = {
-  dur: 24, env: [], envRate: 43, beats: [], cuts: [0], cutEvery: 2, media: [], sel: -1, chants: [],
+  dur: 24, env: [], envRate: 43, beats: [], cuts: [0], cutEvery: 'auto', atmo: 'none', media: [], sel: -1, chants: [],
   move: '3d', depth: .6, trans: 'fade', fx: { punch: true, flash: false, shake: false, glitch: false }, fxAmt: .5,
   grade: 'cine', grain: true, vign: true, bars: false, viz: false, font: 'Inter Tight', anim: 'words', pos: 'low', clips: [], from: 0, len: 0, hd: false
 };
@@ -597,8 +599,12 @@ function analyse(buf) {
 }
 function makeCuts() {
   const cuts = [0]; let k = 0;
-  for (const b of S.beats) if (++k % S.cutEvery === 0 && b - cuts[cuts.length - 1] > .5) cuts.push(b);
-  if (cuts.length < S.dur / 5) { cuts.length = 0; for (let t = 0; t < S.dur; t += 1.1 * S.cutEvery) cuts.push(t); }
+  const auto = S.cutEvery === 'auto', pas = auto ? 2 : S.cutEvery;
+  if (auto) { // calme : une image longue ; quand ça tape : des coupes rapides
+    const moy = S.env.length ? S.env.reduce((a, b) => a + b, 0) / S.env.length : 0, autour = t => { let a = 0, n = 0; for (let q = -2; q <= 2; q += .25) { a += envAt(Math.max(0, t + q)); n++; } return a / n; };
+    for (const b of S.beats) { k++; const v = moy ? autour(b) / moy : 1, n = v > 1.12 ? 1 : v < .8 ? 4 : 2; if (k >= n && b - cuts[cuts.length - 1] > (n === 1 ? .6 : 1.1)) { cuts.push(b); k = 0; } }
+  } else for (const b of S.beats) if (++k % pas === 0 && b - cuts[cuts.length - 1] > .5) cuts.push(b);
+  if (cuts.length < S.dur / 5) { cuts.length = 0; for (let t = 0; t < S.dur; t += 1.1 * pas) cuts.push(t); }
   S.cuts = cuts;
 }
 const endT = () => S.len ? Math.min(S.dur, S.from + S.len) : S.dur;
@@ -682,7 +688,8 @@ async function makeDepth(m) {
     const out = await pipe(m.small.toDataURL('image/jpeg', .85)), d = out.depth, c = document.createElement('canvas'); c.width = d.width; c.height = d.height;
     const x = c.getContext('2d'), id = x.createImageData(d.width, d.height), ch = d.channels || 1;
     for (let i = 0, j = 0; i < d.width * d.height; i++, j += ch) { const v = d.data[j]; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; }
-    x.putImageData(id, 0, 0); m.depth = c; m.tex = null; if (m.url) { URL.revokeObjectURL(m.url); m.url = ''; }
+    x.putImageData(id, 0, 0); const dx = document.createElement('canvas'); dx.width = c.width; dx.height = c.height; const q = dx.getContext('2d'); try { q.filter = `blur(${Math.max(1.5, c.width / 130)}px)`; } catch {} q.drawImage(c, 0, 0); m.depth = dx; // relief adouci : les bords ne se dédoublent plus
+    m.tex = null; if (m.url) { URL.revokeObjectURL(m.url); m.url = ''; }
   } catch {}
 }
 
@@ -770,6 +777,9 @@ function vidPos(m, i, t) {
 }
 // Une photo qui revient n'est jamais cadrée pareil : plan large, visage, détail… (zoom, côté, hauteur)
 const CADRES = [[1, 0, 0], [1.42, 0, .8], [1.2, -.9, .2], [1.75, .25, .9], [1.3, .9, .5], [1.55, -.4, .1]];
+// [zoom début, fin, côté début, fin, hauteur début, fin]
+const CAMERA = [[.06, .2, -.5, .5, 0, 0], [.22, .08, .8, -.4, .2, -.2], [.12, .14, -1, 1, 0, 0], [.08, .24, .3, -.3, 1, -.6], [.2, .1, -.9, .3, -.6, .6]];
+const ox = v => v * W * .045;
 function cadrage(i) { const n = Math.max(1, S.media.length), k = Math.floor(Math.max(0, i - sceneBase()) / n); return CADRES[k ? 1 + (k - 1 + (i - sceneBase()) % n) % (CADRES.length - 1) : 0]; }
 function drawScene(i, t, alpha, dx = 0, extraZoom = 1, main = true) {
   if (!S.media.length) return;
@@ -781,12 +791,15 @@ function drawScene(i, t, alpha, dx = 0, extraZoom = 1, main = true) {
     cover(m.el, 1.02 * extraZoom, 0, 0, alpha);
   } else {
     const dir = i % 2 ? 1 : -1, mv = S.move, [cz, cx, cy] = cadrage(i);
-    if (mv === '3d' && prog && m.depth) {
-      const A = .05 * S.depth, a = (p - .5) * Math.PI;
-      draw3D(m, (1.08 + p * .06) * extraZoom * (1 + (cz - 1) * .5), Math.sin(a) * A * dir, Math.cos(a * 2) * A * .35, alpha);
+    if (mv === '3d') {
+      // Cinéma : avancer, reculer, glisser, monter… jamais deux fois de suite le même mouvement, plus ample quand ça tape
+      const [za, zb, xa, xb, ya, yb] = CAMERA[i % CAMERA.length], e = p * p * (3 - 2 * p) * .55 + p * .45, f = 1 + .5 * Math.min(1, envAt(st + .2));
+      const z = 1 + (za + (zb - za) * e) * f, mx = (xa + (xb - xa) * e) * dir * f, my = (ya + (yb - ya) * e) * f;
+      if (prog && m.depth) draw3D(m, z * extraZoom * (1 + (cz - 1) * .6), mx * .062 * S.depth, my * .045 * S.depth, alpha);
+      else cover(m.small, (z + .05) * cz * extraZoom, ox(mx) + cx * W * (cz - 1) / 2, my * H * .035 + cy * H * (cz - 1) / 2, alpha);
     } else {
-      const z = mv === 'out' ? 1.18 - p * .14 : mv === 'pan' ? 1.15 : 1.04 + p * .14, ox = mv === 'pan' ? dir * (p - .5) * W * .12 : 0;
-      cover(m.small, z * cz * extraZoom, ox + cx * W * (cz - 1) / 2, (mv === 'pan' ? 0 : -p * 10) + cy * H * (cz - 1) / 2, alpha);
+      const z = mv === 'out' ? 1.18 - p * .14 : mv === 'pan' ? 1.15 : 1.04 + p * .14, x = mv === 'pan' ? dir * (p - .5) * W * .12 : 0;
+      cover(m.small, z * cz * extraZoom, x + cx * W * (cz - 1) / 2, (mv === 'pan' ? 0 : -p * 10) + cy * H * (cz - 1) / 2, alpha);
     }
   }
   g.restore();
@@ -798,6 +811,17 @@ function grade() {
   if (G === 'warm') fill('overlay', 'rgba(255,140,40,.3)');
   if (G === 'cold') fill('overlay', 'rgba(40,120,255,.28)');
   if (G === 'vivid') fill('overlay', 'rgba(255,255,255,.12)');
+}
+const hasard = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+let fumeeC = null;
+function bouffee() { if (fumeeC) return fumeeC; const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); for (let k = 0; k < 26; k++) { const a = hasard(k) * 6.28, d = hasard(k + 50) * 62, px = 128 + Math.cos(a) * d, py = 128 + Math.sin(a) * d * .7, R = 34 + hasard(k + 90) * 34, gr = x.createRadialGradient(px, py, 0, px, py, R); gr.addColorStop(0, 'rgba(225,232,240,.13)'); gr.addColorStop(1, 'rgba(225,232,240,0)'); x.fillStyle = gr; x.fillRect(0, 0, 256, 256); } return fumeeC = c; }
+function atmosphere(t) {
+  const A = S.atmo; if (!A || A === 'none') return; const u = W / 540, e = .6 + .6 * Math.min(1, envAt(t)); g.save();
+  if (A === 'pluie') { g.strokeStyle = 'rgba(205,225,255,.34)'; for (let k = 0; k < 130; k++) { const v = 1500 + hasard(k) * 900, L = (22 + hasard(k + 9) * 34) * u, y = (hasard(k + 7) * 1.3 * H + t * v * u) % (H * 1.2) - H * .1, x = (hasard(k + 3) * W * 1.2 + y * .09) % (W * 1.1); g.lineWidth = (.8 + hasard(k + 5) * 1.1) * u; g.beginPath(); g.moveTo(x, y); g.lineTo(x + L * .09, y + L); g.stroke(); } g.fillStyle = 'rgba(20,35,60,.14)'; g.fillRect(0, 0, W, H); }
+  else if (A === 'neige') { g.fillStyle = '#fff'; for (let k = 0; k < 110; k++) { const pr = .3 + hasard(k) * .9, y = (hasard(k + 7) * H + t * 95 * pr * u) % (H + 20) - 10, x = (hasard(k + 3) * W + Math.sin(t * .9 + k) * 22 * u * pr + W) % W; g.globalAlpha = .25 + pr * .45; g.beginPath(); g.arc(x, y, 3.1 * pr * u, 0, 7); g.fill(); } }
+  else if (A === 'fumee') { g.globalCompositeOperation = 'screen'; const c = bouffee(); for (let k = 0; k < 9; k++) { const s = (1.2 + hasard(k) * 1.1) * W, x = ((hasard(k + 3) * 1.8 * W + t * (16 + hasard(k + 8) * 26) * u) % (1.9 * W)) - .75 * W, y = H * (.42 + hasard(k + 5) * .5) + Math.sin(t * .35 + k) * 18 * u; g.globalAlpha = .2 + .2 * hasard(k + 6); g.drawImage(c, x - s / 4, y - s / 3, s, s * .7); } }
+  else if (A === 'poussiere' || A === 'etincelles') { const f = A === 'etincelles'; g.globalCompositeOperation = 'lighter'; for (let k = 0; k < (f ? 80 : 65); k++) { const v = f ? 90 + hasard(k) * 170 : 8 + hasard(k) * 16, y = H - ((hasard(k + 7) * H + t * v * u) % (H * 1.1)), x = (hasard(k + 3) * W + Math.sin(t * (f ? 1.7 : .5) + k * 2) * (f ? 26 : 14) * u + W) % W, q = (f ? 1.2 + hasard(k + 2) * 2 : 1.4 + hasard(k + 2) * 3.4) * u; g.globalAlpha = Math.min(1, (.25 + .55 * Math.abs(Math.sin(t * (f ? 5 : 1.2) + k))) * e); g.fillStyle = f ? `rgb(255,${140 + 90 * hasard(k + 4) | 0},60)` : 'rgba(255,236,200,.8)'; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); } }
+  g.restore();
 }
 function glitch(k) {
   for (let j = 0; j < 4; j++) { const y = (Math.random() * H) | 0, h = (8 + Math.random() * 36) | 0, dx = ((Math.random() - .5) * 50 * k) | 0; g.drawImage(cv, 0, y, W, h, dx, y, W, h); }
@@ -819,7 +843,7 @@ function draw(t) {
   } else drawScene(i, t, 1, 0, punch);
   if (S.chants.length) dessinerChant(t);
   g.restore();
-  grade();
+  grade(); atmosphere(t);
   if (S.fx.glitch && P > .55) glitch(F);
   const ec = S.fx.flash ? eclairAt(t, false, .22) : 0; if (ec > 0) { g.fillStyle = `rgba(255,255,255,${ec * .35 * F})`; g.fillRect(0, 0, W, H); }
   if (S.grain) { const ox = (Math.random() * 256) | 0, oy = (Math.random() * 256) | 0; for (let x = -ox; x < W; x += 256) for (let y = -oy; y < H; y += 256) g.drawImage(grainC, x, y); }
@@ -1030,9 +1054,9 @@ async function importMedia(files) {
 
 /* ================= RÉGLAGES ================= */
 function seg(id, fn) { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; $(id).querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); fn(b.dataset.v); redraw(); }; $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.classList.contains('on'))); }
-seg('#cutSeg', v => { S.cutEvery = +v; makeCuts(); });
-seg('#moveSeg', v => { if (v === '3d' && SANS_IA) { $('#moveSeg button[data-v="in"]').click(); return; } S.move = v; if (v === '3d') troisD(); });
-if (SANS_IA) { S.move = 'in'; $('#moveSeg button[data-v="3d"]').hidden = true; $('#depthAmt').parentElement.hidden = true; $('#moveSeg button[data-v="in"]').click(); }
+seg('#cutSeg', v => { S.cutEvery = v === 'auto' ? v : +v; makeCuts(); });
+seg('#atmoSeg', v => { S.atmo = v; redraw(); });
+seg('#moveSeg', v => { S.move = v; if (v === '3d' && !SANS_IA) troisD(); }); // sur téléphone, le relief est calculé par l'atelier
 // Choisir la 3D calcule la profondeur des photos qui ne l'ont pas encore
 let troisDEnCours = false;
 async function troisD() {
@@ -1415,7 +1439,9 @@ const syCle = m => PROJ + '|' + (m && m.name);
 const syVisage = m => m.type === 'img' ? m.small : m.orig; // une photo animée garde son original : il peut toujours chanter
 const syPhotos = () => S.media.filter(m => !m.demo && syVisage(m));
 const syPrix = (a, b) => Math.ceil((b - a) / 5 * P().chant_5s);
-const syReste = () => sy.file.filter(x => x.etat !== 'rate').length;
+const syReste = () => sy.file.filter(x => x.etat !== 'rate' && x.etat !== 'prevu').length;
+const SY_MAX = 10, SY_TOTAL = 20; // la synchro gratuite est longue à calculer : des passages courts
+const syPrevus = () => sy.file.filter(x => x.etat === 'prevu');
 function syTemps() {
   if (wstep !== 3) return; const t = Math.max(S.from, Math.min(endT(), au.currentTime));
   if (sy.debut === null) $('#syGo').textContent = `Valider le début · ${fmt(t)}`;
@@ -1428,25 +1454,35 @@ function renderSync() {
   const pret = sy.fin !== null;
   $('#syAide').textContent = !l.length ? 'Ajoute une photo de face de l\'artiste à l\'étape Clip pour le faire chanter. Sinon, termine ton clip.'
     : sy.debut === null ? 'Prends une photo de face, puis valide le moment où il commence à chanter.'
-    : !pret ? `Début à ${fmt(sy.debut)} ✓ Avance jusqu'à la fin du passage, puis valide (entre 3 et 30 secondes).`
+    : !pret ? `Début à ${fmt(sy.debut)} ✓ Avance jusqu'à la fin du passage, puis valide (entre 3 et ${SY_MAX} secondes).`
     : `Il chante de ${fmt(sy.debut)} à ${fmt(sy.fin)}.`;
-  $('#syQui').hidden = !l.length; $('#syGo').hidden = !l.length || pret; $('#syGo').disabled = false; $('#syPret').hidden = sy.debut === null; $('#syEcoute').hidden = !pret; $('#syOk').hidden = !pret;
-  if (pret) $('#syOk').textContent = `✅ Valider cette synchro · ${syPrix(sy.debut, sy.fin)} crédits`;
+  $('#syQui').hidden = !l.length; $('#syGo').hidden = !l.length || pret; $('#syGo').disabled = false; $('#syPret').hidden = sy.debut === null; $('#syEcoute').hidden = !pret; $('#syOk').hidden = $('#syRapide').hidden = !pret;
+  if (pret) $('#syOk').textContent = '✅ Valider cette synchro · gratuit';
   const box = $('#syListe'); box.innerHTML = ''; // une synchro ratée se relance sans refaire le début et la fin
   const ligne = (t, d, etat, suppr, ic, encore) => { const e = document.createElement('div'); e.className = 'it'; e.innerHTML = `<span class="pi">${ic}</span><span><b>${fmt(t)} → ${fmt(t + d)}</b><small>${esc(etat)}</small></span>`; if (encore) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '🔁'; b.setAttribute('aria-label', 'Réessayer cette synchro'); b.onclick = encore; e.append(b); } if (suppr) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '🗑️'; b.setAttribute('aria-label', 'Retirer cette synchro'); b.onclick = suppr; e.append(b); } box.append(e); };
   S.chants.forEach(c => ligne(c.t, c.d, 'Prête : lance la lecture pour voir', () => { if (!confirm('Retirer cette synchro ? Elle a déjà été créée, il faudra la refaire pour la retrouver.')) return; c.el.pause(); S.chants = S.chants.filter(x => x !== c); saveChants(); renderSync(); redraw(); }, '🎤'));
-  sy.file.forEach(x => ligne(x.t, x.d, x.info, x.etat === 'rate' ? () => { sy.file = sy.file.filter(y => y !== x); renderSync(); } : null, x.etat === 'rate' ? '⚠️' : '⏳', x.etat === 'rate' ? () => { if (x.etat !== 'rate') return; x.etat = 'attente'; x.info = 'En attente de son tour'; renderSync(); syTravail(); } : null));
+  sy.file.forEach(x => ligne(x.t, x.d, x.info, x.etat === 'rate' || x.etat === 'prevu' ? () => { sy.file = sy.file.filter(y => y !== x); renderSync(); } : null, x.etat === 'rate' ? '⚠️' : x.etat === 'prevu' ? '🎤' : '⏳', x.etat === 'rate' ? () => { if (x.etat !== 'rate') return; x.etat = 'attente'; x.info = 'En attente de son tour'; renderSync(); syTravail(); } : null));
   syTemps(); stepsUI();
 }
 $('#syGo').onclick = () => {
   const t = Math.max(S.from, Math.min(endT(), au.currentTime)); msg('#syMsg', '');
   if (sy.debut === null) { if (endT() - t < 3) { msg('#syMsg', 'C\'est trop près de la fin : il faut au moins 3 secondes.'); return; } sy.debut = t; renderSync(); return; }
   if (t - sy.debut < 3) { msg('#syMsg', 'La fin doit être au moins 3 secondes après le début.'); return; }
-  sy.fin = Math.min(t, sy.debut + 30); stop(); if (t > sy.debut + 30.05) msg('#syMsg', 'Une synchro dure 30 secondes au plus. Tu peux en ajouter une autre juste après.'); renderSync();
+  sy.fin = Math.min(t, sy.debut + SY_MAX); stop(); if (t > sy.debut + SY_MAX + .05) msg('#syMsg', `Une synchro dure ${SY_MAX} secondes au plus. Tu peux en ajouter une autre juste après.`); renderSync();
 };
 $('#syRefaire').onclick = () => { clearTimeout(sy.ecoute); stop(); msg('#syMsg', ''); try { au.currentTime = sy.debut; } catch {} sy.debut = sy.fin = null; renderSync(); redraw(); };
 $('#syEcoute').onclick = () => { clearTimeout(sy.ecoute); try { au.currentTime = sy.debut; } catch {} play(); sy.ecoute = setTimeout(stop, (sy.fin - sy.debut) * 1000); };
-$('#syOk').onclick = async () => {
+const syLibre = (t, d) => ![...S.chants, ...sy.file.filter(x => x.etat !== 'rate')].some(x => t < x.t + x.d - .05 && t + d > x.t + .05);
+// Gratuit : le passage est noté, l'atelier fait chanter la photo pendant la fabrication du clip
+$('#syOk').onclick = () => {
+  if (besoinConnexion()) return; if (!S.buf) { toast('Choisis d\'abord ta musique'); return; }
+  const t = sy.debut, d = sy.fin - sy.debut, m = sy.visage; if (!m || t === null || sy.fin === null) return;
+  if (!syLibre(t, d)) { msg('#syMsg', 'Ce passage en touche un autre déjà choisi. Recommence un peu plus loin.'); return; }
+  if (syPrevus().reduce((a, x) => a + x.d, d) > SY_TOTAL + .05) { msg('#syMsg', `${SY_TOTAL} secondes chantées au plus par clip : retire une synchro pour en ajouter une autre.`); return; }
+  clearTimeout(sy.ecoute); stop(); sy.file.push({ t, d, m, etat: 'prevu', info: `Gratuit : il chantera dans le clip fini (environ ${Math.max(5, Math.round(d * 2))} min de calcul)` });
+  sy.debut = sy.fin = null; msg('#syMsg', ''); renderSync();
+};
+$('#syRapide').onclick = async () => {
   if (besoinConnexion()) return; if (!S.buf) { toast('Choisis d\'abord ta musique'); return; }
   const t = sy.debut, d = sy.fin - sy.debut, m = sy.visage; if (!m || sy.fin === null) return;
   clearTimeout(sy.ecoute); stop();
@@ -1494,7 +1530,7 @@ function dessinerChant(t) {
     else if (Math.abs(c.el.currentTime - want) > .25) try { c.el.currentTime = want; } catch {}
   }
   const a = Math.max(0, Math.min(1, (t - c.t) / .18, (c.t + c.d - t) / .18));
-  cover(c.el, 1.02, 0, 0, a);
+  const q = Math.min(1, Math.max(0, (t - c.t) / c.d)); cover(c.el, 1.03 + .13 * q, 0, H * .012 * q, a); // la caméra s'approche doucement de l'artiste
 }
 let saveCT = 0;
 function saveChants() { chantsASauver = true; clearTimeout(saveCT); saveCT = setTimeout(sauverChants, 500); }
@@ -1623,7 +1659,7 @@ function stepsUI() {
   n.disabled = (wstep >= 1 && wstep + 1 > mx) || (wstep === 3 && (att > 0 || rwEnCours || iaActions));
   n.textContent = wstep === 1 ? 'Choisir cette musique' : wstep === 2 ? 'Choisir' : '🏁 Terminer le clip';
   $('#wAvance').hidden = wstep !== 2;
-  e.textContent = wstep === 3 ? (att ? `${att} synchro${att > 1 ? 's' : ''} en préparation…` : rwEnCours || iaActions ? 'L\'IA prépare tes images…' : S.chants.length ? `${S.chants.length} synchro${S.chants.length > 1 ? 's' : ''} ✓` : 'Synchro facultative') : '';
+  e.textContent = wstep === 3 ? (att ? `${att} synchro${att > 1 ? 's' : ''} en préparation…` : rwEnCours || iaActions ? 'L\'IA prépare tes images…' : S.chants.length + syPrevus().length ? `${S.chants.length + syPrevus().length} synchro${S.chants.length + syPrevus().length > 1 ? 's' : ''} ✓` : 'Synchro facultative') : '';
   if (wstep === 1) $('.wnav').hidden = muMode !== 'lecture';
   $('#wTitre').textContent = ['', 'Musique', 'Ton clip', 'Assembler', 'Ton clip'][wstep] || '';
   document.querySelectorAll('#dots button').forEach(b => { const k = +b.dataset.s; const ici = k === wstep || (k === 3 && wstep === 4); b.classList.toggle('cur', ici); b.classList.toggle('done', k < wstep || (k <= mx && k !== wstep && k < mx)); b.disabled = k > mx; if (ici) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -1661,7 +1697,7 @@ function autoStyle(amb) {
   pick('#cutSeg', fast ? '1' : slow ? '4' : '2');
   pick('#trSeg', fast ? 'slide' : /amour|love|calme|doux|piano/.test(a) ? 'fade' : 'zoom');
   pick('#fontSeg', /amour|love|élégan|elegan|jazz|piano|classique/.test(a) ? 'Playfair Display' : /rap|trap|drill|street|urbain|rue|quartier/.test(a) ? 'Bebas Neue' : 'Inter Tight');
-  pick('#moveSeg', SANS_IA ? 'in' : '3d'); pick('#animSeg', 'words');
+  pick('#atmoSeg', /pluie|orage/.test(a) ? 'pluie' : /neige|hiver/.test(a) ? 'neige' : /fum[ée]e|brume|brouillard|club/.test(a) ? 'fumee' : /feu|flamme|[ée]tincelle|braise/.test(a) ? 'etincelles' : 'none'); pick('#moveSeg', '3d'); pick('#animSeg', 'words');
   const fx = { punch: true, flash: false, glitch: /trap|drill|électro|electro|glitch|futur/.test(a), shake: /drill|énerv|enerv|rage|hardcore/.test(a) };
   document.querySelectorAll('[data-fx]').forEach(c => { c.checked = fx[c.dataset.fx]; c.dispatchEvent(new Event('change')); });
 }
@@ -1711,7 +1747,7 @@ $('#aGo').onclick = async () => {
       }
       const added = await addImages(got, 'IA'); saveMedia();
       if (added.length && !SANS_IA) { await depthAll(added, t => set('img', '🖼️ ' + t)); }
-      if (SANS_IA) { added.forEach(m => m.pending = false); renderReel(); if (!ses.get()) $('#moveSeg button[data-v="in"]').click(); }
+      if (SANS_IA) { added.forEach(m => m.pending = false); renderReel(); }
       set('img', added.length ? `🖼️ ${added.length} image${added.length > 1 ? 's' : ''} ajoutée${added.length > 1 ? 's' : ''} ✓${secours ? ' (OpenAI sans crédits : IA gratuite)' : ''}` : own ? `🖼️ Pas d'image IA cette fois : ${own > 1 ? `tes ${own} photos sont utilisées` : 'ta photo est utilisée'} ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
     }
     // 3. Style
@@ -1725,8 +1761,10 @@ $('#aGo').onclick = async () => {
       try { await fabriquerServeur(t => set('fin', t, 'on')); set('fin', '🎬 Ton clip est prêt ✓ (juste en dessous)', 'ok'); return; }
       catch (e) {
         if (e.atelier || /déjà en fabrication|est en fabrication/i.test(e.message)) { set('fin', '🏭 Ton clip est encore à l\'atelier : il arrivera dans « Mes clips » dès qu\'il sera prêt.', 'ok'); return; }
+        if (/visage/i.test(e.message)) { set('fin', '⚠️ ' + e.message, 'ok'); return; }
         if (e.message !== 'ATELIER_DEBRANCHE') raison = enFrancais(e.message); if (raison) set('fin', '⚠️ ' + raison + ' : fabrication sur le téléphone à la place…', 'on'); }
     }
+    if (syPrevus().length) toast('⚠️ Sans l\'atelier, l\'artiste ne chantera pas dans ce clip. Tes synchros sont gardées : réessaie plus tard.');
     window.scrollTo({ top: 0, behavior: 'smooth' }); await new Promise(r => setTimeout(r, 600)); // sur le téléphone, on regarde le clip se dessiner
     await recLocal();
     // Si le téléphone n'a pas pu enregistrer, on le dit clairement au lieu de faire attendre
@@ -1900,8 +1938,8 @@ function styleCard(nom, phrase) {
 const sansFlash = st => ({ ...st, trans: st.trans === 'flash' ? 'zoom' : st.trans, fx: st.fx ? { ...st.fx, flash: false } : st.fx }); // l'IA ne choisit jamais d'éclairs toute seule
 function applyStyle(st) {
   const pick = (id, v) => { const b = v != null && document.querySelector(`${id} button[data-v="${v}"]`); if (b) b.click(); };
-  pick('#gradeSeg', st.grade); pick('#cutSeg', String(st.cut)); pick('#trSeg', st.trans); pick('#fontSeg', st.font); pick('#animSeg', st.anim); pick('#posSeg', st.pos);
-  pick('#moveSeg', SANS_IA && st.move === '3d' ? 'in' : st.move);
+  pick('#gradeSeg', st.grade); pick('#cutSeg', String(st.cut)); pick('#trSeg', st.trans); pick('#fontSeg', st.font); pick('#animSeg', st.anim); pick('#posSeg', st.pos); pick('#atmoSeg', st.atmo);
+  pick('#moveSeg', st.move);
   if (st.fx) document.querySelectorAll('[data-fx]').forEach(c => { c.checked = !!st.fx[c.dataset.fx]; c.dispatchEvent(new Event('change')); });
   if (st.force != null) { const r = $('#fxAmt'); r.value = Math.max(10, Math.min(100, +st.force || 50)); r.dispatchEvent(new Event('input')); }
   ['grain', 'vign', 'bars', 'viz'].forEach(k => { if (k in st) { const c = $('#' + k); c.checked = !!st[k]; c.dispatchEvent(new Event('change')); } });
@@ -2151,7 +2189,7 @@ let reglPret = false, reglT = 0, reglDernier = '';
 function reglLire() {
   const c = $('#styleCard');
   return { titre: $('#title').value, artiste: $('#artist').value, paroles: $('#lyrics').value, parMain: !!S.parMain, sync: S.sync || null, from: S.from, len: S.len, hd: S.hd, styled: !!S.styled, ambIA: S.ambIA || null, nom: c.dataset.nom || '', phrase: c.dataset.phrase || '',
-    st: { grade: S.grade, cut: String(S.cutEvery), trans: S.trans, move: S.move, font: S.font, anim: S.anim, pos: S.pos, fx: { ...S.fx }, force: Math.round(S.fxAmt * 100), grain: S.grain, vign: S.vign, bars: S.bars, viz: S.viz }, depth: S.depth };
+    st: { grade: S.grade, cut: String(S.cutEvery), trans: S.trans, move: S.move, font: S.font, anim: S.anim, pos: S.pos, fx: { ...S.fx }, force: Math.round(S.fxAmt * 100), grain: S.grain, vign: S.vign, bars: S.bars, viz: S.viz, atmo: S.atmo }, depth: S.depth, synchros: syPrevus().map(x => ({ t: x.t, d: x.d, nom: x.m.name })) };
 }
 function reglGarder() {
   clearTimeout(reglT); if (!reglPret) return;
@@ -2166,6 +2204,7 @@ function reglRemettre() {
   if (r.depth != null) { const d = $('#depthAmt'); d.value = Math.round(r.depth * 100); d.dispatchEvent(new Event('input')); }
   if (S.userMusic) { clic('#lenSeg', String(r.len)); S.from = Math.max(0, Math.min(r.from || 0, Math.max(0, S.dur - 1))); extentUI(); }
   $('#lyrics').value = r.paroles; S.parMain = r.parMain; S.sync = r.sync; syncNote();
+  sy.file = (r.synchros || []).map(x => ({ t: x.t, d: x.d, m: S.media.find(m => m.name === x.nom), etat: 'prevu', info: 'Gratuit : il chantera dans le clip fini' })).filter(x => x.m);
   S.ambIA = r.ambIA; S.styled = r.styled; styleCard(r.nom || undefined, r.phrase); try { au.currentTime = S.from; } catch {} redraw(); stepsUI();
 }
 ['input', 'change', 'click'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(reglT); reglT = setTimeout(reglGarder, 500); }));
@@ -2262,7 +2301,7 @@ async function envoyerFichiers(l, say, garder) {
 }
 const musGarder = () => { try { S._mus ? localStorage.setItem(LK('mus'), JSON.stringify(S._mus)) : localStorage.removeItem(LK('mus')); } catch {} };
 // Un fichier a disparu du serveur : on oublie les anciennes adresses et on renvoie tout
-function oublierEnvois() { S._mus = null; musGarder(); S.media.forEach(m => { m._url = m._depUrl = null; }); S.chants.forEach(c => { c._url = null; }); if (S.voix) S.voix.url = null; saveMedia(); }
+function oublierEnvois() { sy.file.forEach(x => { x._url = null; }); S._mus = null; musGarder(); S.media.forEach(m => { m._url = m._depUrl = null; }); S.chants.forEach(c => { c._url = null; }); if (S.voix) S.voix.url = null; saveMedia(); }
 async function recetteClip(say) {
   // Musique : le fichier d'origine gardé sur le téléphone
   // Musique : le fichier gardé sur le téléphone (ou celui en mémoire si le téléphone ne peut pas garder de fichiers)
@@ -2285,6 +2324,8 @@ async function recetteClip(say) {
   }
   if (S.voix && S.voix.blob && !S.voix.url) aEnvoyer.push({ quoi: 'voix', blob: S.voix.blob, ext: 'mp3' });
   for (const c of S.chants) if (!c._url && c.file) aEnvoyer.push({ quoi: c, blob: c.file, ext: 'mp4' });
+  const synchros = syPrevus().filter(x => S.media.includes(x.m) && x.t < endT() && x.t + x.d > S.from);
+  for (const x of synchros) if (!x._url) aEnvoyer.push({ quoi: x, blob: await enBlob(syVisage(x.m), 'image/jpeg', .92), ext: 'jpg' });
   await envoyerFichiers(aEnvoyer, say, (x, u) => {
     if (x.quoi === 'mus') { S._mus = { cle: cleMu, url: u }; musGarder(); } else if (x.quoi === 'voix') S.voix.url = u; else if (x.prof) x.quoi._depUrl = u; else x.quoi._url = u;
     saveMedia(); });
@@ -2296,19 +2337,20 @@ async function recetteClip(say) {
     medias: medias.map(m => m.type === 'video' ? { type: 'video', url: m._url, nom: m.name, speed: m.speed || 1, offset: m.offset || 0, anim: !!m.anim } : { type: 'img', url: m._url, depth: m._depUrl || null, nom: m.name }),
     voix: S.voix && S.voix.url ? { url: S.voix.url } : null,
     chants: S.chants.filter(c => c._url && c.t < endT() && c.t + c.d > S.from).map(c => ({ url: c._url, t: c.t, d: c.d })),
-    style: { grade: S.grade, cut: String(S.cutEvery), trans: S.trans, move: S.move, depth: S.depth, font: S.font, anim: S.anim, pos: S.pos, fx: S.fx, force: Math.round(S.fxAmt * 100), grain: S.grain, vign: S.vign, bars: S.bars, viz: S.viz }
+    synchros: synchros.map(x => ({ url: x._url, t: x.t, d: x.d })),
+    style: { grade: S.grade, cut: String(S.cutEvery), trans: S.trans, move: S.move, depth: S.depth, font: S.font, anim: S.anim, pos: S.pos, fx: S.fx, force: Math.round(S.fxAmt * 100), grain: S.grain, vign: S.vign, bars: S.bars, viz: S.viz, atmo: S.atmo }
   };
 }
 function barre(p) { $('#rbar').hidden = p == null; if (p != null) $('#rfill').style.width = Math.max(2, Math.min(100, p)) + '%'; }
 async function suivreCommande(id, say, discret) {
   const t0 = Date.now();
-  while (Date.now() - t0 < 40 * 60000) {
+  while (Date.now() - t0 < 3 * 3600000) {
     await new Promise(r => setTimeout(r, 4000));
     let c; try { c = await melodie({ action: 'commande', id }); } catch (e) { if (/inconnue/i.test(e.message)) throw Object.assign(e, { fini: true }); continue; }
     if (c.statut === 'fini' && c.video_url) return c;
     if (c.statut === 'erreur') throw Object.assign(new Error(c.erreur || 'La fabrication a échoué'), { fini: true });
     const p = c.statut === 'attente' ? 0 : c.progres || 0;
-    if (!discret) barre(Math.max(3, p)); say && say(c.statut === 'attente' ? '🏭 L\'atelier démarre… (environ 1 minute)' : `🏭 L'atelier fabrique ton clip… ${p} %`);
+    if (!discret) barre(Math.max(3, p)); say && say(c.statut === 'attente' ? '🏭 L\'atelier démarre… (environ 1 minute)' : p <= 2 && syPrevus().length ? `🎤 L'artiste apprend à chanter… (environ ${Math.max(5, Math.round(syPrevus().reduce((a, x) => a + x.d, 0) * 2))} min, tu peux fermer l'appli)` : `🏭 L'atelier fabrique ton clip… ${p} %`);
   }
   throw new Error('L\'atelier met trop de temps');
 }
@@ -2320,6 +2362,8 @@ async function recupererClip(c, say) {
   URL.revokeObjectURL(v.src); barre(null);
   try { localStorage.removeItem(LK('cmd')); } catch {}
   await montrerClip(blob, 'mp4', dur);
+  for (const x of c.chants || []) { const f = syPrevus().find(y => Math.abs(y.t - x.t) < .05); if (!f) continue; try { await poserChant(x.url, x.t, x.d); sy.file = sy.file.filter(y => y !== f); } catch {} }
+  reglGarder(); stepsUI();
 }
 const MAX_ATELIER = 420, tropLong = () => endT() - S.from > MAX_ATELIER;
 async function fabriquerServeur(say) {
