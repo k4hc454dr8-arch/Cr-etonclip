@@ -47,8 +47,8 @@ for (const [nom, r, attendu] of cas) {
 }
 // OpenAI et Runway : modèles encore en service, et passage au suivant si l'un est arrêté
 {
-  const { stripTypeScriptTypes } = await import('node:module'), im = readFileSync(new URL('../serveur/melodie/images.ts', import.meta.url), 'utf8');
-  const js = stripTypeScriptTypes(im.slice(im.indexOf('export const OA ='))).replace(/export /g, '');
+  const im = readFileSync(new URL('../serveur/melodie/images.ts', import.meta.url), 'utf8');
+  const js = im.slice(im.indexOf('export const OA =')).replace(/export /g, '').replace('corps: (model: string) => { body: BodyInit; type?: string }', 'corps').replace(/\b(chemin|prompt|sens|image|consigne): string/g, '$1').replace(/\(e: unknown\)/g, '(e)').replace(/: FormData/g, '');
   const jouer = async (reponses, quoi) => {
     const vus = [], faux = async (u, o) => { vus.push({ u, model: o.body instanceof FormData ? o.body.get('model') : JSON.parse(o.body).model, type: o.headers['content-type'] }); const [st, d] = reponses.shift(); return { ok: st === 200, status: st, json: async () => d }; };
     const m = new Function('Deno', 'fetch', 'console', js + '\nreturn { dessinOA, retoucheOA, oaEchec, oaOk, raison: () => oaRaison };')({ env: { get: () => 'x' } }, faux, { error() {} });
