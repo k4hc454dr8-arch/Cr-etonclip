@@ -69,6 +69,9 @@ class Appli:
     def scenes(s): return s.js("__m.S.media.map(m=>[m.type,m.name])")
     def regler(s, i=0): s.js("i=>{closeSheets();document.querySelectorAll('#reel .th')[i].click();document.querySelector('#scMod').click()}", i); s.pause(500)
     def aller(s, t): s.js("t=>{const e=document.querySelector('#seek');e.value=t/__m.S.dur*1000;e.dispatchEvent(new Event('input',{bubbles:true}))}", t); s.pause(350)
+    def passage(s, x, y, ok=None):
+        s.aller(x); s.clic('#syGo'); s.pause(250); s.js("document.querySelector('#pp').click()"); s.aller(y); s.js("__m.sy.fin===null&&document.querySelector('#syGo').click()"); s.pause(250)
+        if ok: s.clic(ok); s.pause(250)
     def attendre(s, cond, ms=15000):
         for _ in range(ms // 250):
             if s.js(cond): return True
@@ -449,12 +452,12 @@ def R2(a):
     a.clic('#aFaire'); a.pause(7500); verifier(len(n()) == 1 and 'IL MARCHE' in n()[0]['texte'], n() and n()[0]['texte']); verifier([x[0] for x in a.scenes()] == ['img', 'video'], a.scenes())
     a.pause(1200); k = len([b for b in a.vus if b['action'] == 'realiser']); a.ouvrir(); a.pause(1000); a.clic('#dots [data-s="2"]'); a.clic('#wNext'); a.pause(900); verifier(len([b for b in a.vus if b['action'] == 'realiser']) == k and a.js("!document.querySelector('#w3').hidden"), 'demande relue après réouverture')
 def R3(a):
-    "Synchro Runway : début puis fin, 3 à 10 secondes, plusieurs à la suite, le visage préparé une seule fois"
+    "Synchro Runway : plusieurs passages à la suite, le visage préparé une seule fois ; 10 secondes au plus, fermées toutes seules"
     a.rep.update({'chant_avatar': {'ok': True}, 'chant_avatar_etat': {'statut': 'READY'}, 'chant': {'tache': 'c1'}, 'rw_suivi': {'fini': True, 'url': 'https://f.test/petite.mp4'}})
     a.musique('long.wav'); a.clic('#lenSeg button[data-v="0"]'); a.photos('rouge.jpg'); a.clic('#dots [data-s="3"]'); a.pause(300); n = lambda x: [b for b in a.vus if b['action'] == x]
-    a.aller(10); a.clic('#syGo'); a.aller(11); verifier(a.js("document.querySelector('#syGo').disabled"), 'fin acceptée trop tôt'); a.aller(50); a.clic('#syGo'); a.pause(300); d = a.js("__m.sy.fin-__m.sy.debut"); verifier(abs(d - 10) < .01, f'{d} s'); a.clic('#syRefaire'); a.pause(200)
-    a.aller(10); a.clic('#syGo'); a.aller(16); a.clic('#syGo'); a.clic('#syRapide'); a.pause(800); verifier(a.js("document.querySelector('#wNext').disabled"), 'clip terminé sans attendre la synchro')
-    a.aller(30); a.clic('#syGo'); a.aller(35); a.clic('#syGo'); a.clic('#syRapide'); verifier(a.attendre("__m.S.chants.length===2", 30000), a.texte('#syListe')); verifier(len(n('chant_avatar')) == 1 and len(n('chant')) == 2, 'visage préparé deux fois')
+    a.passage(10, 50); d = a.js("__m.sy.fin-__m.sy.debut"); verifier(abs(d - 10) < .01 and not a.texte('#syMsg'), f"{d} s {a.texte('#syMsg')}"); a.clic('#syRefaire'); a.pause(200)
+    a.passage(10, 16, '#syRapide'); a.pause(600); verifier(a.js("document.querySelector('#wNext').disabled"), 'clip terminé sans attendre la synchro')
+    a.clic('#syAjout'); a.passage(30, 35, '#syRapide'); verifier(a.attendre("__m.S.chants.length===2", 30000), a.texte('#syListe')); verifier(len(n('chant_avatar')) == 1 and len(n('chant')) == 2, 'visage préparé deux fois')
     v = a.js("__m.S.chants.map(c=>[Math.round(c.t),Math.round(c.d)])"); verifier(v == [[10, 6], [30, 5]], v); a.pause(500); verifier(not a.js("document.querySelector('#wNext').disabled"), 'impossible de terminer')
 def R4(a):
     "Une seule photo : jamais d'images d'inconnus ajoutées, et des cadrages différents à chaque retour"
@@ -466,7 +469,7 @@ def R5(a):
 def Y4(a):
     "Synchro refusée : l'erreur se voit, et on peut la relancer sans refaire le début et la fin"
     a.rep.update({'chant_avatar': {'ok': True}, 'chant_avatar_etat': {'statut': 'READY'}, 'chant': {'erreur': 'Essai refusé'}, 'rw_suivi': {'fini': True, 'url': 'https://f.test/petite.mp4'}})
-    a.musique('long.wav'); a.photos('rouge.jpg'); a.clic('#dots [data-s="3"]'); a.pause(300); a.aller(2); a.clic('#syGo'); a.aller(8); a.clic('#syGo'); a.clic('#syRapide'); verifier(a.attendre("document.querySelector('#syListe').textContent.includes('Essai refusé')", 15000), a.texte('#syListe')); verifier(not a.js("document.querySelector('#wNext').disabled"), 'clip bloqué par la synchro ratée')
+    a.musique('long.wav'); a.photos('rouge.jpg'); a.clic('#dots [data-s="3"]'); a.pause(300); a.passage(2, 8, '#syRapide'); verifier(a.attendre("document.querySelector('#syListe').textContent.includes('Essai refusé')", 15000), a.texte('#syListe')); verifier(not a.js("document.querySelector('#wNext').disabled"), 'clip bloqué par la synchro ratée')
     a.rep['chant'] = {'tache': 'c1'}; a.clic('#syListe button[aria-label^="Réessayer"]'); verifier(a.attendre("__m.S.chants.length===1", 20000), a.texte('#syListe'))
 
 def R6(a):
@@ -476,7 +479,7 @@ def R6(a):
     vu = lambda q: a.js("q=>document.querySelector(q).getBoundingClientRect().bottom<=document.querySelector('.wnav').getBoundingClientRect().top", q)
     a.clic('#dots [data-s="1"]'); a.pause(300); a.clic('#listen'); a.pause(700); a.clic('#listen'); a.pause(500); verifier(a.texte('#listen').strip() in ('', '▶'), 'texte dans le bouton : ' + a.texte('#listen'))
     a.clic('#dots [data-s="2"]'); a.pause(400); verifier(vu('#aFaire'), 'bouton IA caché'); d = a.js("__m.S.dur"); verifier(a.texte('#time').endswith(f'{int(d // 60)}:{int(d % 60):02d}'), a.texte('#time'))
-    a.clic('#dots [data-s="3"]'); a.pause(400); verifier(vu('#syGo'), '« Valider le début » caché'); a.aller(5); a.clic('#syGo'); a.aller(10); a.clic('#syGo'); a.pause(300); verifier(vu('#syRapide'), '« Valider cette synchro » caché')
+    a.clic('#dots [data-s="3"]'); a.pause(400); verifier(vu('#syGo'), '« Valider le début » caché'); a.passage(5, 10); verifier(vu('#syRapide'), '« Valider cette synchro » caché')
     verifier(a.js("getComputedStyle(document.body,'::after').height") == '47px', "le contenu passe sous l'heure"); verifier(not a.js("[...document.querySelectorAll('#hFichier,#aMusic')].some(e=>/video|mp4|mov/.test(e.accept))"), 'photothèque proposée'); verifier('gradient' in a.js("getComputedStyle(document.body,'::before').backgroundImage"), 'fond vert perdu')
 R6.tel = (MAC, 5)
 
@@ -487,7 +490,7 @@ def R7(a):
     a.musique('long.wav'); a.photos('rouge.jpg'); a.clic('#dots [data-s="2"]'); a.ecrire('#aAmb', 'fais bouger'); a.clic('#aFaire'); a.pause(1500); m = a.texte('#aFaireMsg'); verifier('crédits Runway' in m and 'reste 3' in m and not n('rw_video') and not a.dit, f'{m} {a.dit}')
     verifier(str(n('realiser')[0]['vues'][0]).startswith('data:image/jpeg'), "l'IA ne voit pas la photo")
     a.regler(); a.clic('#rwMove'); a.pause(300); a.clic('#animGo'); a.pause(1200); verifier(not n('rw_video') and not a.dit, 'animation demandée sans crédits'); a.js('closeSheets()'); a.pause(300)
-    a.rep['rw_solde'] = {'cle': True, 'solde': 1, 'cout': {'image': 5, 'video': 16}}; a.clic('#dots [data-s="3"]'); a.pause(300); a.aller(2); a.clic('#syGo'); a.aller(10); a.clic('#syGo'); a.clic('#syRapide'); a.pause(1000); verifier('crédits Runway' in a.texte('#syMsg') and not n('chant') and not n('chant_avatar'), a.texte('#syMsg'))
+    a.rep['rw_solde'] = {'cle': True, 'solde': 1, 'cout': {'image': 5, 'video': 16}}; a.clic('#dots [data-s="3"]'); a.pause(300); a.passage(2, 10, '#syRapide'); a.pause(1000); verifier('crédits Runway' in a.texte('#syMsg') and not n('chant') and not n('chant_avatar'), a.texte('#syMsg'))
     a.rep.update({'realiser': {'resume': 'ok', 'style': {}, 'actions': [{'scene': 1, 'faire': 'modifier', 'consigne': 'de nuit'}], 'images': ['une rue']}, 'retouche': {'url': 'https://f.test/bleu.jpg', 'secours': True}, 'dessin': {'url': 'https://f.test/vert.jpg', 'secours': True}})
     a.clic('#dots [data-s="2"]'); a.ecrire('#aAmb', 'mets la nuit et ajoute une image de rue'); a.reponses = [True, False, False]; a.clic('#aFaire'); a.pause(3500); verifier(a.scenes() == [['img', 'rouge.jpg']] and 'de nuit' in a.dit[0] and 'une rue' in a.dit[0], f'{a.scenes()} {a.dit}')
 
@@ -495,8 +498,8 @@ def R8(a):
     "Synchro gratuite : rien à payer, gardée après réouverture, envoyée à l'atelier, et le passage chanté revient dans le projet"
     a.commander(); a.rep['commande'] = {'statut': 'fini', 'video_url': 'https://f.test/petite.mp4', 'chants': [{'url': 'https://f.test/petite.mp4', 't': 5, 'd': 6}]}
     a.musique('long.wav'); a.photos('rouge.jpg'); a.ecrire('#lyrics', 'x'); a.clic('#dots [data-s="3"]'); a.pause(300)
-    def passage(x, y): a.aller(x); a.clic('#syGo'); a.aller(y); a.clic('#syGo'); a.clic('#syOk'); a.pause(250)
-    passage(5, 11); verifier('ratuit' in a.texte('#syListe') and not a.dit, a.texte('#syListe')); passage(8, 13); verifier('touche un autre' in a.texte('#syMsg'), a.texte('#syMsg')); a.clic('#syRefaire')
+    a.passage(5, 11, '#syOk'); verifier('dans le clip fini' in a.texte('#syListe') + a.texte('#syAide') and not a.dit, a.texte('#syListe')); verifier(a.js("document.querySelector('#syGo').hidden&&!document.querySelector('#syAjout').hidden"), 'le début est redemandé')
+    a.clic('#syAjout'); a.passage(8, 15); v = a.js("[__m.sy.debut,__m.sy.fin]"); verifier(v[0] > 10.5 and not a.texte('#syMsg'), f"passages qui se chevauchent : {v}"); a.js("__m.sy.debut=__m.sy.fin=null"); a.clic('#dots [data-s="3"]')
     a.js("__m.sy.file[0].t=5;__m.sy.file[0].d=6"); a.pause(5000); a.ouvrir(); a.pause(800); verifier(a.js("__m.sy.file.length") == 1, 'synchro perdue à la réouverture'); verifier(not [b for b in a.vus if b['action'] in ('chant', 'chant_avatar', 'rw_video')], 'une IA payante a été appelée')
     a.clic('#dots [data-s="3"]'); a.pause(300); a.clic('#wNext'); verifier(a.attendre("!!document.querySelector('#result a[download]')", 30000), a.texte('#aProg')); s = a.recette['synchros']; verifier(len(s) == 1 and s[0]['d'] == 6 and s[0]['url'].startswith('https://f.test/s'), s)
     verifier(a.attendre("__m.S.chants.length===1&&!__m.sy.file.length", 8000), 'le passage chanté ne revient pas dans le projet')
@@ -506,7 +509,32 @@ def R9(a):
     for x in ('pluie', 'neige', 'poussiere', 'etincelles', 'fumee'): a.js("v=>document.querySelector(`#atmoSeg button[data-v=${v}]`).click()", x); a.pause(150)
     a.pause(900); a.ouvrir(); a.pause(500); verifier(a.js("[__m.S.atmo,__m.S.cutEvery]") == ['fumee', 'auto'], a.js("[__m.S.atmo,__m.S.cutEvery]")); a.ecrire('#aAmb', 'x y z'); a.js("__m.S.styled=true"); a.creer(); verifier(a.recette['style']['atmo'] == 'fumee' and a.recette['style']['cut'] == 'auto', a.recette['style'])
 
-TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3, Y4, R1, R2, R3, R4, R5, R6, R7, R8, R9]
+def R10(a):
+    "Pendant que l'IA crée la musique : toute la page est bloquée, puis débloquée, même si ça échoue"
+    a.rep['el_musique'] = {'tache': 'm1'}; a.rep['rw_suivi'] = {'fini': False}; a.clic('#hCreer'); a.pause(700); a.ecrire('#gmTxt', 'rap sombre'); a.clic('#gmGo'); a.pause(1200)
+    verifier(a.js("!document.querySelector('#verrou').hidden"), 'pas bloquée'); g = a.pg.viewport_size; ok = a.js("([w,h])=>{for(let x=8;x<w;x+=24)for(let y=8;y<h;y+=24)if(!document.elementFromPoint(x,y).closest('#verrou'))return false;return true}", [g['width'], g['height']]); verifier(ok, 'un endroit reste touchable')
+    a.pg.mouse.click(g['width'] // 8, g['height'] - 30); a.pause(300); verifier(a.js("!document.querySelector('#vWiz').hidden"), "l'onglet Accueil marche encore")
+    a.rep['rw_suivi'] = {'fini': True, 'erreur': 'Essai raté'}; verifier(a.attendre("document.querySelector('#verrou').hidden", 15000), 'reste bloquée après un échec'); verifier('Essai raté' in a.texte('#gmMsg') and not a.js("document.querySelector('main').inert"), a.texte('#gmMsg'))
+R10.tel = (MAC, 5)
+def R11(a):
+    "Clip à l'atelier puis appli rouverte : un seul écran clair, pas de deuxième commande par erreur, l'accueil le dit"
+    a.commander(); a.rep['commande'] = {'statut': 'fabrication', 'progres': 40}; a.musique(); a.photos('rouge.jpg'); a.pause(1000); a.js("localStorage.setItem(localStorage.melody_proj&&localStorage.melody_proj!=='p0'?'melody_cmd:'+localStorage.melody_proj:'melody_cmd','c9')"); a.ouvrir(); a.pause(4800)
+    a.clic('#dots [data-s="3"]'); a.pause(400); verifier(a.js("!document.querySelector('#fab').hidden&&document.querySelector('#aGo').hidden") and '40' in a.texte('#fabT'), a.texte('#fabT')); a.clic('#fabA'); a.pause(300); verifier('En fabrication' in a.texte('#projs'), a.texte('#projs'))
+    a.clic('#dots [data-s="3"]'); a.pause(200); a.clic('#fabX'); a.pause(300); verifier(a.js("document.querySelector('#fab').hidden&&!document.querySelector('#w3').hidden"), 'impossible de reprendre le montage')
+
+def R12(a):
+    "Photo en largeur avec le visage sur le côté : le cadre suit le visage, en aperçu comme dans les petits carrés"
+    a.js("document.querySelector('#moveSeg button[data-v=in]').click()"); a.pg.set_input_files('#aPhotos', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'visage.jpg')); verifier(a.attendre("__m.S.media.some(m=>!m.demo&&m.foc)", 8000), 'visage pas trouvé')
+    f = a.js("__m.S.media.find(m=>!m.demo).foc"); verifier(.12 < f[0] < .3, f); a.musique(); a.clic('#dots [data-s="2"]'); a.pause(900)
+    o = a.js("(()=>{const c=document.querySelector('#cv'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0,x=0;for(let i=0;i<d.length;i+=16){if(d[i]>150&&d[i+1]>70&&d[i+1]<170&&d[i+2]<70){n++;x+=(i/4)%c.width}}return [n,x/n/c.width]})()"); verifier(o[0] > 2000 and .25 < o[1] < .75, f'visage hors du cadre : {o}')
+    a.photos('rouge.jpg'); a.pause(800); verifier(a.js("__m.S.media.filter(m=>!m.demo)[1].foc") is None, 'visage imaginaire')
+def R13(a):
+    "Musique créée par l'IA : les vraies paroles s'affichent, calées sur les mots entendus ; d'autres paroles ne sont jamais forcées"
+    v = "[Couplet]\nBitume gris sous les pieds, le ciel reste bas\nLes mêmes rues qui nous forment, les mêmes pas\n[Refrain]\nOn rêve pas des tours, on compte chaque somme"; e = 'tu paies ton gris sous les pieds le ciel reste bas les mêmes rues qui nous forment les mêmes pas on rêvent pas des tours on compte chaque soum'.split()
+    r = a.js("([v,e])=>__m.marier(v,e.map((w,i)=>({w,s:i*.4,e:i*.4+.35})))", [v, e]); m = ' '.join(w['w'] for l in r for w in l['words']); verifier(m == 'Bitume gris sous les pieds, le ciel reste bas Les mêmes rues qui nous forment, les mêmes pas On rêve pas des tours, on compte chaque somme', m)
+    s = [w['s'] for l in r for w in l['words']]; verifier(all(x <= y + .01 for x, y in zip(s, s[1:])), f'temps en désordre {s}'); verifier(a.js("([v,e])=>__m.marier(v,e.map((w,i)=>({w,s:i,e:i+.5})))", [v, 'je marche seul dans la nuit noire sans regarder derrière moi jamais'.split()]) is None, 'mauvaises paroles forcées')
+
+TESTS = [A2, A3, A5, A6, A7, B1, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, C1, C2, C3, C4, C5, E1, E2, E4, E5, E6, E7, E8, E9, E10, E11, F2, F4, F7, F8, H1, H2, M1, I1, I2, I3, I4, J1, H3, K1, K1b, K2, K3, K5, K6, L1, L2, L3, L4, L5, Z1, Y1, Y2, Y3, Y4, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13]
 # Erreurs connues, gênantes ou de détail, volontairement pas corrigées ici : leur test se lance seulement par son nom
 CONNUES = [M2]
 if __name__ == '__main__':
