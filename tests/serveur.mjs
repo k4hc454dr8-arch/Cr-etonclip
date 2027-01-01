@@ -45,4 +45,21 @@ for (const [nom, r, attendu] of cas) {
   const pb = recetteOk(r), bon = attendu ? pb === null : typeof pb === 'string';
   if (!bon) rate++; console.log(`${bon ? '✅' : '❌'} ${nom}${bon ? '' : `  → ${pb === null ? 'accepté' : pb}`}`);
 }
+// OpenAI et Runway : modèles encore en service, et passage au suivant si l'un est arrêté
+{
+  const { stripTypeScriptTypes } = await import('node:module'), im = readFileSync(new URL('../serveur/melodie/images.ts', import.meta.url), 'utf8');
+  const js = stripTypeScriptTypes(im.slice(im.indexOf('export const OA ='))).replace(/export /g, '');
+  const jouer = async (reponses, quoi) => {
+    const vus = [], faux = async (u, o) => { vus.push({ u, model: o.body instanceof FormData ? o.body.get('model') : JSON.parse(o.body).model, type: o.headers['content-type'] }); const [st, d] = reponses.shift(); return { ok: st === 200, status: st, json: async () => d }; };
+    const m = new Function('Deno', 'fetch', 'console', js + '\nreturn { dessinOA, retoucheOA, oaEchec, oaOk, raison: () => oaRaison };')({ env: { get: () => 'x' } }, faux, { error() {} });
+    let r = null, e = null; try { r = await quoi(m); } catch (x) { e = x; m.oaEchec(x); } return { vus, r, e, m };
+  };
+  const bon = [200, { data: [{ b64_json: btoa('ok') }] }], mort = [404, { error: { code: 'model_not_found' } }], vide = [429, { error: { code: 'insufficient_quota' } }];
+  const dire = (nom, x, d = '') => { if (!x) rate++; console.log(`${x ? '✅' : '❌'} ${nom}${x ? '' : '  → ' + d}`); };
+  let t = await jouer([bon], m => m.dessinOA('a', 'portrait')); dire('Image OpenAI créée du premier coup', t.r?.length === 2 && t.vus.length === 1, String(t.e));
+  t = await jouer([mort, bon], m => m.retoucheOA(btoa('photo'), 'nuit', 'paysage')); dire('Modèle OpenAI arrêté : le suivant prend le relais', t.r && t.vus.length === 2 && t.vus[0].model !== t.vus[1].model && !t.vus[0].type, String(t.e));
+  t = await jouer([vide], m => m.dessinOA('a', 'portrait')); dire('OpenAI sans crédits : dit « crédits », une seule demande', t.e && t.vus.length === 1 && t.m.raison() === 'credits' && !t.m.oaOk());
+  t = await jouer([[500, {}]], m => m.dessinOA('a', 'portrait')); dire('OpenAI en panne : ne dit pas « plus de crédits »', t.m.raison() === 'panne' && t.m.oaOk());
+  dire('Aucun modèle OpenAI arrêté dans le serveur', !/gpt-image-1|dall-e/.test(im + src)); dire('Vidéos Runway en 720p', /auto_720p/.test(src) && !/auto_480p/.test(src));
+}
 console.log(rate ? `\nServeur : ${rate} erreur(s)` : '\nServeur : TOUT EST BON'); process.exit(rate ? 1 : 0);

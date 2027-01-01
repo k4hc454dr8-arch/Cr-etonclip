@@ -531,7 +531,7 @@ function projetMaj(nom, garderDate) {
 }
 /* Mise à jour automatique : l'icône de bureau de l'iPhone peut garder une ancienne version en mémoire.
    À chaque ouverture, on vérifie la version en ligne et on charge la nouvelle si besoin. */
-const APP_V = '20270101220000';
+const APP_V = '20270102090000';
 (async () => {
   if (/[?&]atelier\b/.test(location.search)) return;
   try {
@@ -1337,6 +1337,7 @@ async function addRemote(url, name, btn) {
     m.pending = false; renderReel(); renderSel(); redraw(); saveMedia(); toast('✅ Image ajoutée au clip'); return true;
   } catch (e) { if (btn) btn.classList.remove('ok'); busy('Impossible d\'ajouter cette image'); setTimeout(() => busy(''), 2500); return false; }
 }
+const sensPhoto = c => c.width > c.height * 1.2 ? 'paysage' : c.height > c.width * 1.2 ? 'portrait' : 'carre'; // la photo garde sa forme
 const sensFmt = () => fmtV === '169' ? 'paysage' : fmtV === '11' ? 'carre' : 'portrait';
 async function dessin(idee) {
   if (idee.length < 3) { msg('#iaDrawMsg', 'Décris l\'image en quelques mots.'); return; }
@@ -1365,7 +1366,7 @@ $('#iaSearch').onclick = async () => {
 };
 /* Retouche d'une photo par l'IA */
 function toSquare512(el) { const iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height, k = Math.min(1, 512 / Math.max(iw, ih)), c = document.createElement('canvas'); c.width = Math.round(iw * k / 8) * 8 || 8; c.height = Math.round(ih * k / 8) * 8 || 8; c.getContext('2d').drawImage(el, 0, 0, c.width, c.height); return c; }
-const gardeSecours = quoi => confirm(`OpenAI n'a plus de crédits : c'est l'IA gratuite qui a fait ${quoi}, c'est moins beau et les visages peuvent changer.\n\nLa garder quand même ?`);
+const gardeSecours = (quoi, raison) => confirm(`${raison === 'panne' ? 'OpenAI n\'a pas répondu' : 'OpenAI n\'a plus de crédits'} : c'est l'IA gratuite qui a fait ${quoi}, c'est moins beau et les visages peuvent changer.\n\nLa garder quand même ?`);
 async function retoucherScene(i, consigne, force, zone = '#scRtMsg', paye) {
   const m = S.media[i]; if (!m || m.type !== 'img') return;
   if (besoinConnexion()) return;
@@ -1374,13 +1375,13 @@ async function retoucherScene(i, consigne, force, zone = '#scRtMsg', paye) {
   try {
     let url = null, tache = null;
     if (paye !== undefined ? paye : $('#rwOn').checked && await rwAccord('image', 'Modifier cette photo avec la qualité ChatGPT.')) {
-      const d = await melodie({ action: 'rw_image', texte: consigne, image: m.small.toDataURL('image/jpeg', .9), sens: sensFmt() });
+      const d = await melodie({ action: 'rw_image', texte: consigne, image: m.small.toDataURL('image/jpeg', .9), sens: sensPhoto(m.small) });
       tache = d.tache; rwTaches.ajoute({ id: d.tache, t: 'image', nom: m.name, scene: true });
       url = await rwAttendre(d.tache, p => msg(zone, `Qualité ChatGPT : l'IA modifie ta photo… ${p ? p + ' %' : ''}`));
     } else {
       msg(zone, 'L\'IA modifie ta photo… (20 à 60 secondes)');
-      const j = await melodie({ action: 'retouche', image: toSquare512(m.small).toDataURL('image/jpeg', .85), consigne, force }); url = j.url;
-      if (j.secours && !gardeSecours('cette retouche')) { msg(zone, 'Ta photo n\'a pas été changée.'); return 'ta photo est gardée comme avant'; }
+      const j = await melodie({ action: 'retouche', image: toSquare512(m.small).toDataURL('image/jpeg', .85), grande: m.small.toDataURL('image/jpeg', .92), sens: sensPhoto(m.small), consigne, force }); url = j.url;
+      if (j.secours && !gardeSecours('cette retouche', j.raison)) { msg(zone, 'Ta photo n\'a pas été changée.'); return 'ta photo est gardée comme avant'; }
     }
     let im; try { im = await loadRemote(url); } catch (e) { throw tache ? new Error(PAS_RECU) : e; }
     const k = S.media.indexOf(m); if (tache) rwTaches.retire(tache); if (k < 0) return;
@@ -1817,7 +1818,7 @@ $('#aGo').onclick = async () => {
       const added = await addImages(got, 'IA'); saveMedia();
       if (added.length && !SANS_IA) { await depthAll(added, t => set('img', '🖼️ ' + t)); }
       if (SANS_IA) { added.forEach(m => m.pending = false); renderReel(); }
-      set('img', added.length ? `🖼️ ${added.length} image${added.length > 1 ? 's' : ''} ajoutée${added.length > 1 ? 's' : ''} ✓${secours ? ' (OpenAI sans crédits : IA gratuite)' : ''}` : own ? `🖼️ Pas d'image IA cette fois : ${own > 1 ? `tes ${own} photos sont utilisées` : 'ta photo est utilisée'} ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
+      set('img', added.length ? `🖼️ ${added.length} image${added.length > 1 ? 's' : ''} ajoutée${added.length > 1 ? 's' : ''} ✓${secours ? ' (faites par l\'IA gratuite, OpenAI n\'a pas répondu)' : ''}` : own ? `🖼️ Pas d'image IA cette fois : ${own > 1 ? `tes ${own} photos sont utilisées` : 'ta photo est utilisée'} ✓` : '🖼️ Aucune image trouvée : images de démo utilisées', 'ok');
     }
     // 3. Style
     set('sty', '🎨 Choix du style…'); if (!S.styled) autoStyle(amb); set('sty', '🎨 Style, couleurs et effets choisis ✓', 'ok');
@@ -2100,7 +2101,7 @@ async function faireActions(modif, anim, images, resume, hd, non) {
 async function faireActions2(modif, anim, images, resume, hd, non) {
   const dire = x => msg('#aFaireMsg', x), total = modif.length + anim.length + images.length; let k = 0; const rates = [];
   for (const a of modif) { dire(`✏️ L'IA modifie la photo ${a.scene}… (${++k}/${total})`); const i = S.media.indexOf(a.m), av = S.media[i], e = await retoucherScene(i, a.consigne, .6, null, hd); if (S.media[i] === av) rates.push(`photo ${a.scene} : ${e || 'pas changée'}`); else anim.forEach(x => { if (x.m === a.m) x.m = S.media[i]; }); }
-  for (const i of images) { dire(`🖼️ L'IA crée une image… (${++k}/${total})`); try { const j = await melodie({ action: 'dessin', idee: i, sens: sensFmt(), graine: Date.now() }); if (j.secours && !gardeSecours('cette image')) { rates.push('image pas gardée'); continue; } if (!(await addRemote(j.url, 'IA : ' + i.slice(0, 30)))) rates.push('une image'); } catch (e) { rates.push('une image : ' + e.message); } }
+  for (const i of images) { dire(`🖼️ L'IA crée une image… (${++k}/${total})`); try { const j = await melodie({ action: 'dessin', idee: i, sens: sensFmt(), graine: Date.now() }); if (j.secours && !gardeSecours('cette image', j.raison)) { rates.push('image pas gardée'); continue; } if (!(await addRemote(j.url, 'IA : ' + i.slice(0, 30)))) rates.push('une image'); } catch (e) { rates.push('une image : ' + e.message); } }
   for (const a of anim) { dire(`🎬 La photo ${a.scene} prend vie… (${++k}/${total}, tu peux continuer)`); a.m.echec = null; if (!(await rwBouger(a.m, a.consigne, true))) rates.push(`photo ${a.scene} : ${a.m.echec || 'pas animée'}`); }
   const fin = rates.length ? `⚠️ Pas réussi : ${rates.join(' ; ')}` : non ? '⚠️ La photo ne peut pas bouger. ' + non : '✅ ' + resume;
   dire(fin); if (wstep !== 2) toast(fin); renderReel(); redraw();

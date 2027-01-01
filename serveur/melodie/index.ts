@@ -1,6 +1,6 @@
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
 import { limite, propre, corpsDe, box, connexionDe, db, cors, json, hex, pub } from "./commun.ts";
-import { copier, chercher, dessiner, appeler, retoucher, oaCle, oaOk, oaEchec, dessinOA, retoucheOA } from "./images.ts";
+import { copier, chercher, dessiner, appeler, retoucher, oaCle, oaOk, oaEchec, oaRaison, dessinOA, retoucheOA } from "./images.ts";
 import { ecrire } from "./ecriture.ts";
 async function reserver(ctx: { places: number[] }, cible: string, max: number, qui: string | null = null, secondes = 86400, nombre = 1) {
  const { data, error } = await db.rpc("melodie_compter", { p_cible: cible, p_qui: qui, p_max: max, p_secondes: secondes, p_nombre: nombre });
@@ -232,7 +232,7 @@ async function ranger(dossier: string, data: ArrayBuffer, type: string, ext: str
 }
 const RW = () => (Deno.env.get("RUNWAY_API_KEY") ?? "").trim();
 const COUT = { image: 5, video: 16 };
-let RATIO_VIDEO = "auto_480p";
+const RATIO_VIDEO = "auto_720p"; // 16 crédits les 5 secondes : le prix annoncé dans l'appli
 async function rw(chemin: string, corps?: unknown) {
  const r = await fetch("https://api.dev.runwayml.com" + chemin, { method: corps ? "POST" : "GET", signal: AbortSignal.timeout(30000), headers: { Authorization: "Bearer " + RW(), "X-Runway-Version": "2024-11-06", ...(corps ? { "content-type": "application/json" } : {}) }, body: corps ? JSON.stringify(corps) : undefined });
  const d = await r.json().catch(() => ({}));
@@ -595,20 +595,21 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  const { error } = await db.storage.from("photos").upload(chemin, im, { contentType: "image/jpeg", upsert: true, cacheControl: "31536000" });
  if (error) throw error;
  }
- return json({ url: adresse, secours });
+ return json({ url: adresse, secours, raison: secours ? oaRaison : undefined });
  }
  if (b.action === "retouche") {
  const image = String(b.image ?? "").replace(/^data:image\/\w+;base64,/, ""), consigne = String(b.consigne ?? "").trim().slice(0, 400);
+ const grande = String(b.grande ?? "").replace(/^data:image\/\w+;base64,/, ""); // la photo entière et nette, pour OpenAI ; la petite suffit à l'IA gratuite
  if (consigne.length < 3) return json({ erreur: "Dites ce que l'IA doit changer sur la photo." }, 400);
- if (image.length < 1000 || image.length > 1400000) return json({ erreur: "Photo illisible ou trop lourde." }, 400);
+ if (image.length < 1000 || image.length > 1400000 || grande.length > 2000000) return json({ erreur: "Photo illisible ou trop lourde." }, 400);
  if (!(await commun(ctx, "retouche"))) return json({ erreur: "Limite de retouches gratuites atteinte pour aujourd'hui. Réessayez demain." }, 429);
  let png: ArrayBuffer | Uint8Array | null = null, secours = false;
- if (oaOk()) { try { png = await retoucheOA(image, consigne, b.sens); } catch (e) { oaEchec(e); } }
+ if (oaOk()) { try { png = await retoucheOA(grande.length > 1000 ? grande : image, consigne, b.sens); } catch (e) { oaEchec(e); } }
  if (!png) { png = await retoucher(image, consigne, Number(b.force) || 0.6); secours = oaCle(); }
  const chemin = `melodie/retouche/${ctx.uid}/${await hex(image.slice(0, 5000) + consigne + Date.now())}.png`;
  const { error } = await db.storage.from("photos").upload(chemin, png, { contentType: "image/png", upsert: true, cacheControl: "31536000" });
  if (error) throw error;
- return json({ url: pub(chemin), secours });
+ return json({ url: pub(chemin), secours, raison: secours ? oaRaison : undefined });
  }
  if (b.action === "paroles") {
  const audio = String(b.audio ?? "").replace(/^data:audio\/\w+;base64,/, "");
@@ -712,9 +713,7 @@ async function actions(b: Record<string, any>, u: any, ctx: Ctx, cout: number, r
  if (!/^data:image\/(jpeg|png|webp);base64,/.test(image) || image.length > 4000000) return json({ erreur: "Photo illisible ou trop lourde." }, 400);
  const texte = String(b.texte ?? "").trim().slice(0, 1000) || "subtle cinematic camera movement, natural motion of the people, music video";
  const corps = (ratio: string) => ({ model: "grok_imagine_1_5_lite", promptImage: [{ uri: image, position: "first" }], promptText: texte, duration: 5, ratio });
- let r;
- try { r = await lancer("video", "/v1/image_to_video", corps(RATIO_VIDEO), payeur); }
- catch (e) { if (RATIO_VIDEO === "auto_720p" || !/Runway 400/.test(String((e as Error).message))) throw e; console.error("480p refusé", String((e as Error).message).slice(0, 200)); RATIO_VIDEO = "auto_720p"; r = await lancer("video", "/v1/image_to_video", corps(RATIO_VIDEO), payeur); }
+ const r = await lancer("video", "/v1/image_to_video", corps(RATIO_VIDEO), payeur);
  return json(r, r.erreur ? 402 : 200);
  }
  if (b.action === "rw_suivi") {

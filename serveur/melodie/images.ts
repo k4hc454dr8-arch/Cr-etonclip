@@ -98,18 +98,26 @@ export const tailleOA = (sens: string) => sens === "paysage" ? "1536x1024" : sen
 export let oaPause = 0;
 export const oaCle = () => !!OA();
 export const oaOk = () => !!OA() && Date.now() > oaPause;
-export const oaEchec = (e: unknown) => { console.error(e); if (/429|quota|credit/i.test(String(e))) oaPause = Date.now() + 15 * 60000; };
-export async function lireOA(r: Response) {
+// Pourquoi OpenAI n'a pas répondu : « credits » (à recharger) ou « panne » (autre chose). Pause courte : après une recharge, ça repart vite
+export let oaRaison = "credits";
+export const oaEchec = (e: unknown) => { console.error(e); oaRaison = /quota|credit|billing|balance/i.test(String(e)) ? "credits" : "panne"; if (/429|quota|credit|billing|balance/i.test(String(e))) oaPause = Date.now() + 2 * 60000; };
+// OpenAI arrête régulièrement ses anciens modèles : si le premier n'existe plus, on passe au suivant
+const MODELES_OA = ["gpt-image-2.6-flare", "gpt-image-2.5-flare"];
+async function oa(chemin: string, corps: (model: string) => { body: BodyInit; type?: string }) {
+ for (let k = 0; ; k++) {
+ const { body, type } = corps(MODELES_OA[k]);
+ const r = await fetch("https://api.openai.com/v1/images/" + chemin, { method: "POST", signal: AbortSignal.timeout(100000), headers: { Authorization: "Bearer " + OA(), ...(type ? { "content-type": type } : {}) }, body });
  const d = await r.json().catch(() => null);
- if (!r.ok || !d?.data?.[0]?.b64_json) throw new Error("OpenAI " + r.status + " " + JSON.stringify(d?.error ?? d).slice(0, 300));
- return Uint8Array.from(atob(d.data[0].b64_json), (c) => c.charCodeAt(0));
+ if (r.ok && d?.data?.[0]?.b64_json) return Uint8Array.from(atob(d.data[0].b64_json), (c) => c.charCodeAt(0));
+ const err = "OpenAI " + r.status + " " + JSON.stringify(d?.error ?? d).slice(0, 300);
+ if (k + 1 < MODELES_OA.length && /model_not_found|deprecated|does not exist/i.test(err)) { console.error(MODELES_OA[k], err); continue; }
+ throw new Error(err);
+ }
 }
-export async function dessinOA(prompt: string, sens: string) {
- return await lireOA(await fetch("https://api.openai.com/v1/images/generations", { method: "POST", signal: AbortSignal.timeout(120000), headers: { Authorization: "Bearer " + OA(), "content-type": "application/json" }, body: JSON.stringify({ model: "gpt-image-1-mini", prompt, size: tailleOA(sens), quality: "medium", n: 1 }) }));
-}
-export async function retoucheOA(image: string, consigne: string, sens: string) {
+export const dessinOA = (prompt: string, sens: string) => oa("generations", (model) => ({ type: "application/json", body: JSON.stringify({ model, prompt, size: tailleOA(sens), quality: "high", n: 1 }) }));
+export const retoucheOA = (image: string, consigne: string, sens: string) => oa("edits", (model) => {
  const f = new FormData();
- f.append("model", "gpt-image-1-mini"); f.append("prompt", consigne + ". Keep the same people and faces, photorealistic."); f.append("size", tailleOA(sens)); f.append("quality", "medium");
+ f.append("model", model); f.append("prompt", consigne + ". Change only what is asked. Keep the same people, faces, pose and framing, photorealistic."); f.append("size", tailleOA(sens)); f.append("quality", "high");
  f.append("image[]", new Blob([Uint8Array.from(atob(image), (c) => c.charCodeAt(0))], { type: "image/jpeg" }), "photo.jpg");
- return await lireOA(await fetch("https://api.openai.com/v1/images/edits", { method: "POST", signal: AbortSignal.timeout(120000), headers: { Authorization: "Bearer " + OA() }, body: f }));
-}
+ return { body: f };
+});
