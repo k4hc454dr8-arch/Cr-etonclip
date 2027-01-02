@@ -92,8 +92,8 @@ def verifier(c, m):
 
 # ---------------------------------------------------------------- les erreurs
 def A2(a):
-    "Un projet rouvert garde titre, artiste, durée, passage, style et paroles"
-    a.musique('long.wav'); a.ecrire('#title', 'Été à Montréal'); a.ecrire('#artist', 'Naya'); a.clic('#lenSeg button[data-v="15"]'); a.ecrire('#fromR', '20'); a.clic('#gradeSeg button[data-v="bw"]'); a.clic('#fontSeg button[data-v="Bebas Neue"]'); a.ecrire('#lyrics', 'mes mots à moi'); a.pause(1500)
+    "Un projet rouvert garde titre, artiste, style et paroles"
+    a.musique('long.wav'); a.ecrire('#title', 'Été à Montréal'); a.ecrire('#artist', 'Naya'); a.clic('#gradeSeg button[data-v="bw"]'); a.clic('#fontSeg button[data-v="Bebas Neue"]'); a.ecrire('#lyrics', 'mes mots à moi'); a.pause(1500)
     lire = lambda: a.js("(()=>{const S=__m.S,v=q=>document.querySelector(q).value;return [v('#title'),v('#artist'),S.len,S.from,S.grade,S.font,v('#lyrics')]})()")
     av = lire(); a.ouvrir(); ap = lire(); verifier(av == ap and ap[0] == 'Été à Montréal', f'avant {av} / après {ap}')
 def A3(a):
@@ -148,7 +148,7 @@ def B6(a):
         verifier(c[0] > 200 and c[1] < 60 and c[2] < 60, f'passage à {debut} s : première couleur {c[:3]} au lieu du rouge')
 def B7(a):
     "Si des scènes ne tiennent pas dans le clip, l'appli le dit"
-    a.musique('long.wav'); a.clic('#lenSeg button[data-v="15"]'); a.photos(*(['rouge.jpg'] * 30)); a.ecrire('#aAmb', 'nuit pluie'); a.js("localStorage.setItem('melody_step:p1','4')")
+    a.musique(); a.photos(*(['rouge.jpg'] * 30)); a.ecrire('#aAmb', 'nuit pluie'); a.js("localStorage.setItem('melody_step:p1','4')")
     a.pause(1200); a.ouvrir(); a.js("[...document.querySelectorAll('#projs .pt')][0].click()"); a.pause(2500); verifier('trop court' in a.texte('#recap'), 'aucun avertissement au récapitulatif')
 def B8(a):
     "Baguette magique sans mot : la description de l'IA arrive aux images"
@@ -220,9 +220,8 @@ def E7(a):
     "Au-delà de 40 photos, l'appli dit combien n'ont pas été ajoutées"
     a.photos(*(['rouge.jpg'] * 43)); a.pause(1500); verifier(len(a.scenes()) == 40 and '3 n' in a.texte('#scAlerte'), a.texte('#scAlerte') or 'aucun message')
 def E8(a):
-    "Un clip de plus de 7 minutes prévient avant tout envoi"
-    a.commander(); a.musique('tres_long.wav'); a.pause(3000); a.clic('#lenSeg button[data-v="0"]'); a.photos('rouge.jpg'); a.ecrire('#aAmb', 'nuit pluie'); a.ecrire('#lyrics', 'x'); a.clic('#aGo'); a.pause(7000)
-    verifier(not a.envois, f'{len(a.envois)} fichiers envoyés pour rien'); verifier('7 minutes' in a.texte('#aProg'), a.texte('#aProg')[-150:]); a.js("localStorage.setItem('melody_step:p1','4')"); a.ouvrir(); a.js("document.querySelector('#projs .pt').click()"); a.pause(1500); verifier('7 minutes' in a.texte('#recap'), 'rien au récapitulatif')
+    "Une musique de plus de 7 minutes : l'appli prévient, et le clip prend les 7 premières"
+    a.commander(); a.musique('tres_long.wav'); a.pause(3000); verifier('7 premières minutes' in a.texte('#extInfo'), a.texte('#extInfo') or 'rien de dit'); a.photos('rouge.jpg'); a.ecrire('#lyrics', 'x'); a.creer(); verifier(a.recette['musique']['from'] == 0 and a.recette['musique']['len'] == 420, a.recette['musique'])
 def E9(a):
     "L'appli ne parle pas d'images de démo quand elle utilise les photos du client"
     a.commander(); a.musique(); a.photos('rouge.jpg'); a.creer(); t = a.texte('#aProg'); verifier('démo' not in t and 'Ton image est utilisée' in t, t[-200:])
@@ -304,12 +303,10 @@ def I4(a):
     m = a.js("__ia"); verifier({'depth-estimation', 'automatic-speech-recognition'} <= set(m['vus']), m); verifier(m['max'] == 1, f"{m['max']} IA en même temps"); a.pause(500); verifier(a.js("__ia.n") == 0, 'IA pas libérée')
 I1.tel = I2.tel = I3.tel = (MAC, 5)
 def J1(a):
-    "Passage choisi : le curseur marche, et disparaît avec une explication quand la musique est trop courte"
-    voir = "[document.querySelector('#fromRow').hidden, document.querySelector('#extInfo').textContent]"
-    for d, cache in (('30.05', True), ('60', False)):
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-stream_loop', '30', '-i', F('son.wav'), '-t', d, F(f'm{d}.wav')], check=True); a.musique(f'm{d}.wav'); a.pause(1200); v = a.js(voir); verifier(v[0] == cache, f'{d} s : {v}')
-        if cache: verifier('en entier' in v[1], v[1]); a.clic('#lenSeg button[data-v="15"]'); verifier(not a.js(voir)[0], 'pas de curseur en 15 s'); a.clic('#lenSeg button[data-v="30"]')
-    a.js("(()=>{const r=document.querySelector('#fromR');r.value=12;r.dispatchEvent(new Event('input',{bubbles:true}))})()"); verifier(a.js("__m.S.from") == 12 and '0:12 à 0:42' in a.js(voir)[1], a.js(voir)[1])
+    "Le clip dure toute la musique, sans rien à régler ; un ancien clip réglé sur un passage passe aussi en entier"
+    a.commander(); a.musique('long.wav'); verifier(a.js("!document.querySelector('#lenSeg')&&!document.querySelector('#fromR')&&document.querySelector('#extInfo').hidden"), 'durée encore demandée'); a.photos('rouge.jpg'); a.pause(1500)
+    a.js("(()=>{const k=Object.keys(localStorage).find(x=>x.startsWith('melody_regl')),r=JSON.parse(localStorage[k]);Object.assign(r,{len:30,from:12,paroles:'vieux passage',parMain:false,sync:[{start:12,end:14,words:[{w:'vieux',s:12,e:13},{w:'passage',s:13,e:14}]}]});window.addEventListener('pagehide',()=>{localStorage[k]=JSON.stringify(r)})})()"); a.ouvrir()
+    verifier(a.js("[__m.S.from,__m.S.len,__m.S.sync,document.querySelector('#lyrics').value]") == [0, 0, None, ''], 'ancien passage gardé : ' + str(a.js("[__m.S.from,__m.S.len,document.querySelector('#lyrics').value]"))); a.ecrire('#lyrics', 'x'); a.creer(); m = a.recette['musique']; verifier(m['from'] == 0 and abs(m['len'] - 90) < .5, m)
 
 # ---- K : erreurs trouvées par le test « testeur hostile » du 27/12
 def images(n, debut=0): return [{'name': f'p{debut + i}.jpg', 'mimeType': 'image/jpeg', 'buffer': open(F(['rouge', 'vert', 'bleu', 'noir'][i % 4] + '.jpg'), 'rb').read()} for i in range(n)]
@@ -455,7 +452,7 @@ def R2(a):
 def R3(a):
     "Synchro Runway : plusieurs passages à la suite, le visage préparé une seule fois ; 10 secondes au plus, fermées toutes seules"
     a.rep.update({'chant_avatar': {'ok': True}, 'chant_avatar_etat': {'statut': 'READY'}, 'chant': {'tache': 'c1'}, 'rw_suivi': {'fini': True, 'url': 'https://f.test/petite.mp4'}})
-    a.musique('long.wav'); a.clic('#lenSeg button[data-v="0"]'); a.photos('rouge.jpg'); a.clic('#dots [data-s="3"]'); a.pause(300); n = lambda x: [b for b in a.vus if b['action'] == x]
+    a.musique('long.wav'); a.photos('rouge.jpg'); a.clic('#dots [data-s="3"]'); a.pause(300); n = lambda x: [b for b in a.vus if b['action'] == x]
     a.passage(10, 50); d = a.js("__m.sy.fin-__m.sy.debut"); verifier(abs(d - 10) < .01 and not a.texte('#syMsg'), f"{d} s {a.texte('#syMsg')}"); a.clic('#syRefaire'); a.pause(200)
     a.passage(10, 16, '#syRapide'); a.pause(600); verifier(a.js("document.querySelector('#wNext').disabled"), 'clip terminé sans attendre la synchro')
     a.clic('#syAjout'); a.passage(30, 35, '#syRapide'); verifier(a.attendre("__m.S.chants.length===2", 30000), a.texte('#syListe')); verifier(len(n('chant_avatar')) == 1 and len(n('chant')) == 2, 'visage préparé deux fois')
